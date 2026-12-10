@@ -1,0 +1,14 @@
+package com.medlinks.pharmacyservice.dto;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+public record PharmacieRequest(
+        @NotBlank String nom, @NotBlank String adresse, @NotBlank String ville,
+        String telephone,
+        @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
+        @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
+        boolean deGarde,
+        @NotNull Long proprietaireId) {}
