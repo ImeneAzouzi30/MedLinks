@@ -1,4 +1,4 @@
-package com.medlinks.pharmacyservice.Controller;
+package com.medlinks.pharmacyservice.controller;
 
 import com.medlinks.pharmacyservice.dto.*;
 import com.medlinks.pharmacyservice.service.StockService;
