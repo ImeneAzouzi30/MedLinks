@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="760" viewBox="0 0 1360 760" fill="none"><defs><clipPath id="c09_1"><rect x="889.83" y="274.19" width="434.17" height="270" rx="16"/></clipPath></defs><g id="09 Pharmacien ma pharmacie"><rect width="1360" height="760" fill="#ffffff"/><rect x="0" y="0" width="1360" height="760" fill="#ffffff"/>
+<g id="Menu latéral MedLinks">
+<rect x="0" y="0" width="236.56" height="760" fill="#03045e"/>
+<g id="Lien MedLinks, accueil">
+<g id="Dessin">
+<rect x="1" y="11" width="32" height="12" rx="6" transform="matrix(1 0 0 1 24 24)" fill="#00b4d8"/>
+<rect x="11" y="1" width="12" height="32" rx="6" transform="matrix(1 0 0 1 24 24)" fill="#90e0ef"/>
+<rect x="11" y="11" width="12" height="12" transform="matrix(1 0 0 1 24 24)" fill="#ffffff"/>
+</g>
+<text xml:space="preserve" x="68" y="49.5" font-family="Gabarito" font-size="24" font-weight="800" fill="#ffffff">MedLinks</text>
+</g>
+<text xml:space="preserve" x="24" y="92" font-family="Nunito Sans" font-size="14" font-weight="400" fill="#90e0ef">Pharmacien</text>
+<text xml:space="preserve" x="24" y="113" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Pharmacie El Amal</text>
+<g id="Menu Menu pharmacien">
+<g id="Lien Tableau de bord">
+<rect x="16" y="143" width="204.56" height="46" rx="12" fill="#03045e"/>
+<g id="Dessin">
+<rect x="3" y="3" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="13" y="3" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="3" y="13" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="13" y="13" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="171" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Tableau de bord</text>
+</g>
+<g id="Lien Réservations">
+<rect x="16" y="193" width="204.56" height="46" rx="12" fill="#03045e"/>
+<g id="Dessin">
+<rect x="5" y="4" width="14" height="17" rx="2" transform="matrix(0.8333 0 0 0.8333 30 206)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3" transform="matrix(0.8333 0 0 0.8333 30 206)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="221" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Réservations</text>
+</g>
+<g id="Lien Stock">
+<rect x="16" y="243" width="204.56" height="46" rx="12" fill="#03045e"/>
+<g id="Dessin">
+<path d="M3 8l9-5 9 5v9l-9 5-9-5z" transform="matrix(0.8333 0 0 0.8333 30 256)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M3 8l9 5 9-5M12 13v9" transform="matrix(0.8333 0 0 0.8333 30 256)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="271" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Stock</text>
+</g>
+<g id="Lien Ma pharmacie">
+<rect x="16" y="293" width="204.56" height="46" rx="12" fill="#90e0ef"/>
+<g id="Dessin">
+<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" transform="matrix(0.8333 0 0 0.8333 30 306)" fill="none" stroke="#03045e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="321" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Ma pharmacie</text>
+</g>
+</g>
+<g id="Lien Se déconnecter">
+<g id="Dessin">
+<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" transform="matrix(0.8333 0 0 0.8333 30 376)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="391" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Se déconnecter</text>
+</g>
+<g id="Dessin">
+<path d="M0-24h34a24 24 0 0 1 0 48H0z" transform="matrix(0.9448 0.0993 -0.0993 0.9448 58 732)" fill="#f2555a"/>
+<path d="M0-24h-34a24 24 0 0 0 0 48H0z" transform="matrix(0.9448 0.0993 -0.0993 0.9448 58 732)" fill="#ffffff"/>
+<path d="M12-14h20" transform="matrix(0.9448 0.0993 -0.0993 0.9448 58 732)" fill="#000000" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="miter" stroke-opacity="0.55"/>
+<rect x="-42" y="-18" width="84" height="36" rx="18" transform="matrix(0.9464 -0.0828 0.0828 0.9464 160 738)" fill="#00b4d8"/>
+<path d="M0-10v20" transform="matrix(0.9464 -0.0828 0.0828 0.9464 160 738)" fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="miter"/>
+<circle r="30" transform="matrix(0.7518 0.2736 -0.2736 0.7518 118 686)" fill="#0077b6"/>
+<path d="M-19 0h38" transform="matrix(0.7518 0.2736 -0.2736 0.7518 118 686)" fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="miter"/>
+<circle r="30" transform="matrix(0.6108 -0.2223 0.2223 0.6108 208 694)" fill="#90e0ef"/>
+<path d="M-19 0h38" transform="matrix(0.6108 -0.2223 0.2223 0.6108 208 694)" fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="miter"/>
+</g>
+</g>
+<g id="Contenu Ma pharmacie">
+<text xml:space="preserve" x="272.56" y="71" font-family="Gabarito" font-size="42" font-weight="800" letter-spacing="-0.01em" fill="#03045e">Ma pharmacie</text>
+<text xml:space="preserve" x="272.56" y="102.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#52607a">Ce que les clients voient</text>
+<rect x="1172.45" y="58.09" width="151.55" height="26" rx="13" fill="#dcf5e7"/>
+<text xml:space="preserve" x="1183.45" y="75.09" font-family="Nunito Sans" font-size="13" font-weight="700" fill="#0a5637">Validée par MedLinks</text>
+<g id="Formulaire Nom">
+<g id="Libellé Nom">
+<text xml:space="preserve" x="272.56" y="148.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#1f2a44">Nom</text>
+</g>
+<g id="Champ fn">
+<rect x="273.06" y="159.69" width="560.27" height="45" rx="9.5" fill="#ffffff" stroke="#8fb4c6" stroke-width="1"/>
+<text xml:space="preserve" x="287.56" y="187.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">Pharmacie El Amal</text>
+</g>
+<g id="Libellé Adresse">
+<text xml:space="preserve" x="272.56" y="237.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#1f2a44">Adresse</text>
+</g>
+<g id="Champ fa">
+<rect x="273.06" y="248.69" width="560.27" height="45" rx="9.5" fill="#ffffff" stroke="#8fb4c6" stroke-width="1"/>
+<text xml:space="preserve" x="287.56" y="276.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">12 rue de Marseille</text>
+</g>
+<g id="Libellé Ville">
+<text xml:space="preserve" x="272.56" y="326.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#1f2a44">Ville</text>
+</g>
+<g id="Champ fv">
+<rect x="273.06" y="337.69" width="270.63" height="45" rx="9.5" fill="#ffffff" stroke="#8fb4c6" stroke-width="1"/>
+<text xml:space="preserve" x="287.56" y="365.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">Tunis</text>
+</g>
+<g id="Libellé Téléphone">
+<text xml:space="preserve" x="562.19" y="326.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#1f2a44">Téléphone</text>
+</g>
+<g id="Champ ft">
+<rect x="562.69" y="337.69" width="270.64" height="45" rx="9.5" fill="#ffffff" stroke="#8fb4c6" stroke-width="1"/>
+<text xml:space="preserve" x="577.19" y="365.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">71 000 000</text>
+</g>
+<text xml:space="preserve" x="274.56" y="415.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#1f2a44">Type</text>
+<g id="Libellé Pharmacie de jour">
+<g id="Champ">
+<rect x="278.56" y="440.69" width="18" height="18" rx="10" fill="#ffffff" stroke="#0077b6" stroke-width="1.5"/>
+<circle cx="287.56" cy="449.69" r="5.6" fill="#0077b6"/>
+</g>
+<text xml:space="preserve" x="310.56" y="453.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">Pharmacie de jour</text>
+</g>
+<g id="Libellé Pharmacie de nuit">
+<g id="Champ">
+<rect x="469.25" y="440.69" width="18" height="18" rx="10" fill="#ffffff" stroke="#6b7785" stroke-width="1.5"/>
+</g>
+<text xml:space="preserve" x="501.25" y="453.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">Pharmacie de nuit</text>
+</g>
+<g id="Bouton Enregistrer">
+<rect x="273.06" y="488.69" width="122.59" height="43" rx="21.5" fill="#0077b6" stroke="#0077b6" stroke-width="1"/>
+<text xml:space="preserve" x="295.56" y="515.69" font-family="Gabarito" font-size="16" font-weight="600" fill="#ffffff">Enregistrer</text>
+</g>
+</g>
+<rect x="889.83" y="134.19" width="434.17" height="116" rx="28" fill="#dff5fb"/>
+<text xml:space="preserve" x="911.83" y="174.19" font-family="Nunito Sans" font-size="18" font-weight="700" fill="#03045e">Garde activée</text>
+<text xml:space="preserve" x="911.83" y="200.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#52607a">Elle s’arrête automatiquement à la fin de</text>
+<text xml:space="preserve" x="911.83" y="222.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#52607a">la garde.</text>
+<g id="Bouton Garde activée">
+<rect x="1230" y="170.19" width="72" height="44" rx="22" fill="#0077b6"/>
+<rect x="1263" y="175.19" width="34" height="34" rx="17" fill="#ffffff"/>
+</g>
+<g id="Carte de Tunis avec les pharmacies" clip-path="url(#c09_1)">
+<rect x="889.83" y="274.19" width="434.17" height="270" fill="#eaf1ec"/>
+<path d="M400 0h160v360H470c-10-70-60-110-30-190 14-60-40-110-40-120z" transform="matrix(0.7753 0 0 0.7753 889.8281 269.6323)" fill="#a9ddeb"/>
+<rect x="50" y="70" width="92" height="70" rx="10" transform="matrix(0.7753 0 0 0.7753 889.8281 269.6323)" fill="#c6e5c9"/>
+<rect x="250" y="210" width="110" height="80" rx="10" transform="matrix(0.7753 0 0 0.7753 889.8281 269.6323)" fill="#c6e5c9"/>
+<path d="M0 170 400 130M0 170 420 130M170 0 210 360M330 0 300 360" transform="matrix(0.7753 0 0 0.7753 889.8281 269.6323)" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M0 60 400 40M60 0 90 360M0 300 440 270M0 250 420 220" transform="matrix(0.7753 0 0 0.7753 889.8281 269.6323)" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M0 0c-9-15-22-24-22-42a22 22 0 0 1 44 0c0 18-13 27-22 42z" transform="matrix(0.7753 0 0 0.7753 1083.6549 440.1998)" fill="#0077b6" stroke="#ffffff" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M0-52v20M-10-42h20" transform="matrix(0.7753 0 0 0.7753 1083.6549 440.1998)" fill="#000000" stroke="#ffffff" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter"/>
+</g>
+<text xml:space="preserve" x="889.83" y="570.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#52607a">Cliquez sur la carte pour déplacer le repère.</text>
+</g></g></svg>

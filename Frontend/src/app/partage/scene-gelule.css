@@ -1,0 +1,22 @@
+.g0{--mx:2.8px;--my:32px;--x:-42.3px;--y:253.9px;--r:0.1s}.g1{--mx:-2.3px;--my:30.6px;--x:146.9px;--y:258.1px;--r:0.5s}.g2{--mx:-7.3px;--my:29.1px;--x:22px;--y:361.1px;--r:0.9s}.g3{--mx:-12.4px;--my:27.7px;--x:-258.4px;--y:281.6px;--r:0.3s}.g4{--mx:-17.4px;--my:26.2px;--x:37.2px;--y:324px;--r:1s}.g5{--mx:-5.1px;--my:49.5px;--x:106.5px;--y:367.5px;--r:0.8s}.g6{--mx:-10.1px;--my:48.1px;--x:188.8px;--y:327.9px;--r:0.9s}.g7{--mx:-15.2px;--my:46.6px;--x:188.2px;--y:278.8px;--r:0.6s}.g8{--mx:-20.2px;--my:45.2px;--x:18.5px;--y:411.1px;--r:0.7s}.g9{--mx:-25.3px;--my:43.7px;--x:32.1px;--y:388.6px;--r:0.8s}.g10{--mx:-7.7px;--my:68.5px;--x:52.9px;--y:462.6px;--r:0.4s}.g11{--mx:-12.7px;--my:67.1px;--x:174.4px;--y:364.8px;--r:0.4s}.g12{--mx:-17.8px;--my:65.6px;--x:49.2px;--y:296px;--r:0.7s}.g13{--mx:-22.8px;--my:64.2px;--x:-50.7px;--y:415.1px;--r:0.4s}.g14{--mx:-27.9px;--my:62.7px;--x:-14.3px;--y:333.3px;--r:0.3s}.g15{--mx:-15.6px;--my:86px;--x:277.4px;--y:356.8px;--r:0.4s}.g16{--mx:-20.6px;--my:84.6px;--x:-57.5px;--y:439.3px;--r:0.2s}.g17{--mx:-25.7px;--my:83.1px;--x:30.2px;--y:306.4px;--r:0.6s}.g18{--mx:-30.7px;--my:81.7px;--x:-80.8px;--y:325.3px;--r:0.3s}.g19{--mx:-35.8px;--my:80.3px;--x:82.1px;--y:390.2px;--r:0.8s}.g20{--mx:-23.2px;--my:103.6px;--x:54.6px;--y:398.7px;--r:0.9s}.g21{--mx:-28.3px;--my:102.2px;--x:154.4px;--y:419.1px;--r:0.3s}.g22{--mx:-33.3px;--my:100.7px;--x:47.7px;--y:357px;--r:0.5s}.t0{--r:0.1s}.t1{--r:0.5s}.t2{--r:0.9s}
+.gx,.gy,.toit,.onde,.pin,.bouchon,.tremble,.cx{animation-duration:9s;animation-iteration-count:infinite;animation-fill-mode:both}
+.gx{transform:translateX(var(--x));animation-name:gx;animation-delay:var(--r)}
+.gy{transform:translateY(var(--y));opacity:0;animation-name:gy;animation-delay:var(--r)}
+.bouchon{transform:translate(140px,-46px) rotate(-80deg);animation-name:bouchon}
+.tremble{transform-origin:318px 178px;animation-name:tremble}
+.toit{animation-name:toit;animation-delay:var(--r)}.cx{fill:#FFFFFF;animation-name:cx;animation-delay:var(--r)}
+.pin{animation-name:pin;animation-delay:var(--r)}.onde{opacity:0;animation-name:onde;animation-delay:var(--r)}
+@keyframes tremble{0%,5%,14%,100%{transform:rotate(0)}7%{transform:rotate(-5deg)}9%{transform:rotate(4deg)}11%{transform:rotate(-3deg)}}
+@keyframes bouchon{0%,13%{transform:none;animation-timing-function:cubic-bezier(.23,1,.32,1)}21%,87%{transform:translate(140px,-46px) rotate(-80deg);animation-timing-function:cubic-bezier(.77,0,.175,1)}94%,100%{transform:none}}
+@keyframes gx{0%,17%{transform:none;animation-timing-function:ease-in}20.5%{transform:translateX(var(--mx));animation-timing-function:cubic-bezier(.3,.3,.6,1)}28%,83%{transform:translateX(var(--x))}83.1%,100%{transform:none}}
+@keyframes gy{0%,17%{transform:none;opacity:1;animation-timing-function:ease-in}20.5%{transform:translateY(var(--my));opacity:1;animation-timing-function:cubic-bezier(.3,.1,.8,.6)}28%{transform:translateY(var(--y));opacity:1;animation-timing-function:ease-out}30%{transform:translateY(calc(var(--y) - 16px));opacity:1;animation-timing-function:ease-in}32%{transform:translateY(var(--y));opacity:1}34%,83%{transform:translateY(var(--y));opacity:0}83.1%,95%{transform:none;opacity:0}98%,100%{transform:none;opacity:1}}
+@keyframes toit{0%,27.9%{opacity:0}28.5%,84%{opacity:1}88%,100%{opacity:0}}
+@keyframes cx{0%,27.9%{fill:#0077B6}28.5%,84%{fill:#FFFFFF}88%,100%{fill:#0077B6}}
+@keyframes pin{0%,28%{transform:scale(.2) translateY(20px);opacity:0;animation-timing-function:cubic-bezier(.34,1.560,.64,1)}33%,84%{transform:none;opacity:1}87%,100%{transform:scale(.6);opacity:0}}
+@keyframes onde{0%,28%{transform:scale(.2);opacity:0}29%{transform:scale(.3);opacity:1}39%{transform:scale(1.7);opacity:0}41%{transform:scale(.3);opacity:0}42%{transform:scale(.3);opacity:.8}52%,100%{transform:scale(1.7);opacity:0}}
+.scene:has(input:checked) svg *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.gx,.gy,.toit,.onde,.pin,.bouchon,.tremble,.cx{animation:none}}
+.scene{position:relative;padding-bottom:24px}
+.scene svg{display:block;width:100%;height:auto;overflow:visible}
+.scene label{position:absolute;right:0;bottom:14px;display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:700;color:var(--fonce);cursor:pointer}
+.scene input{width:18px;height:18px;margin:0;accent-color:var(--fonce)}

@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="760" viewBox="0 0 1360 760" fill="none"><defs></defs><g id="18 Retirer du stock"><rect width="1360" height="760" fill="#ffffff"/><rect x="0" y="0" width="1360" height="760" fill="#ffffff"/>
+<g id="Menu latéral MedLinks">
+<rect x="0" y="0" width="236.56" height="760" fill="#03045e"/>
+<g id="Lien MedLinks, accueil">
+<g id="Dessin">
+<rect x="1" y="11" width="32" height="12" rx="6" transform="matrix(1 0 0 1 24 24)" fill="#00b4d8"/>
+<rect x="11" y="1" width="12" height="32" rx="6" transform="matrix(1 0 0 1 24 24)" fill="#90e0ef"/>
+<rect x="11" y="11" width="12" height="12" transform="matrix(1 0 0 1 24 24)" fill="#ffffff"/>
+</g>
+<text xml:space="preserve" x="68" y="49.5" font-family="Gabarito" font-size="24" font-weight="800" fill="#ffffff">MedLinks</text>
+</g>
+<text xml:space="preserve" x="24" y="92" font-family="Nunito Sans" font-size="14" font-weight="400" fill="#90e0ef">Pharmacien</text>
+<text xml:space="preserve" x="24" y="113" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Pharmacie El Amal</text>
+<g id="Menu Menu pharmacien">
+<g id="Lien Tableau de bord">
+<rect x="16" y="143" width="204.56" height="46" rx="12" fill="#03045e"/>
+<g id="Dessin">
+<rect x="3" y="3" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="13" y="3" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="3" y="13" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="13" y="13" width="8" height="8" rx="1.5" transform="matrix(0.8333 0 0 0.8333 30 156)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="171" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Tableau de bord</text>
+</g>
+<g id="Lien Réservations">
+<rect x="16" y="193" width="204.56" height="46" rx="12" fill="#03045e"/>
+<g id="Dessin">
+<rect x="5" y="4" width="14" height="17" rx="2" transform="matrix(0.8333 0 0 0.8333 30 206)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3" transform="matrix(0.8333 0 0 0.8333 30 206)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="221" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Réservations</text>
+</g>
+<g id="Lien Stock">
+<rect x="16" y="243" width="204.56" height="46" rx="12" fill="#90e0ef"/>
+<g id="Dessin">
+<path d="M3 8l9-5 9 5v9l-9 5-9-5z" transform="matrix(0.8333 0 0 0.8333 30 256)" fill="none" stroke="#03045e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M3 8l9 5 9-5M12 13v9" transform="matrix(0.8333 0 0 0.8333 30 256)" fill="none" stroke="#03045e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="271" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Stock</text>
+</g>
+<g id="Lien Ma pharmacie">
+<rect x="16" y="293" width="204.56" height="46" rx="12" fill="#03045e"/>
+<g id="Dessin">
+<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" transform="matrix(0.8333 0 0 0.8333 30 306)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="321" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Ma pharmacie</text>
+</g>
+</g>
+<g id="Lien Se déconnecter">
+<g id="Dessin">
+<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" transform="matrix(0.8333 0 0 0.8333 30 376)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text xml:space="preserve" x="62" y="391" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#ffffff">Se déconnecter</text>
+</g>
+<g id="Dessin">
+<path d="M0-24h34a24 24 0 0 1 0 48H0z" transform="matrix(0.9448 0.0993 -0.0993 0.9448 58 732)" fill="#f2555a"/>
+<path d="M0-24h-34a24 24 0 0 0 0 48H0z" transform="matrix(0.9448 0.0993 -0.0993 0.9448 58 732)" fill="#ffffff"/>
+<path d="M12-14h20" transform="matrix(0.9448 0.0993 -0.0993 0.9448 58 732)" fill="#000000" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="miter" stroke-opacity="0.55"/>
+<rect x="-42" y="-18" width="84" height="36" rx="18" transform="matrix(0.9464 -0.0828 0.0828 0.9464 160 738)" fill="#00b4d8"/>
+<path d="M0-10v20" transform="matrix(0.9464 -0.0828 0.0828 0.9464 160 738)" fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="miter"/>
+<circle r="30" transform="matrix(0.7518 0.2736 -0.2736 0.7518 118 686)" fill="#0077b6"/>
+<path d="M-19 0h38" transform="matrix(0.7518 0.2736 -0.2736 0.7518 118 686)" fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="miter"/>
+<circle r="30" transform="matrix(0.6108 -0.2223 0.2223 0.6108 208 694)" fill="#90e0ef"/>
+<path d="M-19 0h38" transform="matrix(0.6108 -0.2223 0.2223 0.6108 208 694)" fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="miter"/>
+</g>
+</g>
+<g id="Contenu Stock">
+<text xml:space="preserve" x="272.56" y="71" font-family="Gabarito" font-size="42" font-weight="800" letter-spacing="-0.01em" fill="#03045e">Stock</text>
+<text xml:space="preserve" x="272.56" y="102.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#52607a">1 rupture, 1 stock faible</text>
+<g id="Bouton Ajouter un médicament">
+<rect x="1111.66" y="49.59" width="211.84" height="43" rx="21.5" fill="#0077b6" stroke="#0077b6" stroke-width="1"/>
+<text xml:space="preserve" x="1134.16" y="76.59" font-family="Gabarito" font-size="16" font-weight="600" fill="#ffffff">Ajouter un médicament</text>
+</g>
+<g id="Bouton Tous">
+<rect x="273.06" y="134.69" width="69.78" height="43" rx="21.5" fill="#03045e" stroke="#03045e" stroke-width="1"/>
+<text xml:space="preserve" x="291.56" y="161.69" font-family="Gabarito" font-size="16" font-weight="600" fill="#ffffff">Tous</text>
+</g>
+<g id="Bouton Stock faible">
+<rect x="353.84" y="134.69" width="119.89" height="43" rx="21.5" fill="#ffffff" stroke="#8fb4c6" stroke-width="1"/>
+<text xml:space="preserve" x="372.34" y="161.69" font-family="Gabarito" font-size="16" font-weight="600" fill="#023e8a">Stock faible</text>
+</g>
+<g id="Bouton Rupture">
+<rect x="484.73" y="134.69" width="93.3" height="43" rx="21.5" fill="#ffffff" stroke="#8fb4c6" stroke-width="1"/>
+<text xml:space="preserve" x="503.23" y="161.69" font-family="Gabarito" font-size="16" font-weight="600" fill="#023e8a">Rupture</text>
+</g>
+<g id="Tableau Médicament	Quantité	Seuil	État	Actio">
+<g id="Ligne Médicament	Quantité	Seuil	État	Actio">
+<rect x="272.56" y="239.19" width="294.39" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="286.56" y="221.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#52607a">Médicament</text>
+<rect x="566.95" y="239.19" width="231.31" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="580.95" y="221.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#52607a">Quantité</text>
+<rect x="798.27" y="239.19" width="105.14" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="812.27" y="221.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#52607a">Seuil</text>
+<rect x="903.41" y="239.19" width="168.22" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="917.41" y="221.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#52607a">État</text>
+<rect x="1071.63" y="239.19" width="252.38" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="1085.63" y="221.19" font-family="Nunito Sans" font-size="14" font-weight="700" fill="#52607a">Actions</text>
+</g>
+<g id="Ligne Salbutamol 100 µg	0">
+<rect x="272.56" y="310.19" width="294.39" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="286.56" y="280.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Salbutamol 100 µg</text>
+<rect x="566.95" y="310.19" width="231.31" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="580.95" y="280.13" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">0</text>
+<rect x="615.95" y="267.23" width="94" height="18" rx="9" fill="#ffffff" stroke="#c2303a" stroke-width="2"/>
+<rect x="619.95" y="271.23" width="0" height="10" fill="#c2303a"/>
+<rect x="798.27" y="310.19" width="105.14" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="812.27" y="280.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">4</text>
+<rect x="903.41" y="310.19" width="168.22" height="1" fill="#d5e6ee"/>
+<rect x="917.41" y="262.19" width="70.75" height="26" rx="13" fill="#fde6e6"/>
+<text xml:space="preserve" x="928.41" y="279.19" font-family="Nunito Sans" font-size="13" font-weight="700" fill="#9b1c1c">Rupture</text>
+<rect x="1071.63" y="310.19" width="252.38" height="1" fill="#d5e6ee"/>
+<g id="Bouton Modifier">
+<text xml:space="preserve" x="1085.63" y="280.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#023e8a" text-decoration="underline">Modifier</text>
+</g>
+<g id="Lien Retirer">
+<text xml:space="preserve" x="1165.14" y="280.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#9b1c1c" text-decoration="underline">Retirer</text>
+</g>
+</g>
+<g id="Ligne Ibuprofène 20 mg/ml	2">
+<rect x="272.56" y="381.19" width="294.39" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="286.56" y="351.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Ibuprofène 20 mg/ml</text>
+<rect x="566.95" y="381.19" width="231.31" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="580.95" y="351.13" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">2</text>
+<rect x="615.95" y="338.23" width="94" height="18" rx="9" fill="#ffffff" stroke="#b86a00" stroke-width="2"/>
+<rect x="619.95" y="342.23" width="10.31" height="10" rx="5" fill="#b86a00"/>
+<rect x="798.27" y="381.19" width="105.14" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="812.27" y="351.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">5</text>
+<rect x="903.41" y="381.19" width="168.22" height="1" fill="#d5e6ee"/>
+<rect x="917.41" y="333.19" width="93.2" height="26" rx="13" fill="#fff0d2"/>
+<text xml:space="preserve" x="928.41" y="350.19" font-family="Nunito Sans" font-size="13" font-weight="700" fill="#7a4300">Stock faible</text>
+<rect x="1071.63" y="381.19" width="252.38" height="1" fill="#d5e6ee"/>
+<g id="Bouton Modifier">
+<text xml:space="preserve" x="1085.63" y="351.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#023e8a" text-decoration="underline">Modifier</text>
+</g>
+<g id="Lien Retirer">
+<text xml:space="preserve" x="1165.14" y="351.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#9b1c1c" text-decoration="underline">Retirer</text>
+</g>
+</g>
+<g id="Ligne Amoxicilline 500 mg	23">
+<rect x="272.56" y="452.19" width="294.39" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="286.56" y="422.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Amoxicilline 500 mg</text>
+<rect x="566.95" y="452.19" width="231.31" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="580.95" y="422.13" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">23</text>
+<rect x="615.95" y="409.23" width="94" height="18" rx="9" fill="#ffffff" stroke="#0077b6" stroke-width="2"/>
+<rect x="619.95" y="413.23" width="46.44" height="10" rx="5" fill="#0077b6"/>
+<rect x="798.27" y="452.19" width="105.14" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="812.27" y="422.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">8</text>
+<rect x="903.41" y="452.19" width="168.22" height="1" fill="#d5e6ee"/>
+<rect x="917.41" y="404.19" width="72.69" height="26" rx="13" fill="#dcf5e7"/>
+<text xml:space="preserve" x="928.41" y="421.19" font-family="Nunito Sans" font-size="13" font-weight="700" fill="#0a5637">En stock</text>
+<rect x="1071.63" y="452.19" width="252.38" height="1" fill="#d5e6ee"/>
+<g id="Bouton Modifier">
+<text xml:space="preserve" x="1085.63" y="422.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#023e8a" text-decoration="underline">Modifier</text>
+</g>
+<g id="Lien Retirer">
+<text xml:space="preserve" x="1165.14" y="422.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#9b1c1c" text-decoration="underline">Retirer</text>
+</g>
+</g>
+<g id="Ligne Oméprazole 20 mg	31">
+<rect x="272.56" y="523.19" width="294.39" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="286.56" y="493.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Oméprazole 20 mg</text>
+<rect x="566.95" y="523.19" width="231.31" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="580.95" y="493.13" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">31</text>
+<rect x="615.95" y="480.23" width="94" height="18" rx="9" fill="#ffffff" stroke="#0077b6" stroke-width="2"/>
+<rect x="619.95" y="484.23" width="65.36" height="10" rx="5" fill="#0077b6"/>
+<rect x="798.27" y="523.19" width="105.14" height="1" fill="#d5e6ee"/>
+<text xml:space="preserve" x="812.27" y="493.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">6</text>
+<rect x="903.41" y="523.19" width="168.22" height="1" fill="#d5e6ee"/>
+<rect x="917.41" y="475.19" width="72.69" height="26" rx="13" fill="#dcf5e7"/>
+<text xml:space="preserve" x="928.41" y="492.19" font-family="Nunito Sans" font-size="13" font-weight="700" fill="#0a5637">En stock</text>
+<rect x="1071.63" y="523.19" width="252.38" height="1" fill="#d5e6ee"/>
+<g id="Bouton Modifier">
+<text xml:space="preserve" x="1085.63" y="493.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#023e8a" text-decoration="underline">Modifier</text>
+</g>
+<g id="Lien Retirer">
+<text xml:space="preserve" x="1165.14" y="493.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#9b1c1c" text-decoration="underline">Retirer</text>
+</g>
+</g>
+<g id="Ligne Paracétamol 500 mg	48">
+<text xml:space="preserve" x="286.56" y="564.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#03045e">Paracétamol 500 mg</text>
+<text xml:space="preserve" x="580.95" y="564.13" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">48</text>
+<rect x="615.95" y="551.23" width="94" height="18" rx="9" fill="#ffffff" stroke="#0077b6" stroke-width="2"/>
+<rect x="619.95" y="555.23" width="86" height="10" rx="5" fill="#0077b6"/>
+<text xml:space="preserve" x="812.27" y="564.19" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">10</text>
+<rect x="917.41" y="546.19" width="72.69" height="26" rx="13" fill="#dcf5e7"/>
+<text xml:space="preserve" x="928.41" y="563.19" font-family="Nunito Sans" font-size="13" font-weight="700" fill="#0a5637">En stock</text>
+<g id="Bouton Modifier">
+<text xml:space="preserve" x="1085.63" y="564.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#023e8a" text-decoration="underline">Modifier</text>
+</g>
+<g id="Lien Retirer">
+<text xml:space="preserve" x="1165.14" y="564.19" font-family="Nunito Sans" font-size="16" font-weight="700" fill="#9b1c1c" text-decoration="underline">Retirer</text>
+</g>
+</g>
+</g>
+</g>
+<rect x="0" y="0" width="1360" height="760" fill="#000000" fill-opacity="0.55"/>
+<g id="Fenêtre Retirer Oméprazole 20 mg du stock ?">
+<rect x="420" y="270.3" width="520" height="219.39" rx="24" fill="#ffffff"/>
+<text xml:space="preserve" x="448" y="323.3" font-family="Gabarito" font-size="26" font-weight="700" fill="#03045e">Retirer Oméprazole 20 mg du stock ?</text>
+<text xml:space="preserve" x="448" y="361.09" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">Les 31 boîtes ne seront plus proposées aux clients. Pour une</text>
+<text xml:space="preserve" x="448" y="385.89" font-family="Nunito Sans" font-size="16" font-weight="400" fill="#1f2a44">rupture passagère, mettez plutôt la quantité à 0.</text>
+<g id="Lien Annuler">
+<rect x="642.84" y="418.19" width="100.63" height="43" rx="21.5" fill="#ffffff" stroke="#0077b6" stroke-width="1"/>
+<text xml:space="preserve" x="665.34" y="445.19" font-family="Gabarito" font-size="16" font-weight="600" fill="#023e8a">Annuler</text>
+</g>
+<g id="Lien Retirer du stock">
+<rect x="754.47" y="418.19" width="157.03" height="43" rx="21.5" fill="#9b1c1c" stroke="#9b1c1c" stroke-width="1"/>
+<text xml:space="preserve" x="776.97" y="445.19" font-family="Gabarito" font-size="16" font-weight="600" fill="#ffffff">Retirer du stock</text>
+</g>
+</g></g></svg>
