@@ -49,6 +49,24 @@ class PharmacieGardeTest {
 
     private boolean ouverte(LocalDateTime quand) { return service(quand, true).get(1L).ouverte(); }
 
+    private LocalDateTime echeance(LocalDateTime quand) { return service(quand, true).echeance(1L, Duration.ofHours(3)).date(); }
+
+    @Test
+    void echeanceNeCompteQueLesHeuresDOuverture() {
+        assertThat(echeance(JOUR_J.atTime(12, 0))).isEqualTo(JOUR_J.atTime(15, 0));
+        assertThat(echeance(JOUR_J.atTime(22, 0))).isEqualTo(JOUR_J.plusDays(1).atTime(11, 0));
+        assertThat(echeance(JOUR_J.atTime(19, 0))).isEqualTo(JOUR_J.plusDays(1).atTime(10, 0));
+        // le 24 décembre 2026 est un jeudi
+        pharmacie.setJourRepos(DayOfWeek.THURSDAY);
+        assertThat(echeance(JOUR_J.atTime(22, 0))).isEqualTo(JOUR_J.plusDays(2).atTime(11, 0));
+        pharmacie.setJourRepos(null);
+        pharmacie.setTypePharmacie(TypePharmacie.NUIT);
+        assertThat(echeance(JOUR_J.atTime(23, 0))).isEqualTo(JOUR_J.plusDays(1).atTime(2, 0));
+        assertThat(echeance(JOUR_J.atTime(7, 0))).isEqualTo(JOUR_J.atTime(22, 0));
+        assertThatThrownBy(() -> service(JOUR_J.atTime(9, 0), true).echeance(1L, Duration.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test
     void ouverteSelonLesHorairesDuTypeOuDeLaPharmacie() {
         assertThat(ouverte(JOUR_J.atTime(8, 0))).isTrue();

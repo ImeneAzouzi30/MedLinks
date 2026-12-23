@@ -20,7 +20,8 @@ public class ReservationPublisher {
             case REFUSEE -> envoyer("ReservationRejected", "reservation.rejected", r);
             case ANNULEE -> envoyer("ReservationCancelled", "reservation.cancelled", r);
             case EXPIREE -> envoyer("ReservationExpired", "reservation.expired", r);
-            case CONFIRMEE, RETIREE -> { } // le stock est déjà bloqué, puis sorti : rien à demander
+            case RETIREE -> envoyer("ReservationCollected", "reservation.collected", r);
+            case CONFIRMEE -> { } // le stock est déjà bloqué : rien à demander
         }
     }
 

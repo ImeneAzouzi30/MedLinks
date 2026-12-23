@@ -25,7 +25,8 @@ public class RabbitConfig {
                 BindingBuilder.bind(file).to(reservation).with("reservation.created"),
                 BindingBuilder.bind(file).to(reservation).with("reservation.rejected"),
                 BindingBuilder.bind(file).to(reservation).with("reservation.cancelled"),
-                BindingBuilder.bind(file).to(reservation).with("reservation.expired"));
+                BindingBuilder.bind(file).to(reservation).with("reservation.expired"),
+                BindingBuilder.bind(file).to(reservation).with("reservation.collected"));
     }
 
     @Bean

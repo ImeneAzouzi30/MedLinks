@@ -10,6 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -48,6 +49,10 @@ public class PharmacieService {
     }
 
     public PharmacieResponse get(Long id) { return toResponse(trouver(id)); }
+
+    public EcheanceResponse echeance(Long id, Duration duree) {
+        return new EcheanceResponse(gardeService.echeance(trouver(id), duree));
+    }
 
     public DossierResponse dossier(Long id) {
         Pharmacie p = trouver(id);

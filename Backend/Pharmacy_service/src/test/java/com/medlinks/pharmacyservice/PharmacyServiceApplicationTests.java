@@ -1,6 +1,6 @@
 package com.medlinks.pharmacyservice;
 
-import com.medlinks.pharmacyservice.repository.StockRepository;
+import com.medlinks.pharmacyservice.repository.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +13,14 @@ class PharmacyServiceApplicationTests {
 
     @Autowired
     private StockRepository stockRepo;
+
+    @Autowired
+    private BlocageStockRepository blocageRepo;
+
+    @Test
+    void sommeDesBoitesMisesDeCoteAccepteeParLaBase() {
+        assertThat(blocageRepo.reserves(-1L)).isEmpty();
+    }
 
     @Test
     void contextLoads() {

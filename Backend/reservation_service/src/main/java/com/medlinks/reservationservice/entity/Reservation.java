@@ -34,7 +34,7 @@ public class Reservation {
     private StatutReservation statut = StatutReservation.EN_ATTENTE;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private EtatStock etatStock = EtatStock.DEMANDE;
 
     private String motifRefus;

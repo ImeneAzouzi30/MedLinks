@@ -30,6 +30,7 @@ class ReservationServiceTest {
     void preparer() {
         when(pharmacies.pharmacie(5L)).thenReturn(new PharmacieClient.Pharmacie(5L, "VALIDEE", true));
         when(pharmacies.stock(5L, 42L)).thenReturn(new PharmacieClient.Stock(42L, 3));
+        when(pharmacies.echeance(5L, Duration.ofHours(3))).thenReturn(MIDI.plusHours(3));
         when(repo.save(any())).thenAnswer(i -> enBase = i.getArgument(0));
         when(repo.saveAll(any())).thenAnswer(i -> {
             List<Reservation> lignes = i.getArgument(0);
@@ -165,7 +166,9 @@ class ReservationServiceTest {
         assertThat(r.statut()).isEqualTo(StatutReservation.RETIREE);
         assertThat(r.dateRetrait()).isEqualTo(MIDI.plusHours(5));
         assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.BLOQUE);
-        verifyNoInteractions(publisher);
+        verify(publisher).publier(enBase);
+        reponse("StockCollected");
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.REMIS);
         // terminée : ni seconde remise, ni annulation
         assertThatThrownBy(() -> a(MIDI).annuler(1L)).isInstanceOf(ConflictException.class);
         assertThatThrownBy(() -> a(MIDI).annulerParPharmacie(1L, new AnnulationRequest("x"))).isInstanceOf(ConflictException.class);
@@ -205,6 +208,36 @@ class ReservationServiceTest {
         verify(publisher).publier(enBase);
         verify(notifications).prevenirClient(List.of(enBase), TypeNotification.NON_RETIREE);
         verify(notifications).prevenirPharmacie(List.of(enBase), TypeNotification.NON_RETIREE);
+    }
+
+    @Test
+    void demandeDuSoirExpireApresLOuverture() {
+        LocalDateTime demain = MIDI.plusDays(1).withHour(11);
+        when(pharmacies.echeance(5L, Duration.ofHours(3))).thenReturn(demain);
+        assertThat(creer(1).dateExpiration()).isEqualTo(demain);
+    }
+
+    @Test
+    void pharmacieRejeteeOuSupprimeeAnnuleEtPrevientLeClient() {
+        confirmer();
+        when(repo.pharmacies(any())).thenReturn(List.of(5L));
+        when(repo.findByPharmacieIdAndStatutIn(eq(5L), any())).thenAnswer(i -> List.of(enBase));
+        // désactivée ou en cours de vérification : les boîtes promises restent à remettre
+        when(pharmacies.pharmacie(5L)).thenReturn(new PharmacieClient.Pharmacie(5L, "EN_ATTENTE", false));
+        a(MIDI).annulerPharmaciesRetirees();
+        when(pharmacies.pharmacie(5L)).thenThrow(new ServiceIndisponibleException("arrêté"));
+        a(MIDI).annulerPharmaciesRetirees();
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
+        reset(pharmacies);
+        when(pharmacies.pharmacie(5L)).thenReturn(new PharmacieClient.Pharmacie(5L, "REJETEE", true));
+        a(MIDI).annulerPharmaciesRetirees();
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.ANNULEE);
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.A_LIBERER);
+        verify(notifications).prevenirClient(List.of(enBase), TypeNotification.ANNULEE);
+        enBase.setStatut(StatutReservation.EN_ATTENTE);
+        when(pharmacies.pharmacie(5L)).thenThrow(new NotFoundException("supprimée"));
+        a(MIDI).annulerPharmaciesRetirees();
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.ANNULEE);
     }
 
     @Test

@@ -22,6 +22,7 @@ public class ReservationListener {
         String cle = switch (reponse.type()) {
             case BlocageStockService.RESERVE -> "stock.reserved";
             case BlocageStockService.REFUSE -> "stock.refused";
+            case BlocageStockService.REMIS -> "stock.collected";
             default -> "stock.released";
         };
         try {

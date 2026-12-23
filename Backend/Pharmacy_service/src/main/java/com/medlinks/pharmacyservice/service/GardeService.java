@@ -6,6 +6,7 @@ import com.medlinks.pharmacyservice.service.HorairesConfig.Horaires;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
@@ -16,10 +17,12 @@ public class GardeService {
     private final Horaires horaires;
 
     // règle « de garde maintenant » : calculée à la lecture, jamais stockée
-    public boolean estDeGarde(Pharmacie p) {
+    public boolean estDeGarde(Pharmacie p) { return estDeGarde(p, LocalDateTime.now(horloge)); }
+
+    private boolean estDeGarde(Pharmacie p, LocalDateTime quand) {
         if (p.getTypePharmacie() != TypePharmacie.JOUR || !p.isGardeActive()) return false;
         if (!horaires.expirationAuto()) return true;
-        return p.getGardeExpireLe() != null && LocalDateTime.now(horloge).isBefore(p.getGardeExpireLe());
+        return p.getGardeExpireLe() != null && quand.isBefore(p.getGardeExpireLe());
     }
 
     public void changerGarde(Pharmacie p, boolean active) {
@@ -47,16 +50,28 @@ public class GardeService {
     }
 
     // calculée à la lecture, comme la garde
-    public boolean estOuverte(Pharmacie p) {
-        LocalDateTime maintenant = LocalDateTime.now(horloge);
-        LocalTime h = maintenant.toLocalTime();
+    public boolean estOuverte(Pharmacie p) { return estOuverte(p, LocalDateTime.now(horloge)); }
+
+    // moment où la pharmacie aura été ouverte pendant toute la durée : les heures de fermeture ne comptent pas
+    public LocalDateTime echeance(Pharmacie p, Duration duree) {
+        if (duree.compareTo(Duration.ofMinutes(1)) < 0 || duree.compareTo(Duration.ofHours(24)) > 0)
+            throw new IllegalArgumentException("La durée doit être comprise entre 1 minute et 24 heures");
+        LocalDateTime t = LocalDateTime.now(horloge);
+        LocalDateTime limite = t.plusMonths(1);
+        for (long reste = duree.toMinutes(); reste > 0 && t.isBefore(limite); t = t.plusMinutes(1))
+            if (estOuverte(p, t)) reste--;
+        return t;
+    }
+
+    private boolean estOuverte(Pharmacie p, LocalDateTime quand) {
+        LocalTime h = quand.toLocalTime();
         // la garde l'emporte sur le jour de repos et les horaires réduits
-        if (estDeGarde(p) && entre(h, horaires.debutJour(), horaires.finJour())) return true;
+        if (estDeGarde(p, quand) && entre(h, horaires.debutJour(), horaires.finJour())) return true;
         LocalTime debut = ouverture(p);
         LocalTime fin = fermeture(p);
         // après minuit, le service a commencé la veille ; heures égales : ouverte 24 h sur 24
         boolean commenceeLaVeille = !debut.isBefore(fin) && h.isBefore(fin);
-        LocalDateTime service = commenceeLaVeille ? maintenant.minusDays(1) : maintenant;
+        LocalDateTime service = commenceeLaVeille ? quand.minusDays(1) : quand;
         return (commenceeLaVeille || (debut.isBefore(fin) ? entre(h, debut, fin) : !h.isBefore(debut)))
                 && service.getDayOfWeek() != p.getJourRepos();
     }

@@ -7,6 +7,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.*;
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 // appels REST vers Pharmacy_service, trouvé par son nom dans Eureka
 @Component
@@ -25,10 +26,16 @@ public class PharmacieClient {
     }
 
     public record Pharmacie(Long id, String statut, Boolean actif) {}
+    public record Echeance(LocalDateTime date) {}
     public record Stock(Long medicamentId, int quantite) {}
 
     public Pharmacie pharmacie(Long id) {
         return get("/api/pharmacies/" + id, Pharmacie.class, "Pharmacie introuvable : " + id);
+    }
+
+    // fin du délai en ne comptant que les heures d'ouverture de la pharmacie
+    public LocalDateTime echeance(Long id, Duration duree) {
+        return get("/api/pharmacies/" + id + "/echeance?duree=" + duree, Echeance.class, "Pharmacie introuvable : " + id).date();
     }
 
     public Stock stock(Long pharmacieId, Long medicamentId) {

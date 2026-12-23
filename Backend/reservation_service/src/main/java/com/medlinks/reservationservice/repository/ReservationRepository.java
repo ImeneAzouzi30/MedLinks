@@ -12,6 +12,15 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByStatutAndDateLimiteRetraitIsNull(StatutReservation statut);
     List<Reservation> findByEtatStockIn(Collection<EtatStock> etats);
 
+    List<Reservation> findByStatutAndEtatStock(StatutReservation statut, EtatStock etat);
+    List<Reservation> findByPharmacieIdAndStatutIn(Long pharmacieId, Collection<StatutReservation> statuts);
+
+    @Query("select distinct r.pharmacieId from Reservation r where r.statut in :statuts")
+    List<Long> pharmacies(Collection<StatutReservation> statuts);
+
+    @Query("select r from Reservation r where coalesce(r.panier, r.code) in :paniers and r.statut in :statuts")
+    List<Reservation> desPaniers(Collection<String> paniers, Collection<StatutReservation> statuts);
+
     List<Reservation> findByUserIdAndMedicamentIdInAndStatutIn(
             Long userId, Collection<Long> medicamentIds, Collection<StatutReservation> statuts);
 

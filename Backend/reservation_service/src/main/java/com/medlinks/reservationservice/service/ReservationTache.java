@@ -13,6 +13,7 @@ public class ReservationTache {
     public void executer() {
         service.expirer();
         service.expirerNonRetirees();
+        service.annulerPharmaciesRetirees();
         service.relancer();
     }
 }

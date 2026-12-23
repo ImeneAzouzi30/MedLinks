@@ -1,7 +1,9 @@
 package com.medlinks.pharmacyservice.service;
 
+import com.medlinks.pharmacyservice.dto.StockReserve;
 import com.medlinks.pharmacyservice.entity.*;
 import com.medlinks.pharmacyservice.event.ReservationEvent;
+import com.medlinks.pharmacyservice.exception.ConflictException;
 import com.medlinks.pharmacyservice.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,6 +72,32 @@ class BlocageStockServiceTest {
         assertThat(traiter("ReservationCancelled", "A", 2)).isEqualTo("StockReleased");
         assertThat(traiter("ReservationCreated", "A", 2)).isEqualTo("StockReleased");
         assertThat(stock.getQuantite()).isEqualTo(5);
+    }
+
+    @Test
+    void remiseAuClientNeRendPasLesBoites() {
+        traiter("ReservationCreated", "A", 2);
+        assertThat(traiter("ReservationCollected", "A", 2)).isEqualTo("StockCollected");
+        assertThat(traiter("ReservationCollected", "A", 2)).isEqualTo("StockCollected");
+        assertThat(blocages.get("A").getStatut()).isEqualTo(StatutBlocage.REMIS);
+        traiter("ReservationCancelled", "A", 2);
+        assertThat(stock.getQuantite()).isEqualTo(3);
+    }
+
+    @Test
+    void medicamentReserveNePeutPasEtreRetireDuStock() {
+        Pharmacie p = new Pharmacie();
+        p.setId(1L);
+        stock.setPharmacie(p);
+        stock.setMedicamentId(42L);
+        when(stockRepo.findByPharmacieId(1L)).thenReturn(List.of(stock));
+        when(blocageRepo.reserves(1L)).thenReturn(List.of(new StockReserve(42L, 2)));
+        StockService stocks = new StockService(stockRepo, blocageRepo, mock(PharmacieService.class));
+        assertThat(stocks.lister(1L, null).get(0).reservees()).isEqualTo(2);
+        assertThatThrownBy(() -> stocks.supprimer(1L, 42L)).isInstanceOf(ConflictException.class);
+        when(blocageRepo.reserves(1L)).thenReturn(List.of());
+        stocks.supprimer(1L, 42L);
+        verify(stockRepo).delete(stock);
     }
 
     @Test

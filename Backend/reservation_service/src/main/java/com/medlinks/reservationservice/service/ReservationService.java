@@ -70,6 +70,7 @@ public class ReservationService {
         for (PanierRequest.Ligne l : p.lignes())
             if (pharmacies.stock(p.pharmacieId(), l.medicamentId()).quantite() < l.quantite())
                 throw new ConflictException("Stock insuffisant pour le médicament n° " + l.medicamentId());
+        LocalDateTime expiration = pharmacies.echeance(p.pharmacieId(), duree);
         List<Reservation> lignes;
         // un double clic ne doit pas passer deux fois le contrôle (suffit pour une seule instance du service)
         synchronized (this) {
@@ -78,13 +79,13 @@ public class ReservationService {
                         throw new ConflictException("Vous avez déjà une réservation en cours pour le médicament n° "
                                 + r.getMedicamentId());
                     });
-            lignes = repo.saveAll(preparer(p));
+            lignes = repo.saveAll(preparer(p, expiration));
         }
         lignes.forEach(publisher::publier);
         return reponses(lignes);
     }
 
-    private List<Reservation> preparer(PanierRequest p) {
+    private List<Reservation> preparer(PanierRequest p, LocalDateTime expiration) {
         LocalDateTime maintenant = LocalDateTime.now(horloge);
         List<Reservation> lignes = new ArrayList<>();
         for (PanierRequest.Ligne l : p.lignes()) {
@@ -96,7 +97,7 @@ public class ReservationService {
             v.setMedicamentId(l.medicamentId());
             v.setQuantite(l.quantite());
             v.setDateCreation(maintenant);
-            v.setDateExpiration(maintenant.plus(duree));
+            v.setDateExpiration(expiration);
             lignes.add(v);
         }
         return lignes;
@@ -167,7 +168,10 @@ public class ReservationService {
             r.setStatut(StatutReservation.RETIREE);
             r.setDateRetrait(maintenant);
         });
-        return reponses(repo.saveAll(lignes));
+        lignes = repo.saveAll(lignes);
+        // les boîtes ne sont plus mises de côté
+        lignes.forEach(publisher::publier);
+        return reponses(lignes);
     }
 
     private List<ReservationResponse> annulerParPharmacie(List<Reservation> toutes, AnnulationRequest a) {
@@ -209,10 +213,14 @@ public class ReservationService {
                 if (r.getEtatStock() != EtatStock.A_LIBERER) return;
                 r.setEtatStock(EtatStock.LIBERE);
             }
+            case "StockCollected" -> {
+                if (r.getStatut() != StatutReservation.RETIREE || r.getEtatStock() != EtatStock.BLOQUE) return;
+                r.setEtatStock(EtatStock.REMIS);
+            }
             default -> throw new IllegalArgumentException("Type d'événement inconnu : " + e.type());
         }
         r = repo.save(r);
-        if (r.getEtatStock() == EtatStock.LIBERE) return;
+        if (r.getEtatStock() == EtatStock.LIBERE || r.getEtatStock() == EtatStock.REMIS) return;
         if (r.getEtatStock() == EtatStock.REFUSE) notifications.prevenirClient(List.of(r), TypeNotification.REFUSEE);
         // la pharmacie n'est prévenue qu'une fois tout le panier traité : elle peut alors confirmer
         List<Reservation> pretes = annoncees(avecStatut(duPanier(r.codePanier()), StatutReservation.EN_ATTENTE));
@@ -243,6 +251,30 @@ public class ReservationService {
         });
     }
 
+    // pharmacie rejetée ou supprimée : le client ne doit pas s'y déplacer
+    public void annulerPharmaciesRetirees() {
+        for (Long id : repo.pharmacies(EN_COURS)) {
+            try {
+                if (!retiree(id)) continue;
+            } catch (ServiceIndisponibleException e) {
+                return; // revu au prochain passage
+            }
+            parPanier(repo.findByPharmacieIdAndStatutIn(id, EN_COURS), lignes -> {
+                lignes.forEach(r -> r.setMotifRefus("Cette pharmacie n'est plus disponible sur MedLinks"));
+                notifications.prevenirClient(terminer(lignes, StatutReservation.ANNULEE), TypeNotification.ANNULEE);
+            });
+        }
+    }
+
+    // en attente ou désactivée, elle peut encore remettre les boîtes déjà promises
+    private boolean retiree(Long pharmacieId) {
+        try {
+            return "REJETEE".equals(pharmacies.pharmacie(pharmacieId).statut());
+        } catch (NotFoundException e) {
+            return true;
+        }
+    }
+
     private void parPanier(List<Reservation> liste, Consumer<List<Reservation>> action) {
         liste.stream().collect(Collectors.groupingBy(Reservation::codePanier)).forEach((panier, lignes) -> {
             try {
@@ -256,6 +288,7 @@ public class ReservationService {
     // RabbitMQ ou Pharmacy_service arrêté : on redemande jusqu'à obtenir une réponse
     public void relancer() {
         repo.findByEtatStockIn(List.of(EtatStock.DEMANDE, EtatStock.A_LIBERER)).forEach(publisher::publier);
+        repo.findByStatutAndEtatStock(StatutReservation.RETIREE, EtatStock.BLOQUE).forEach(publisher::publier);
     }
 
     private List<Reservation> terminer(List<Reservation> lignes, StatutReservation statut) {

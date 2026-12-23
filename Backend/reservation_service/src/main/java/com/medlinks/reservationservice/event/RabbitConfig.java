@@ -24,7 +24,8 @@ public class RabbitConfig {
         return new Declarables(reservation, pharmacie, file, rejets,
                 BindingBuilder.bind(file).to(pharmacie).with("stock.reserved"),
                 BindingBuilder.bind(file).to(pharmacie).with("stock.refused"),
-                BindingBuilder.bind(file).to(pharmacie).with("stock.released"));
+                BindingBuilder.bind(file).to(pharmacie).with("stock.released"),
+                BindingBuilder.bind(file).to(pharmacie).with("stock.collected"));
     }
 
     @Bean

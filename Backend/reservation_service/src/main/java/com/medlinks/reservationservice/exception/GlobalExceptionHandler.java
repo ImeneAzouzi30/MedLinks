@@ -4,6 +4,8 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.*;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import java.util.*;
 
 @RestControllerAdvice
@@ -37,6 +39,16 @@ public class GlobalExceptionHandler {
                 .reduce((a, b) -> a + " ; " + b).orElse("Données invalides")
                 : e.getMessage();
         return corps(HttpStatus.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> parametre(MethodArgumentTypeMismatchException e) {
+        return corps(HttpStatus.BAD_REQUEST, "Valeur invalide pour " + e.getName());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> illisible(HttpMessageNotReadableException e) {
+        return corps(HttpStatus.BAD_REQUEST, "Le corps de la requête est absent ou mal écrit");
     }
 
     private ResponseEntity<Map<String, Object>> corps(HttpStatus s, String message) {

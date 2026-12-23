@@ -18,7 +18,8 @@ public class BlocageStock {
     @Column(nullable = false) private Long medicamentId;
     private int quantite;
 
+    // varchar : une nouvelle valeur s'ajoute sans modifier la table
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(30)")
     private StatutBlocage statut;
 }

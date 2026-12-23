@@ -14,6 +14,7 @@ public class BlocageStockService {
     public static final String RESERVE = "StockReserved";
     public static final String REFUSE = "StockRefused";
     public static final String LIBERE = "StockReleased";
+    public static final String REMIS = "StockCollected";
 
     private final BlocageStockRepository blocageRepo;
     private final StockRepository stockRepo;
@@ -26,6 +27,7 @@ public class BlocageStockService {
         String type = switch (String.valueOf(e.type())) {
             case "ReservationCreated" -> bloquer(b, e);
             case "ReservationRejected", "ReservationCancelled", "ReservationExpired" -> liberer(b, e);
+            case "ReservationCollected" -> remettre(b, e);
             default -> throw new IllegalArgumentException("Type d'événement inconnu : " + e.type());
         };
         return new StockEvent(type, e.codeReservation(), e.pharmacieId(), e.medicamentId(), e.quantite());
@@ -40,7 +42,7 @@ public class BlocageStockService {
         }
         // message déjà traité : on renvoie la même réponse sans toucher au stock
         return switch (b.getStatut()) {
-            case BLOQUE -> RESERVE;
+            case BLOQUE, REMIS -> RESERVE;
             case REFUSE -> REFUSE;
             case LIBERE -> LIBERE;
         };
@@ -58,6 +60,13 @@ public class BlocageStockService {
             b.setStatut(StatutBlocage.LIBERE);
         }
         return LIBERE;
+    }
+
+    // le stock a déjà été diminué au blocage : les boîtes ne sont simplement plus mises de côté
+    private String remettre(BlocageStock b, ReservationEvent e) {
+        if (b == null) enregistrer(e, StatutBlocage.REMIS);
+        else if (b.getStatut() == StatutBlocage.BLOQUE) b.setStatut(StatutBlocage.REMIS);
+        return REMIS;
     }
 
     private BlocageStock enregistrer(ReservationEvent e, StatutBlocage statut) {

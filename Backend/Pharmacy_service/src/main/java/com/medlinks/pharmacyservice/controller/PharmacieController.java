@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import java.time.Duration;
 import java.util.List;
 
 
@@ -45,6 +46,15 @@ public class PharmacieController {
 
     @GetMapping("/{id}")
     public PharmacieResponse get(@PathVariable Long id) { return service.get(id); }
+
+    @GetMapping("/{id}/echeance")
+    @Operation(summary = "Fin d'un délai qui ne compte que les heures d'ouverture, par exemple duree=PT3H")
+    @ApiResponse(responseCode = "200", description = "Date de fin du délai")
+    @ApiResponse(responseCode = "400", description = "Durée invalide", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable", content = @Content)
+    public EcheanceResponse echeance(@PathVariable Long id, @RequestParam Duration duree) {
+        return service.echeance(id, duree);
+    }
 
     @GetMapping("/{id}/dossier")
     @Operation(summary = "Dossier de vérification : pharmacie, pharmacien et dates")
