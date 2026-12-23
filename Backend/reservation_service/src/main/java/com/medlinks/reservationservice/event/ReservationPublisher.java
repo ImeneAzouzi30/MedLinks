@@ -1,0 +1,36 @@
+package com.medlinks.reservationservice.event;
+
+import com.medlinks.reservationservice.entity.Reservation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class ReservationPublisher {
+    private final RabbitTemplate rabbit;
+
+    // le message dépend du statut : le renvoyer plus tard donne le même résultat
+    public void publier(Reservation r) {
+        switch (r.getStatut()) {
+            case EN_ATTENTE -> envoyer("ReservationCreated", "reservation.created", r);
+            case REFUSEE -> envoyer("ReservationRejected", "reservation.rejected", r);
+            case ANNULEE -> envoyer("ReservationCancelled", "reservation.cancelled", r);
+            case EXPIREE -> envoyer("ReservationExpired", "reservation.expired", r);
+            case CONFIRMEE, RETIREE -> { } // le stock est déjà bloqué, puis sorti : rien à demander
+        }
+    }
+
+    private void envoyer(String type, String cle, Reservation r) {
+        try {
+            rabbit.convertAndSend(RabbitConfig.EXCHANGE, cle, new ReservationEvent(
+                    type, r.getCode(), r.getPharmacieId(), r.getMedicamentId(), r.getQuantite()));
+        } catch (AmqpException e) {
+            // ReservationTache le renverra
+            log.warn("{} non publié pour la réservation {} : {}", type, r.getCode(), e.getMessage());
+        }
+    }
+}

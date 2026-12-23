@@ -2,7 +2,11 @@ package com.medlinks.pharmacyservice.controller;
 
 import com.medlinks.pharmacyservice.dto.*;
 import com.medlinks.pharmacyservice.entity.StatutPharmacie;
+import com.medlinks.pharmacyservice.entity.TypePharmacie;
 import com.medlinks.pharmacyservice.service.PharmacieService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,13 +27,30 @@ public class PharmacieController {
 
     @GetMapping
     public List<PharmacieResponse> lister(@RequestParam(required = false) String ville,
-                                          @RequestParam(required = false) Boolean deGarde,
-                                          @RequestParam(required = false) StatutPharmacie statut) {
-        return service.lister(ville, deGarde, statut);
+                                          @RequestParam(required = false) TypePharmacie typePharmacie,
+                                          @RequestParam(required = false) Boolean gardeActive,
+                                          @RequestParam(required = false) StatutPharmacie statut,
+                                          @RequestParam(required = false) Boolean actif) {
+        return service.lister(ville, typePharmacie, gardeActive, statut, actif);
+    }
+
+    @GetMapping("/disponibilites")
+    @Operation(summary = "Pharmacies validées qui ont le médicament en stock")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucune pharmacie ne l'a")
+    @ApiResponse(responseCode = "400", description = "medicamentId absent ou invalide", content = @Content)
+    public List<DisponibiliteResponse> disponibilites(@RequestParam Long medicamentId,
+                                                      @RequestParam(required = false) String ville) {
+        return service.disponibilites(medicamentId, ville);
     }
 
     @GetMapping("/{id}")
     public PharmacieResponse get(@PathVariable Long id) { return service.get(id); }
+
+    @GetMapping("/{id}/dossier")
+    @Operation(summary = "Dossier de vérification : pharmacie, pharmacien et dates")
+    @ApiResponse(responseCode = "200", description = "pharmacien est nul si ses coordonnées manquent")
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable", content = @Content)
+    public DossierResponse dossier(@PathVariable Long id) { return service.dossier(id); }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -45,7 +66,25 @@ public class PharmacieController {
     public void supprimer(@PathVariable Long id) { service.supprimer(id); }
 
     @PatchMapping("/{id}/validate")
-    public PharmacieResponse valider(@PathVariable Long id, @RequestBody ValidationRequest v) {
+    public PharmacieResponse valider(@PathVariable Long id, @Valid @RequestBody ValidationRequest v) {
         return service.valider(id, v);
+    }
+
+    @PatchMapping("/{id}/activation")
+    @Operation(summary = "Désactiver ou réactiver une pharmacie, sans rien supprimer")
+    @ApiResponse(responseCode = "200", description = "Pharmacie mise à jour")
+    @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable", content = @Content)
+    public PharmacieResponse changerActivation(@PathVariable Long id, @Valid @RequestBody ActivationRequest a) {
+        return service.changerActivation(id, a);
+    }
+
+    @PatchMapping("/{id}/garde")
+    @Operation(summary = "Activer ou désactiver la garde d'une pharmacie de jour")
+    @ApiResponse(responseCode = "200", description = "Garde mise à jour")
+    @ApiResponse(responseCode = "400", description = "Données invalides ou pharmacie de nuit", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable", content = @Content)
+    public PharmacieResponse changerGarde(@PathVariable Long id, @Valid @RequestBody GardeRequest g) {
+        return service.changerGarde(id, g);
     }
 }

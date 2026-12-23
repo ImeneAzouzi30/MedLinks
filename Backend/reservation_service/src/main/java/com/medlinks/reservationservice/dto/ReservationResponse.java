@@ -1,0 +1,10 @@
+package com.medlinks.reservationservice.dto;
+
+import com.medlinks.reservationservice.entity.StatutReservation;
+import java.time.LocalDateTime;
+
+public record ReservationResponse(
+        Long id, String code, String panier, Long userId, Long pharmacieId, Long medicamentId, int quantite,
+        StatutReservation statut, boolean stockBloque, String motifRefus,
+        LocalDateTime dateCreation, LocalDateTime dateExpiration,
+        LocalDateTime dateLimiteRetrait, LocalDateTime dateRetrait) {}

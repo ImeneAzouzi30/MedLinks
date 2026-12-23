@@ -22,6 +22,11 @@ public class StockController {
         return service.lister(pharmacieId, alerte);
     }
 
+    @GetMapping("/{medicamentId}")
+    public StockResponse get(@PathVariable Long pharmacieId, @PathVariable Long medicamentId) {
+        return service.get(pharmacieId, medicamentId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public StockResponse ajouter(@PathVariable Long pharmacieId, @Valid @RequestBody StockRequest r) {

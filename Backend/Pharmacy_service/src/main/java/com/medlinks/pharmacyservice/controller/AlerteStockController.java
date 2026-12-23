@@ -1,0 +1,41 @@
+package com.medlinks.pharmacyservice.controller;
+
+import com.medlinks.pharmacyservice.dto.*;
+import com.medlinks.pharmacyservice.service.AlerteStockService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/pharmacies/alertes")
+@RequiredArgsConstructor
+@Tag(name = "Alertes de stock", description = "Prévenir un client du retour d'un médicament, toutes pharmacies confondues")
+public class AlerteStockController {
+    private final AlerteStockService service;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Demander à être prévenu (sans effet si une alerte est déjà en attente)")
+    public AlerteStockResponse creer(@Valid @RequestBody AlerteStockRequest r) { return service.creer(r); }
+
+    @GetMapping
+    @Operation(summary = "Alertes d'un client : en attente si dateDisponible est vide, sinon médicament de retour")
+    public List<AlerteStockResponse> lister(@RequestParam Long userId) { return service.lister(userId); }
+
+    @GetMapping("/demandes")
+    @Operation(summary = "Nombre de clients en attente, par médicament (pharmacien)")
+    public List<DemandeStockResponse> demandes() { return service.demandes(); }
+
+    @PatchMapping("/{id}/lue")
+    @Operation(summary = "Marquer un retour en stock comme lu")
+    public AlerteStockResponse lire(@PathVariable Long id) { return service.lire(id); }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Annuler une alerte")
+    public void annuler(@PathVariable Long id) { service.annuler(id); }
+}

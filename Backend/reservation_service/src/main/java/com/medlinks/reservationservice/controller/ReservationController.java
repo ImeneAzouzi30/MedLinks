@@ -1,0 +1,118 @@
+package com.medlinks.reservationservice.controller;
+
+import com.medlinks.reservationservice.dto.*;
+import com.medlinks.reservationservice.entity.StatutReservation;
+import com.medlinks.reservationservice.service.ReservationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/reservations")
+@RequiredArgsConstructor
+@Tag(name = "Réservations", description = "Réservation d'un médicament dans une pharmacie")
+public class ReservationController {
+    private final ReservationService service;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Réserver un médicament (statut EN_ATTENTE)")
+    @ApiResponse(responseCode = "201", description = "Réservation créée, blocage du stock demandé")
+    @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable ou sans ce médicament", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Stock insuffisant ou pharmacie non validée", content = @Content)
+    @ApiResponse(responseCode = "503", description = "Pharmacy_service indisponible", content = @Content)
+    public ReservationResponse creer(@Valid @RequestBody ReservationRequest r) { return service.creer(r); }
+
+    @PostMapping("/panier")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Réserver plusieurs médicaments d'une même pharmacie",
+            description = "Une réservation par médicament, toutes avec le même code de panier. Tout est créé, ou rien.")
+    @ApiResponse(responseCode = "201", description = "Réservations créées, blocage du stock demandé")
+    @ApiResponse(responseCode = "400", description = "Panier vide, médicament en double ou quantité trop grande", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable ou sans l'un des médicaments", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Stock insuffisant ou médicament déjà réservé", content = @Content)
+    public List<ReservationResponse> creerPanier(@Valid @RequestBody PanierRequest p) { return service.creerPanier(p); }
+
+    @PatchMapping("/panier/{panier}")
+    @Operation(summary = "Confirmer ou refuser tout ce qui est en attente dans un panier (pharmacien)")
+    public List<ReservationResponse> deciderPanier(@PathVariable String panier, @Valid @RequestBody DecisionRequest d) {
+        return service.deciderPanier(panier, d);
+    }
+
+    @PatchMapping("/panier/{panier}/remise")
+    @Operation(summary = "Panier remis au client (pharmacien)")
+    public List<ReservationResponse> remettrePanier(@PathVariable String panier) { return service.remettrePanier(panier); }
+
+    @PatchMapping("/panier/{panier}/annulation")
+    @Operation(summary = "Annuler un panier confirmé (pharmacien)")
+    public List<ReservationResponse> annulerPanierParPharmacie(@PathVariable String panier,
+                                                               @Valid @RequestBody AnnulationRequest a) {
+        return service.annulerPanierParPharmacie(panier, a);
+    }
+
+    @DeleteMapping("/panier/{panier}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Annuler un panier en attente ou confirmé (client)")
+    public void annulerPanier(@PathVariable String panier) { service.annulerPanier(panier); }
+
+    @GetMapping
+    @Operation(summary = "Réservations d'un client, d'une pharmacie ou par code")
+    @ApiResponse(responseCode = "200", description = "Liste, de la plus récente à la plus ancienne")
+    @ApiResponse(responseCode = "400", description = "Aucun critère fourni", content = @Content)
+    public List<ReservationResponse> rechercher(@RequestParam(required = false) Long userId,
+                                                @RequestParam(required = false) Long pharmacieId,
+                                                @RequestParam(required = false) String code,
+                                                @RequestParam(required = false) StatutReservation statut) {
+        return service.rechercher(userId, pharmacieId, code, statut);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Consulter une réservation")
+    @ApiResponse(responseCode = "200", description = "Réservation trouvée")
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    public ReservationResponse get(@PathVariable Long id) { return service.get(id); }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Confirmer ou refuser (pharmacien)")
+    @ApiResponse(responseCode = "200", description = "Décision enregistrée")
+    @ApiResponse(responseCode = "400", description = "Motif de refus manquant", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Réservation terminée, expirée ou stock pas encore bloqué",
+            content = @Content)
+    public ReservationResponse decider(@PathVariable Long id, @Valid @RequestBody DecisionRequest d) {
+        return service.decider(id, d);
+    }
+
+    @PatchMapping("/{id}/remise")
+    @Operation(summary = "Boîtes remises au client (pharmacien)")
+    @ApiResponse(responseCode = "200", description = "Réservation terminée, statut RETIREE")
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Réservation non confirmée ou déjà terminée", content = @Content)
+    public ReservationResponse remettre(@PathVariable Long id) { return service.remettre(id); }
+
+    @PatchMapping("/{id}/annulation")
+    @Operation(summary = "Annuler une réservation confirmée (pharmacien)")
+    @ApiResponse(responseCode = "200", description = "Réservation annulée, stock rendu et client prévenu")
+    @ApiResponse(responseCode = "400", description = "Motif manquant", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Réservation non confirmée ou déjà terminée", content = @Content)
+    public ReservationResponse annulerParPharmacie(@PathVariable Long id, @Valid @RequestBody AnnulationRequest a) {
+        return service.annulerParPharmacie(id, a);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Annuler une réservation en attente ou confirmée (client)",
+            description = "La réservation est conservée avec le statut ANNULEE et le stock est rendu.")
+    @ApiResponse(responseCode = "204", description = "Réservation annulée")
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Réservation déjà terminée ou expirée", content = @Content)
+    public void annuler(@PathVariable Long id) { service.annuler(id); }
+}

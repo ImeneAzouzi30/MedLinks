@@ -2,6 +2,7 @@ package com.medlinks.pharmacyservice.exception;
 
 import org.springframework.http.*;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
@@ -26,6 +27,11 @@ public class GlobalExceptionHandler {
                 .reduce((a, b) -> a + " ; " + b).orElse("Données invalides")
                 : e.getMessage();
         return corps(HttpStatus.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> tropLourd(MaxUploadSizeExceededException e) {
+        return corps(HttpStatus.BAD_REQUEST, "Le fichier dépasse 5 Mo");
     }
 
     private ResponseEntity<Map<String, Object>> corps(HttpStatus s, String message) {

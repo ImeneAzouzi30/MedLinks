@@ -1,3 +1,5 @@
 package com.medlinks.pharmacyservice.dto;
 
-public record ValidationRequest(boolean valide, String motifRejet) {}
+import jakarta.validation.constraints.Size;
+
+public record ValidationRequest(boolean valide, @Size(max = 255) String motifRejet) {}

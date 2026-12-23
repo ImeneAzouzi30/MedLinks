@@ -6,6 +6,7 @@ import com.medlinks.pharmacyservice.exception.*;
 import com.medlinks.pharmacyservice.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
@@ -21,6 +22,10 @@ public class StockService {
                 .map(this::toResponse).toList();
     }
 
+    public StockResponse get(Long pharmacieId, Long medicamentId) {
+        return toResponse(trouver(pharmacieId, medicamentId));
+    }
+
     public StockResponse ajouter(Long pharmacieId, StockRequest r) {
         Pharmacie p = pharmacieService.trouver(pharmacieId);
         if (stockRepo.existsByPharmacieIdAndMedicamentId(pharmacieId, r.medicamentId()))
@@ -33,8 +38,10 @@ public class StockService {
         return toResponse(stockRepo.save(s));
     }
 
+    @Transactional
     public StockResponse modifier(Long pharmacieId, Long medicamentId, StockUpdateRequest r) {
-        Stock s = trouver(pharmacieId, medicamentId);
+        pharmacieService.trouver(pharmacieId);
+        Stock s = stockRepo.verrouiller(pharmacieId, medicamentId).orElseThrow(() -> absent(medicamentId));
         if (r.quantite() != null) s.setQuantite(r.quantite());
         if (r.seuilCritique() != null) s.setSeuilCritique(r.seuilCritique());
         return toResponse(stockRepo.save(s));
@@ -47,7 +54,11 @@ public class StockService {
     private Stock trouver(Long pharmacieId, Long medicamentId) {
         pharmacieService.trouver(pharmacieId);
         return stockRepo.findByPharmacieIdAndMedicamentId(pharmacieId, medicamentId)
-                .orElseThrow(() -> new NotFoundException("Médicament absent du stock : " + medicamentId));
+                .orElseThrow(() -> absent(medicamentId));
+    }
+
+    private NotFoundException absent(Long medicamentId) {
+        return new NotFoundException("Médicament absent du stock : " + medicamentId);
     }
 
     private StockResponse toResponse(Stock s) {

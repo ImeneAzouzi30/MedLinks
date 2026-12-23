@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Pièces justificatives déposées (données personnelles) ###
+/pieces/
