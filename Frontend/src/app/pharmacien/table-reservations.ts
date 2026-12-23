@@ -7,7 +7,7 @@ import { Fenetre } from '../partage/fenetre';
 import { FenetreMotif } from '../partage/fenetre-motif';
 import { Jauge } from '../partage/jauge';
 import { messageErreur } from '../services/chargement';
-import { finReservation, heure, jourHeure, tempsRestant } from '../services/formats';
+import { finReservation, jourHeure, tempsRestant } from '../services/formats';
 import { Groupe, regrouper } from '../services/groupes';
 import { MedicamentService } from '../services/medicament.service';
 import { ReservationService } from '../services/reservation.service';
@@ -40,7 +40,7 @@ import { ReservationService } from '../services/reservation.service';
               @if (g.statut === 'EN_ATTENTE') {
                 @let reste = tempsRestant(g.premiere);
                 <td>
-                  <strong class="heure">{{ heure(g.premiere.dateExpiration) }}</strong>
+                  <strong class="heure">{{ jourHeure(g.premiere.dateExpiration) }}</strong>
                   <app-jauge [valeur]="reste" [ton]="reste < 33 ? 'attention' : ''" [libelle]="'Temps restant : ' + reste + ' %'" />
                 </td>
                 <td>
@@ -91,7 +91,7 @@ import { ReservationService } from '../services/reservation.service';
   `,
   styles: `
     .code { white-space: nowrap; }
-    .heure { display: inline-block; min-width: 54px; font-size: 18px; }
+    .heure { display: inline-block; margin-right: 10px; }
     .rangee { gap: 4px 18px; flex-wrap: nowrap; }
     .ligne { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; }
     .ligne + .ligne { margin-top: 8px; }
@@ -109,7 +109,6 @@ export class TableReservations {
 
   protected readonly service = inject(ReservationService);
   protected readonly medicaments = inject(MedicamentService);
-  protected readonly heure = heure;
   protected readonly jourHeure = jourHeure;
   protected readonly finReservation = finReservation;
   protected readonly tempsRestant = tempsRestant;

@@ -131,6 +131,8 @@ export interface Stock {
   pharmacieId: number;
   medicamentId: number;
   quantite: number;
+  /** Mises de côté pour des clients, en plus de `quantite`. */
+  reservees: number;
   seuilCritique: number;
   enAlerte: boolean;
   dateMiseAJour: string;

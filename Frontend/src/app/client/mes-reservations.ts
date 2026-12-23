@@ -10,7 +10,7 @@ import { Icone } from '../partage/icone';
 import { Jauge } from '../partage/jauge';
 import { Ticket } from '../partage/ticket';
 import { charger, messageErreur } from '../services/chargement';
-import { finReservation, heure, horaires, itineraire, jourHeure, tempsRestant } from '../services/formats';
+import { finReservation, horaires, itineraire, jourHeure, tempsRestant } from '../services/formats';
 import { Groupe, regrouper } from '../services/groupes';
 import { MedicamentService } from '../services/medicament.service';
 import { PharmacieService } from '../services/pharmacie.service';
@@ -62,7 +62,7 @@ import { ReservationService } from '../services/reservation.service';
                   <app-dessin [forme]="medicaments.get(r.medicamentId).dessin" />
                   <div class="produit"><strong>{{ titre(g) }}</strong><div>{{ detail(g) }}</div>@if (g.lignes.length > 1) {<div>{{ contenu(g) }}</div>}</div>
                   <div class="delai">
-                    <strong>Réponse avant {{ heure(r.dateExpiration) }}</strong>
+                    <strong>Réponse {{ jourHeure(r.dateExpiration) }} au plus tard</strong>
                     <app-jauge ton="longue" [valeur]="tempsRestant(r)" [libelle]="'Temps restant : ' + tempsRestant(r) + ' %'" />
                     <div>Code {{ g.code }}</div>
                   </div>
@@ -141,7 +141,6 @@ export class MesReservations {
   protected readonly medicaments = inject(MedicamentService);
   protected readonly finReservation = finReservation;
   protected readonly jourHeure = jourHeure;
-  protected readonly heure = heure;
   protected readonly horaires = horaires;
   protected readonly itineraire = itineraire;
   protected readonly tempsRestant = tempsRestant;

@@ -21,10 +21,10 @@ export function jourHeure(date: string): string {
 
 /** Pourquoi, ou quand, une réservation s'est terminée. */
 export function finReservation(r: Reservation): string {
-  if (r.statut === 'ANNULEE') return r.motifRefus ? `Annulée par la pharmacie : ${r.motifRefus}` : 'Annulée par le client';
+  if (r.statut === 'ANNULEE') return r.motifRefus ? `Annulée : ${r.motifRefus}` : 'Annulée par le client';
   if (r.motifRefus) return r.motifRefus;
   if (r.dateRetrait) return `Remise ${jourHeure(r.dateRetrait)}`;
-  if (r.statut === 'EXPIREE') return r.dateLimiteRetrait ? 'Non retirée à temps' : 'Pas de réponse après 3 heures';
+  if (r.statut === 'EXPIREE') return r.dateLimiteRetrait ? 'Non retirée à temps' : 'Pas de réponse à temps';
   return '';
 }
 

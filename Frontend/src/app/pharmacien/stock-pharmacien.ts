@@ -34,13 +34,14 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
         </div>
         <div class="defile">
           <table class="tableau">
-            <thead><tr><th scope="col">Médicament</th><th scope="col">Quantité</th><th scope="col">Seuil</th><th scope="col">État</th><th scope="col">Actions</th></tr></thead>
+            <thead><tr><th scope="col">Médicament</th><th scope="col">Disponible</th><th scope="col">Mis de côté</th><th scope="col">Seuil</th><th scope="col">État</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               @for (s of liste; track s.id) {
                 @let nom = medicaments.libelle(s.medicamentId);
                 <tr>
                   <th scope="row">{{ nom }}</th>
                   <td><span class="nombre">{{ s.quantite }}</span><app-jauge [valeur]="niveau(s)" [ton]="tons[etat(s)]" [libelle]="'Niveau du stock : ' + niveau(s) + ' %'" /></td>
+                  <td>{{ s.reservees }}</td>
                   <td>{{ s.seuilCritique }}</td>
                   <td><app-badge [nom]="etat(s)" /></td>
                   <td>
@@ -51,7 +52,7 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5" class="vide">{{ onglet() === 'TOUS' ? 'Votre stock est vide.' : 'Aucun médicament dans cet état.' }}</td></tr>
+                <tr><td colspan="6" class="vide">{{ onglet() === 'TOUS' ? 'Votre stock est vide.' : 'Aucun médicament dans cet état.' }}</td></tr>
               }
             </tbody>
           </table>
@@ -69,11 +70,12 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
 
     @if (fenetre() === 'retrait' && cible(); as s) {
       <app-fenetre [titre]="'Retirer ' + medicaments.libelle(s.medicamentId) + ' du stock ?'" (ferme)="fermer()">
+        @if (s.reservees) {<p><strong>{{ medicaments.quantite(s.medicamentId, s.reservees) }} de côté pour des clients.</strong> Terminez d’abord ces réservations.</p>}
         <p>Ce médicament ne sera plus proposé aux clients. Pour une rupture passagère, mettez plutôt la quantité à 0.</p>
         @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
         <div class="actions-fenetre">
           <button class="btn clair" type="button" (click)="fermer()">Annuler</button>
-          <button class="btn danger" type="button" [disabled]="envoi()" (click)="retirer(s)">Retirer du stock</button>
+          <button class="btn danger" type="button" [disabled]="envoi() || s.reservees > 0" (click)="retirer(s)">Retirer du stock</button>
         </div>
       </app-fenetre>
     } @else if (fenetre()) {
@@ -87,9 +89,10 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
                 </select>
               </label>
             }
-            <label class="champ">Quantité<input name="q" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="quantite" [attr.aria-invalid]="tente() && !quantiteValide()" />@if (tente() && !quantiteValide()) {<span class="faute">Écrivez un nombre entier, 0 ou plus.</span>}</label>
+            <label class="champ">Quantité disponible<input name="q" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="quantite" [attr.aria-invalid]="tente() && !quantiteValide()" />@if (tente() && !quantiteValide()) {<span class="faute">Écrivez un nombre entier, 0 ou plus.</span>}</label>
             <label class="champ">Seuil d’alerte<input name="s" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="seuil" [attr.aria-invalid]="tente() && !seuilValide()" />@if (tente() && !seuilValide()) {<span class="faute">Écrivez un nombre entier, 0 ou plus.</span>}</label>
           </div>
+          @if (cible(); as s) {@if (s.reservees) {<p>Déjà de côté pour des clients, à ne pas compter ici : <strong>{{ medicaments.quantite(s.medicamentId, s.reservees) }}</strong>. Total attendu en rayon : {{ s.quantite + s.reservees }}.</p>}}
           @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
           <div class="actions-fenetre">
             <button class="btn clair" type="button" (click)="fermer()">Annuler</button>

@@ -23,14 +23,11 @@ import { ReservationService } from '../services/reservation.service';
   selector: 'app-fiche-pharmacie',
   imports: [Attente, Avis, Badge, Bandeau, Carte, Chute, Fenetre, FormsModule, Icone, RouterLink],
   template: `
-    @if (pharmacie.donnees(); as p) {
+    @if (visible(); as p) {
       <app-bandeau [titre]="p.nom" [sousTitre]="p.adresse + ', ' + p.ville" />
       <div class="cadre page colonnes">
         <section class="bloc">
-          @if (p.statut !== 'VALIDEE') {
-            <h2>Réservation fermée</h2>
-            <p>Cette pharmacie n’est pas encore validée par MedLinks.</p>
-          } @else if (!p.actif) {
+          @if (!p.actif) {
             <h2>Réservation fermée</h2>
             <p>Cette pharmacie ne prend pas de réservations pour le moment.</p>
             <a class="lien" routerLink="/recherche">Voir les autres pharmacies</a>
@@ -73,8 +70,8 @@ import { ReservationService } from '../services/reservation.service';
                 <a class="btn nuit large" routerLink="/panier">Voir le panier et réserver</a>
               </div>
             }
-            <p class="suite">Le stock est mis de côté tout de suite. Le pharmacien a 3&nbsp;heures pour confirmer, puis vous avez 48&nbsp;heures pour retirer. Vous pouvez annuler jusqu’au retrait.</p>
-            @if (!p.ouverte) {<p class="suite"><strong>Fermée en ce moment.</strong> Votre demande risque d’expirer avant la réponse. Ouverture : {{ horaires(p) }}.</p>}
+            <p class="suite">Le stock est mis de côté tout de suite. Le pharmacien a 3&nbsp;heures d’ouverture pour confirmer, puis vous avez 48&nbsp;heures pour retirer. Vous pouvez annuler jusqu’au retrait.</p>
+            @if (!p.ouverte) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
             @if (choisi(); as m) {
               <a class="lien" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">Voir les autres pharmacies</a>
             }
@@ -110,6 +107,12 @@ import { ReservationService } from '../services/reservation.service';
           </div>
         </app-fenetre>
       }
+    } @else if (pharmacie.donnees()) {
+      <div class="cadre page">
+        <app-avis titre="Pharmacie indisponible" texte="Cette pharmacie n’est pas disponible sur MedLinks.">
+          <a class="btn danger" routerLink="/recherche">Voir les pharmacies</a>
+        </app-avis>
+      </div>
     } @else if (pharmacie.erreur()) {
       <div class="cadre page">
         <app-avis titre="Pharmacie indisponible" [texte]="pharmacie.erreur()">
@@ -152,6 +155,11 @@ export class FichePharmacie {
   protected readonly horaires = horaires;
 
   protected readonly pharmacie = charger(() => this.pharmacies.get(this.id()));
+  /** Un client ne voit que les pharmacies validées, même avec l'adresse directe de la page. */
+  protected readonly visible = computed(() => {
+    const p = this.pharmacie.donnees();
+    return p?.statut === 'VALIDEE' ? p : undefined;
+  });
   private readonly medicamentId = linkedSignal<number | undefined>(() => Number(this.medicament()) || undefined);
   protected readonly choisi = computed(() => {
     const id = this.medicamentId();

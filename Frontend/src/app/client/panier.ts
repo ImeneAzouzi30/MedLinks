@@ -47,12 +47,13 @@ import { ReservationService } from '../services/reservation.service';
             <h2>{{ c.pharmacieNom }}</h2>
             @if (pharmacie.donnees(); as p) {
               <p>{{ p.adresse }}, {{ p.ville }}<br />{{ horaires(p) }}</p>
-              @if (!p.ouverte) {<p><strong>Fermée en ce moment.</strong> Votre demande risque d’expirer avant la réponse.</p>}
+              @if (!p.ouverte) {<p><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture.</p>}
             }
-            <p>Un seul code pour tout le panier. Le pharmacien a 3&nbsp;heures pour répondre, puis vous avez 48&nbsp;heures pour retirer.</p>
+            <p>Un seul code pour tout le panier. Le pharmacien a 3&nbsp;heures d’ouverture pour répondre, puis vous avez 48&nbsp;heures pour retirer.</p>
             @if (ordonnances(); as noms) {<p class="ordonnance"><strong>Apportez votre ordonnance</strong> pour {{ noms }}.</p>}
+            @if (fermee()) {<app-avis titre="Pharmacie indisponible" texte="Elle ne prend plus de réservations. Videz le panier et choisissez une autre pharmacie." />}
             @if (erreur()) {<app-avis titre="Panier non réservé" [texte]="erreur()" />}
-            <button class="btn large" type="button" [disabled]="envoi() || incomplet()" (click)="reserver()">{{ envoi() ? 'Envoi…' : c.lignes.length > 1 ? 'Réserver les ' + c.lignes.length + ' médicaments' : 'Réserver' }}</button>
+            <button class="btn large" type="button" [disabled]="envoi() || fermee() || incomplet()" (click)="reserver()">{{ envoi() ? 'Envoi…' : c.lignes.length > 1 ? 'Réserver les ' + c.lignes.length + ' médicaments' : 'Réserver' }}</button>
           </section>
         </div>
       } @else {
@@ -94,6 +95,10 @@ export class Panier {
   protected readonly pharmacie = charger(() => {
     const id = this.pharmacieId();
     return id ? this.pharmacies.get(id) : undefined;
+  });
+  protected readonly fermee = computed(() => {
+    const p = this.pharmacie.donnees();
+    return !!p && (p.statut !== 'VALIDEE' || !p.actif);
   });
   private readonly stocks = charger(() => {
     const id = this.pharmacieId();

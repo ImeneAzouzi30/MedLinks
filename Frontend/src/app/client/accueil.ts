@@ -78,7 +78,7 @@ import { FormulaireRecherche } from './formulaire-recherche';
     <section class="cadre rubrique centre">
       <div class="intro">
         <h2>Votre code suffit</h2>
-        <p>La pharmacie met les boîtes de côté et le pharmacien confirme sous 3&nbsp;heures. Présentez ensuite ce code.</p>
+        <p>La pharmacie met les boîtes de côté et le pharmacien confirme dans les 3&nbsp;heures d’ouverture. Présentez ensuite ce code.</p>
       </div>
       <app-ticket class="contenu" code="R-55D5PXBM" medicament="Ibuprofène 20 mg/ml" detail="1 flacon" etat="Exemple de réservation confirmée" />
     </section>
