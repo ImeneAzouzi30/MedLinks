@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.user.dto.UserDto;
+import tn.esprit.user.entity.Role;
 import tn.esprit.user.mapper.UserMapper;
 import tn.esprit.user.service.UserService;
 
@@ -45,6 +46,12 @@ public class UserController {
     @PutMapping
     public UserDto update(@RequestBody UserDto dto) {
         return mapper.toDto(userService.update(mapper.toEntity(dto)));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}/role")
+    public UserDto changerRole(@PathVariable Long id, @RequestParam Role role) {
+        return mapper.toDto(userService.changerRole(id, role));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

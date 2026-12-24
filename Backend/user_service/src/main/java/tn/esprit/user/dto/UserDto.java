@@ -1,11 +1,14 @@
 package tn.esprit.user.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import tn.esprit.user.entity.Role;
 
 public class UserDto {
 
     private Long id;
     private String email;
+    // Reçu à l'inscription ou à la modification, jamais renvoyé
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String motDePasse;
     private String prenom;
     private String nom;

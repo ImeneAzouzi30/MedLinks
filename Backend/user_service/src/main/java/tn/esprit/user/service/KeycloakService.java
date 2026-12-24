@@ -1,6 +1,7 @@
 package tn.esprit.user.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -8,6 +9,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
+import tn.esprit.user.entity.Role;
 import tn.esprit.user.entity.User;
 
 import java.util.List;
@@ -128,13 +130,29 @@ public class KeycloakService {
     }
 
     public void donnerRole(String id, String role) {
+        modifierRole(HttpMethod.POST, id, role);
+    }
+
+    // L'ancien rôle est retiré : sinon le token garderait ses droits
+    public void changerRole(String id, Role ancien, Role nouveau) {
+        donnerRole(id, nouveau.name());
+        if (ancien == null) return;
+        try {
+            modifierRole(HttpMethod.DELETE, id, ancien.name());
+        } catch (RuntimeException e) {
+            modifierRole(HttpMethod.DELETE, id, nouveau.name());
+            throw e;
+        }
+    }
+
+    private void modifierRole(HttpMethod methode, String id, String role) {
         String token = adminToken();
 
         RestClient.RequestHeadersSpec<?> lecture = http.get().uri(admin() + "/roles/" + role);
         lecture.header("Authorization", token);
         Map<?, ?> r = lecture.retrieve().body(Map.class);
 
-        RestClient.RequestBodySpec requete = http.post()
+        RestClient.RequestBodySpec requete = http.method(methode)
                 .uri(admin() + "/users/" + id + "/role-mappings/realm")
                 .header("Authorization", token)
                 .contentType(MediaType.APPLICATION_JSON);
