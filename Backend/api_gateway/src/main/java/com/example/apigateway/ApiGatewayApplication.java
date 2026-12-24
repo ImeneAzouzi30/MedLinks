@@ -27,6 +27,9 @@ public class ApiGatewayApplication {
                 .route("PharmacyDocs", r -> r.path("/pharmacy-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/pharmacy-service/(?<segment>.*)", "/${segment}"))
                         .uri("lb://pharmacy-service"))
+                .route("ReservationDocs", r -> r.path("/reservation-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/reservation-service/(?<segment>.*)", "/${segment}"))
+                        .uri("lb://reservation-service"))
                 .build();
     }
 }
