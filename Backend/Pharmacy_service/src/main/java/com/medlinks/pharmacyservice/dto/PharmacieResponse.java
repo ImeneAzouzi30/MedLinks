@@ -10,5 +10,5 @@ public record PharmacieResponse(
         Long id, String nom, String adresse, String ville, String telephone,
         Double latitude, Double longitude,
         TypePharmacie typePharmacie, boolean gardeActive, LocalDateTime gardeExpireLe, String libelle,
-        StatutPharmacie statut, String motifRejet, Long proprietaireId, boolean actif,
+        StatutPharmacie statut, String motifRejet, boolean dejaValidee, Long proprietaireId, boolean actif,
         LocalTime heureOuverture, LocalTime heureFermeture, DayOfWeek jourRepos, boolean ouverte) {}

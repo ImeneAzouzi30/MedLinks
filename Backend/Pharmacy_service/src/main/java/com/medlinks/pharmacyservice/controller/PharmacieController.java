@@ -3,6 +3,7 @@ package com.medlinks.pharmacyservice.controller;
 import com.medlinks.pharmacyservice.dto.*;
 import com.medlinks.pharmacyservice.entity.StatutPharmacie;
 import com.medlinks.pharmacyservice.entity.TypePharmacie;
+import com.medlinks.pharmacyservice.service.AccesPharmacie;
 import com.medlinks.pharmacyservice.service.PharmacieService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -11,6 +12,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.time.Duration;
 import java.util.List;
@@ -22,6 +25,7 @@ import java.util.List;
 @Tag(name = "Pharmacies", description = "Gestion des pharmacies")
 public class PharmacieController {
     private final PharmacieService service;
+    private final AccesPharmacie acces;
 
     @GetMapping("/hello")
     public String hello() { return "Pharmacy service OK"; }
@@ -64,7 +68,11 @@ public class PharmacieController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest r) { return service.creer(r); }
+    public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest r, Authentication qui) {
+        if (!acces.peutCreerPour(qui, r.proprietaireId()))
+            throw new AccessDeniedException("Un pharmacien crée seulement sa propre pharmacie");
+        return service.creer(r);
+    }
 
     @PutMapping("/{id}")
     public PharmacieResponse modifier(@PathVariable Long id, @Valid @RequestBody PharmacieRequest r) {

@@ -111,6 +111,7 @@ public class PharmacieService {
                 throw new IllegalArgumentException("Le motif de rejet est obligatoire");
             p.setStatut(StatutPharmacie.REJETEE);
             p.setMotifRejet(v.motifRejet());
+            p.setDejaValidee(false);
             notifications.notifier(id, TypeNotification.REJET, v.motifRejet());
         }
         p.setDateDecision(LocalDateTime.now(horloge));
@@ -138,6 +139,7 @@ public class PharmacieService {
 
     // le motif du rejet précédent est conservé : l'administrateur vérifie qu'il est corrigé
     private void demander(Pharmacie p) {
+        if (p.getStatut() == StatutPharmacie.VALIDEE) p.setDejaValidee(true);
         p.setStatut(StatutPharmacie.EN_ATTENTE);
         p.setDateDemande(LocalDateTime.now(horloge));
         p.setDateDecision(null);
@@ -169,7 +171,7 @@ public class PharmacieService {
         return new PharmacieResponse(p.getId(), p.getNom(), p.getAdresse(), p.getVille(),
                 p.getTelephone(), p.getLatitude(), p.getLongitude(), p.getTypePharmacie(),
                 gardeService.estDeGarde(p), p.getGardeExpireLe(), gardeService.libelle(p),
-                p.getStatut(), p.getMotifRejet(), p.getProprietaireId(), p.isActif(),
+                p.getStatut(), p.getMotifRejet(), p.isDejaValidee(), p.getProprietaireId(), p.isActif(),
                 gardeService.ouverture(p), gardeService.fermeture(p), p.getJourRepos(), gardeService.estOuverte(p));
     }
 }

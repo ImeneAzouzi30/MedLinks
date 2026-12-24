@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
+@SpringBootTest(properties = {"spring.rabbitmq.listener.simple.auto-startup=false", "eureka.client.register-with-eureka=false"})
 class PharmacyServiceApplicationTests {
 
     @Autowired

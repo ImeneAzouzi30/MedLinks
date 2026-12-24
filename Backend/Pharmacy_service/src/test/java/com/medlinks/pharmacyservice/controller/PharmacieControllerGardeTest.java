@@ -36,7 +36,7 @@ class PharmacieControllerGardeTest {
         PharmacieService service = new PharmacieService(repo, mock(StockRepository.class), garde,
                 mock(NotificationService.class), mock(PieceService.class),
                 mock(ApplicationEventPublisher.class), horloge);
-        mvc = MockMvcBuilders.standaloneSetup(new PharmacieController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new PharmacieController(service, mock(AccesPharmacie.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

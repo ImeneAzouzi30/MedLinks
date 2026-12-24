@@ -42,6 +42,11 @@ public class Pharmacie {
 
     private String motifRejet;
 
+    // acceptée une première fois : une nouvelle vérification ne coupe pas le pharmacien de ses réservations
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private boolean dejaValidee = false;
+
     // identifiant du pharmacien (vient du User_service)
     @Column(nullable = false, unique = true)
     private Long proprietaireId;
