@@ -3,6 +3,7 @@ package tn.esprit.user.controller;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.user.dto.UserDto;
 import tn.esprit.user.entity.Role;
@@ -26,7 +27,7 @@ public class UserController {
 
     @SecurityRequirements
     @PostMapping
-    public UserDto ajouterUser(@RequestBody UserDto dto) {
+    public UserDto ajouterUser(@Valid @RequestBody UserDto dto) {
         return mapper.toDto(userService.ajouterUser(mapper.toEntity(dto)));
     }
 
@@ -44,7 +45,7 @@ public class UserController {
 
     @PreAuthorize("hasRole('ADMIN') or @securite.estMoi(#dto.getId(), authentication)")
     @PutMapping
-    public UserDto update(@RequestBody UserDto dto) {
+    public UserDto update(@Valid @RequestBody UserDto dto) {
         return mapper.toDto(userService.update(mapper.toEntity(dto)));
     }
 

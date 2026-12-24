@@ -1,17 +1,28 @@
 package tn.esprit.user.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.*;
 import tn.esprit.user.entity.Role;
 
 public class UserDto {
+    private static final String NOM = "[\\p{L} '’.-]*";
 
     private Long id;
+    @NotBlank(message = "Écrivez votre adresse e-mail.")
+    @Email(regexp = "[^\\s@]+@[^\\s@]+\\.[^\\s@]+", message = "Écrivez un e-mail complet, par exemple nom@exemple.tn.")
     private String email;
     // Reçu à l'inscription ou à la modification, jamais renvoyé
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Pattern(regexp = "|.{8,}", message = "Il faut 8 caractères au moins.")
     private String motDePasse;
+    @NotBlank(message = "Écrivez le prénom.")
+    @Pattern(regexp = NOM, message = "Utilisez seulement des lettres.")
     private String prenom;
+    @NotBlank(message = "Écrivez le nom.")
+    @Pattern(regexp = NOM, message = "Utilisez seulement des lettres.")
     private String nom;
+    @NotBlank(message = "Écrivez le téléphone.")
+    @Pattern(regexp = "|(\\+216 ?)?\\d{2} ?\\d{3} ?\\d{3}", message = "Il faut 8 chiffres, par exemple 20 000 000.")
     private String telephone;
     private Role role;
 

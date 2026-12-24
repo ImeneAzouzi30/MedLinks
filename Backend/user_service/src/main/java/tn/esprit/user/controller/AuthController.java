@@ -3,6 +3,9 @@ package tn.esprit.user.controller;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.user.config.TokenBlacklist;
 import tn.esprit.user.dto.LoginRequest;
@@ -54,8 +57,14 @@ public class AuthController {
         userRepository.findByEmailIgnoreCase(email)
                 .ifPresent(user -> {
                     if (user.getKeycloakId() != null) {
-                        keycloak.envoyerLienReinitialisation(
-                                user.getKeycloakId());
+                        try {
+                            keycloak.envoyerLienReinitialisation(
+                                    user.getKeycloakId());
+                        } catch (RestClientException e) {
+                            // le plus souvent : serveur d'e-mails absent de la configuration du realm
+                            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                                    "L'e-mail n'a pas pu être envoyé, réessayez plus tard", e);
+                        }
                     }
                 });
 

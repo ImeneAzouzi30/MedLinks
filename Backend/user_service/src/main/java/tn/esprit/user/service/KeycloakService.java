@@ -115,8 +115,9 @@ public class KeycloakService {
             return path.substring(path.lastIndexOf('/') + 1);
         } catch (HttpClientErrorException e) {
             System.out.println("KEYCLOAK CREATION ERREUR : " + e.getStatusCode() + " " + e.getResponseBodyAsString());
-            throw new ResponseStatusException(e.getStatusCode(),
-                    e.getResponseBodyAsString());
+            throw new ResponseStatusException(e.getStatusCode(), e.getStatusCode() == HttpStatus.CONFLICT
+                    ? "Cette adresse e-mail est déjà associée à un compte"
+                    : "Le compte n'a pas pu être créé, vérifiez les informations");
         }
     }
 

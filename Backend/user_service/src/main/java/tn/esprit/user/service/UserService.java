@@ -35,9 +35,10 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Ce rôle ne peut pas être choisi à l'inscription");
         }
-        if (userRepository.existsByEmail(user.getEmail())) {
-            throw new RuntimeException("Cet email est déjà utilisé");
+        if (user.getMotDePasse() == null || user.getMotDePasse().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez un mot de passe");
         }
+        refuserEmailDejaPris(user.getEmail(), null);
         user.setId(null);
 
         String motDePasseClair = user.getMotDePasse();
@@ -55,17 +56,24 @@ public class UserService {
         }
     }
 
+    private void refuserEmailDejaPris(String email, Long moi) {
+        userRepository.findByEmailIgnoreCase(email).filter(autre -> !autre.getId().equals(moi)).ifPresent(autre -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette adresse e-mail est déjà associée à un compte");
+        });
+    }
+
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
     public User getUserById(Long id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Utilisateur introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
     }
 
     public User update(User user) {
         User existing = getUserById(user.getId());
+        refuserEmailDejaPris(user.getEmail(), user.getId());
         existing.setEmail(user.getEmail());
         existing.setNom(user.getNom());
         existing.setPrenom(user.getPrenom());

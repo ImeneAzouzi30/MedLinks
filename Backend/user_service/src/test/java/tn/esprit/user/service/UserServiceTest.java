@@ -63,4 +63,27 @@ class UserServiceTest {
         verify(keycloak).changerRole("kc-1", Role.PATIENT, Role.ADMIN);
         verify(repo).save(u);
     }
+
+    @Test
+    void emailDejaPrisRefuseSaufLeSien() {
+        User autre = user(Role.PATIENT);
+        autre.setId(9L);
+        when(repo.findByEmailIgnoreCase("test@exemple.tn")).thenReturn(Optional.of(autre));
+        when(repo.findById(9L)).thenReturn(Optional.of(autre));
+        assertThatThrownBy(() -> service.ajouterUser(user(Role.PATIENT)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        User moi = user(Role.PATIENT);
+        moi.setId(9L);
+        assertThat(service.update(moi).getId()).isEqualTo(9L);
+        verify(keycloak, never()).creer(any());
+    }
+
+    @Test
+    void inscriptionSansMotDePasseRefusee() {
+        User u = user(Role.PATIENT);
+        u.setMotDePasse(" ");
+        assertThatThrownBy(() -> service.ajouterUser(u)).isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(keycloak);
+    }
 }
