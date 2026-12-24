@@ -10,5 +10,6 @@ export class EspaceAdministrateur {
   protected readonly menu: EntreeMenu[] = [
     { texte: 'Tableau de bord', lien: '/administrateur', icone: 'grille', exact: true },
     { texte: 'Pharmacies', lien: '/administrateur/pharmacies', icone: 'croix' },
+    { texte: 'Utilisateurs', lien: '/administrateur/utilisateurs', icone: 'liste' },
   ];
 }

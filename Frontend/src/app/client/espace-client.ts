@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActionsCompte } from '../partage/actions-compte';
 import { Icone } from '../partage/icone';
 import { Logo } from '../partage/logo';
 import { Toasts } from '../partage/toasts';
@@ -10,7 +11,7 @@ import { BoiteClient } from './boite-client';
 /** En-tête et pied de page communs aux écrans du client. */
 @Component({
   selector: 'app-espace-client',
-  imports: [FormsModule, Icone, Logo, RouterLink, RouterLinkActive, RouterOutlet, Toasts],
+  imports: [ActionsCompte, FormsModule, Icone, Logo, RouterLink, RouterLinkActive, RouterOutlet, Toasts],
   // ici et non à la racine : les notifications sont relues à chaque ouverture du site client
   providers: [BoiteClient],
   template: `
@@ -21,6 +22,7 @@ import { BoiteClient } from './boite-client';
           <app-icone nom="loupe" />
           <input name="q" list="medicaments" [(ngModel)]="texte" aria-label="Rechercher un médicament" placeholder="Rechercher un médicament" />
         </form>
+        <app-actions-compte />
       </div>
       <nav aria-label="Navigation principale">
         <div class="cadre">
