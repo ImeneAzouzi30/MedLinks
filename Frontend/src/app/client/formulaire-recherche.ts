@@ -17,7 +17,8 @@ import { Icone } from '../partage/icone';
       <button class="btn nuit"><app-icone nom="loupe" />Rechercher</button>
     </form>
   `,
-  styles: `.medicament { flex-grow: 2; } .ville { flex-basis: 120px; } .btn { min-height: 46px; }`,
+  styles: `.medicament { flex-grow: 2; } .ville { flex-basis: 120px; } .btn { min-height: 46px; }
+    @media (max-width: 600px) { form { gap: 12px; } .medicament { flex-basis: 100%; } }`,
 })
 export class FormulaireRecherche {
   readonly q = input('');

@@ -1,6 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { AuthService } from '../auth.service';
 import { ActionsCompte } from '../partage/actions-compte';
 import { Icone } from '../partage/icone';
 import { Logo } from '../partage/logo';
@@ -18,18 +21,21 @@ import { BoiteClient } from './boite-client';
     <header>
       <div class="cadre haut">
         <app-logo />
-        <form role="search" (ngSubmit)="chercher()">
+        @if (!recherche()) {<form role="search" (ngSubmit)="chercher()">
           <app-icone nom="loupe" />
           <input name="q" list="medicaments" [(ngModel)]="texte" aria-label="Rechercher un médicament" placeholder="Rechercher un médicament" />
-        </form>
-        <app-actions-compte />
+        </form>}
+        <div class="compte">
+          @if (auth.espace(); as e) {<a class="btn nuit" [routerLink]="e">Mon espace</a>}
+          <app-actions-compte />
+        </div>
       </div>
       <nav aria-label="Navigation principale">
         <div class="cadre">
-          <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Accueil</a>
-          <a routerLink="/recherche" routerLinkActive="actif" ariaCurrentWhenActive="page">Trouver un médicament</a>
+          <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icone class="petit" nom="maison" />Accueil</a>
+          <a routerLink="/recherche" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="loupe" /><span class="long">Trouver un médicament</span><span class="petit">Rechercher</span></a>
           <a routerLink="/panier" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="panier" />Panier@if (panier.nombre(); as n) {<b>{{ n }}<span class="lecteur"> médicaments</span></b>}</a>
-          <a routerLink="/reservations" routerLinkActive="actif" ariaCurrentWhenActive="page">Mes réservations</a>
+          @if (auth.profil()) {<a routerLink="/reservations" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="liste" /><span class="long">Mes réservations</span><span class="petit">Réservations</span></a>}
           <a routerLink="/notifications" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="cloche" />Notifications@if (boite.nonLues(); as n) {<b>{{ n }}<span class="lecteur"> non lues</span></b>}</a>
         </div>
       </nav>
@@ -41,8 +47,7 @@ import { BoiteClient } from './boite-client';
           <app-logo />
           <p>Trouvez la pharmacie qui a votre médicament, réservez-le et retirez-le sur place.</p>
         </div>
-        <div><strong>Clients</strong><a routerLink="/recherche">Trouver un médicament</a><a routerLink="/reservations">Mes réservations</a></div>
-        <div><strong>Professionnels</strong><a routerLink="/pharmacien">Espace pharmacien</a><a routerLink="/administrateur">Espace administrateur</a></div>
+        <div><strong>Clients</strong><a routerLink="/recherche">Trouver un médicament</a>@if (auth.profil()) {<a routerLink="/reservations">Mes réservations</a>}</div>
       </div>
       <p class="cadre mention">MedLinks, projet étudiant</p>
     </footer>
@@ -52,6 +57,8 @@ import { BoiteClient } from './boite-client';
     :host { display: flex; flex-direction: column; min-height: 100dvh; }
     main { flex: 1; }
     .haut { padding-block: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; }
+    .compte { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+    .petit { display: none; }
     form { flex: 1 1 300px; max-width: 520px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: 1.5px solid var(--contour); border-radius: 99px; background: #fff; box-shadow: var(--creux); color: var(--gris); }
     form:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
     input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: 0 !important; background: none; font: inherit; font-size: 16px; color: var(--texte); }
@@ -71,13 +78,33 @@ import { BoiteClient } from './boite-client';
     strong { font-family: var(--titres); color: var(--nuit); margin-bottom: 6px; }
     footer a { padding: 6px 0; }
     .mention { margin-block: 0; padding-block: 16px 24px; font-size: 14px; }
+    /* téléphone : le menu passe en bas, le contenu commence en haut */
+    @media (max-width: 600px) {
+      :host { padding-bottom: 72px; }
+      .haut { gap: 10px; }
+      form { flex-basis: 100%; order: 1; }
+      nav { position: fixed; inset: auto 0 0; z-index: 15; }
+      nav .cadre { width: 100%; max-width: none; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; border-radius: 24px 24px 0 0; }
+      nav a { position: relative; flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0 2px; border-radius: 18px; font-size: 11px; }
+      nav a app-icone { margin: 0; }
+      nav b { position: absolute; top: 0; right: 8px; margin: 0; min-width: 20px; padding: 0 5px; font-size: 12px; }
+      .petit { display: inline-flex; }
+      .long { display: none; }
+    }
   `,
 })
 export class EspaceClient {
   protected readonly boite = inject(BoiteClient);
   protected readonly panier = inject(PanierService);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   protected readonly texte = signal('');
+  private readonly adresse = toSignal(
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
+    { initialValue: this.router.url },
+  );
+  /** L'accueil et la recherche ont déjà leur propre formulaire. */
+  protected readonly recherche = computed(() => ['/', '/recherche'].includes(this.adresse().split(/[?#]/)[0]));
 
   protected chercher(): void {
     const q = this.texte().trim();

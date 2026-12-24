@@ -78,3 +78,8 @@ export function chercherAdresse(p: Lieu): string {
 export function itineraire(p: Lieu): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
 }
+
+const ROLES: Record<string, string> = {
+  ADMIN: 'Administrateur', PHARMACIEN: 'Pharmacien', PATIENT: 'Patient', FOURNISSEUR: 'Fournisseur', RESPONSABLE_PHARMACIE: 'Responsable pharmacie',
+};
+export const nomRole = (role: string): string => ROLES[role] ?? role;

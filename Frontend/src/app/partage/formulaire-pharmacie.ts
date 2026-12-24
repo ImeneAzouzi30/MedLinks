@@ -92,8 +92,8 @@ const LIBELLES: Record<Champ, string> = {
         <input name="numeroOrdre" maxlength="255" [ngModel]="valeurs().numeroOrdre" (ngModelChange)="changer({ numeroOrdre: $event })" (blur)="quitter('numeroOrdre')" [attr.aria-invalid]="!!visibles().numeroOrdre" />
         @if (visibles().numeroOrdre; as f) {<span class="faute">{{ f }}</span>}
       </label>
-      @if (!dossier()) {
-        <label class="champ">N° de compte (provisoire)
+      @if (!dossier() && !compte()) {
+        <label class="champ">N° de compte du pharmacien
           <input name="proprietaire" type="number" inputmode="numeric" min="1" step="1" [(ngModel)]="proprietaire" (blur)="quitter('proprietaire')" [attr.aria-invalid]="!!visibles().proprietaire" />
           @if (visibles().proprietaire; as f) {<span class="faute">{{ f }}</span>}
         </label>
@@ -146,6 +146,8 @@ const LIBELLES: Record<Champ, string> = {
 })
 export class FormulairePharmacie {
   readonly dossier = input<Dossier>();
+  /** Compte du pharmacien connecté ; absent, l’administrateur le saisit. */
+  readonly compte = input<number>();
   /** Texte du bouton, s'il diffère de « Enregistrer » ou « Créer la pharmacie ». */
   readonly action = input('');
   readonly envoi = input(false);
@@ -181,7 +183,7 @@ export class FormulairePharmacie {
       return p && { latitude: p.latitude, longitude: p.longitude };
     },
   });
-  protected readonly proprietaire = linkedSignal<number | null>(() => this.dossier()?.pharmacie.proprietaireId ?? null);
+  protected readonly proprietaire = linkedSignal<number | null>(() => this.dossier()?.pharmacie.proprietaireId ?? this.compte() ?? null);
 
   // ---- carte et adresse ----
   // change quand la carte doit se recadrer sur le repère

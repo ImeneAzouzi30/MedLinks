@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../auth.service';
+import { versConnexion } from '../garde-connexion';
 import { Avis } from '../partage/avis';
 import { Bandeau } from '../partage/bandeau';
 import { Dessin } from '../partage/dessin';
@@ -53,7 +55,7 @@ import { ReservationService } from '../services/reservation.service';
             @if (ordonnances(); as noms) {<p class="ordonnance"><strong>Apportez votre ordonnance</strong> pour {{ noms }}.</p>}
             @if (fermee()) {<app-avis titre="Pharmacie indisponible" texte="Elle ne prend plus de réservations. Videz le panier et choisissez une autre pharmacie." />}
             @if (erreur()) {<app-avis titre="Panier non réservé" [texte]="erreur()" />}
-            <button class="btn large" type="button" [disabled]="envoi() || fermee() || incomplet()" (click)="reserver()">{{ envoi() ? 'Envoi…' : c.lignes.length > 1 ? 'Réserver les ' + c.lignes.length + ' médicaments' : 'Réserver' }}</button>
+            <button class="btn large" type="button" [disabled]="envoi() || fermee() || incomplet()" (click)="reserver()">{{ !auth.profil() ? 'Se connecter pour réserver' : envoi() ? 'Envoi…' : c.lignes.length > 1 ? 'Réserver les ' + c.lignes.length + ' médicaments' : 'Réserver' }}</button>
           </section>
         </div>
       } @else {
@@ -84,6 +86,7 @@ export class Panier {
   private readonly pharmacies = inject(PharmacieService);
   private readonly reservations = inject(ReservationService);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   protected readonly panier = inject(PanierService);
   protected readonly medicaments = inject(MedicamentService);
   protected readonly horaires = horaires;
@@ -135,6 +138,11 @@ export class Panier {
   protected reserver(): void {
     const c = this.panier.contenu();
     if (!c || this.envoi()) return;
+    // le panier reste dans le navigateur
+    if (!this.auth.estConnecte()) {
+      this.router.navigateByUrl(versConnexion(this.router, '/panier'));
+      return;
+    }
     this.envoi.set(true);
     this.erreur.set('');
     this.reservations.creer(c.pharmacieId, c.lignes).subscribe({

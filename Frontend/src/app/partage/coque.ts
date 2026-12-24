@@ -27,13 +27,13 @@ const DECOR: Piece[] = [
   imports: [ActionsCompte, Chute, Icone, Logo, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <aside>
-      <div class="tete"><app-logo class="clair" /><span>{{ role() }}</span><ng-content /></div>
+      <div class="tete"><app-logo class="clair" /><span>{{ role() }}</span></div>
       <nav [attr.aria-label]="'Menu ' + role().toLowerCase()">
         @for (e of menu(); track e.lien) {
-          <a [routerLink]="e.lien" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: !!e.exact }" ariaCurrentWhenActive="page"><app-icone [nom]="e.icone" />{{ e.texte }}@if (e.nombre) {<b>{{ e.nombre }}<span class="lecteur"> non lues</span></b>}</a>
+          <a [routerLink]="e.lien" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: !!e.exact }" ariaCurrentWhenActive="page"><app-icone [nom]="e.icone" /><span class="texte">{{ e.texte }}</span>@if (e.nombre) {<b>{{ e.nombre }}<span class="lecteur"> non lues</span></b>}</a>
         }
       </nav>
-      <a routerLink="/"><app-icone nom="sortie" />Retour au site</a>
+      <a class="site" routerLink="/"><app-icone nom="sortie" />Retour au site</a>
       <div class="decor"><app-chute [pieces]="decor" [largeur]="236" [hauteur]="150" cadrage="xMinYMax meet" /></div>
     </aside>
     <main>
@@ -56,11 +56,16 @@ const DECOR: Piece[] = [
     main { flex: 1; min-width: 0; box-sizing: border-box; padding: 34px 36px 48px; }
     .actions-page { display: flex; justify-content: flex-end; margin-bottom: 16px; }
     @media (max-width: 800px) {
-      :host { flex-direction: column; }
-      aside { position: static; min-height: 0; align-self: stretch; flex: none; margin: 14px 14px 0; border-radius: 34px; padding-bottom: 14px; gap: 12px; }
-      nav { flex-direction: row; flex-wrap: wrap; }
+      :host { flex-direction: column; padding-bottom: 72px; }
+      aside { position: static; min-height: 0; align-self: stretch; flex: none; flex-direction: row; align-items: center; justify-content: space-between; margin: 14px 14px 0; border-radius: 28px; padding: 10px; gap: 8px; }
+      .tete span { margin-top: 2px; }
+      .site { font-size: 14px; }
       .decor { display: none; }
-      main { padding: 26px 20px 40px; }
+      main { padding: 16px 20px 40px; }
+      /* le menu passe en bas, le contenu commence en haut */
+      nav { position: fixed; inset: auto 0 0; z-index: 15; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; border-radius: 24px 24px 0 0; background: var(--nuit); box-shadow: 0 -8px 20px -8px rgb(3 4 94 / 0.5); }
+      aside nav a { position: relative; flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0 2px; border-radius: 18px; font-size: 11px; line-height: 1.15; text-align: center; }
+      nav b { position: absolute; top: 0; right: 8px; margin: 0; min-width: 20px; padding: 0 5px; font-size: 12px; }
     }
   `,
 })

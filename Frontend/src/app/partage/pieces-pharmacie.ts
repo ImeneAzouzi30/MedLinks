@@ -19,7 +19,7 @@ const FORMATS = ['application/pdf', 'image/jpeg', 'image/png'];
           <div>
             <strong>{{ l.nom }}</strong>
             @if (l.piece; as p) {
-              <a class="lien" target="_blank" rel="noopener" [href]="service.adressePiece(pharmacieId(), p.id)">{{ p.nom }}</a>
+              <button class="lien" type="button" (click)="ouvrir(p)" [attr.aria-label]="'Ouvrir ' + p.nom + ' dans un nouvel onglet'">{{ p.nom }}</button>
               <span class="gris">Déposée {{ jourHeure(p.dateDepot) }}</span>
             } @else {<span class="faute">Manquante</span>}
           </div>
@@ -41,7 +41,7 @@ const FORMATS = ['application/pdf', 'image/jpeg', 'image/png'];
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--ligne); }
     li div { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-    .lien { max-width: 100%; overflow-wrap: anywhere; }
+    .lien { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
     label { position: relative; overflow: hidden; }
     label:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
     .occupe { opacity: 0.55; }
@@ -67,6 +67,24 @@ export class PiecesPharmacie {
     return ([['AUTORISATION', 'Autorisation d’ouverture'], ['DIPLOME', 'Diplôme de pharmacien']] as [TypePiece, string][])
       .map(([type, nom]) => ({ type, nom, piece: liste.find((p) => p.type === type) }));
   });
+
+  protected ouvrir(p: Piece): void {
+    this.erreur.set('');
+    // ouvert dès le clic : après la réponse, le navigateur bloquerait l'onglet
+    const onglet = window.open('', '_blank');
+    this.service.lirePiece(this.pharmacieId(), p.id).subscribe({
+      next: (fichier) => {
+        const adresse = URL.createObjectURL(fichier);
+        if (onglet) onglet.location.href = adresse;
+        else this.erreur.set('Autorisez les fenêtres de ce site pour ouvrir la pièce.');
+        setTimeout(() => URL.revokeObjectURL(adresse), 60_000);
+      },
+      error: (e: unknown) => {
+        onglet?.close();
+        this.erreur.set(messageErreur(e));
+      },
+    });
+  }
 
   protected deposer(type: TypePiece, e: Event): void {
     const champ = e.target as HTMLInputElement;

@@ -48,7 +48,8 @@ export function messageErreur(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
     // 0 : Gateway arrêtée ; 500 et plus : service arrêté derrière la Gateway
     if (e.status === 0 || e.status >= 500) return 'Le service ne répond pas. Réessayez dans quelques minutes.';
-    const corps = e.error as { message?: string } | null;
+    const corps = e.error as { message?: string; champs?: Record<string, string> } | null;
+    if (corps?.champs) return Object.values(corps.champs).join(' ');
     if (corps?.message) return corps.message;
   }
   // refus décidé par le frontend

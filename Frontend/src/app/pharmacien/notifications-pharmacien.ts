@@ -11,6 +11,9 @@ import { SansPharmacie } from './sans-pharmacie';
     @if (courante.pharmacie()) {
       <app-entete-page titre="Notifications" sousTitre="Décisions de l’administrateur et réservations des clients" />
       <app-liste-notifications [messages]="courante.messages()" [erreur]="courante.erreurMessages()" (lu)="courante.lire($event)" (relancer)="courante.relireMessages()" />
+    } @else if (courante.liste.donnees()) {
+      <app-entete-page titre="Notifications" sousTitre="Décisions de l’administrateur et réservations des clients" />
+      <p>Aucune notification. Après la création de votre pharmacie, la décision de l’administrateur s’affichera ici.</p>
     } @else {
       <app-sans-pharmacie />
     }

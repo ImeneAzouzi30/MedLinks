@@ -9,7 +9,7 @@ const VISIBLES = matchMedia('(max-width: 600px)').matches ? 1 : 3;
 const DUREE = 8_000;
 
 /**
- * Notifications non lues, affichées à l'ouverture de l'espace puis à leur arrivée.
+ * Notifications affichées à leur arrivée. Celles qui attendaient déjà à l'ouverture sont comptées dans le menu.
  * Fermer un toast ne marque rien comme lu : le message reste dans la page Notifications.
  */
 @Component({
@@ -40,6 +40,8 @@ const DUREE = 8_000;
     .lien { grid-column: 1 / -1; justify-self: start; color: #fff; }
     .fermer { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
     .btn { align-self: flex-end; }
+    /* au-dessus du menu du bas */
+    @media (max-width: 800px) { div { bottom: 88px; } }
   `,
 })
 export class Toasts {
@@ -55,10 +57,17 @@ export class Toasts {
   );
   private readonly fermes = signal<ReadonlySet<string>>(new Set());
   protected readonly survol = signal(false);
-  protected readonly pile = computed(() => this.messages()?.filter((m) => !m.lue && !this.fermes().has(m.cle)) ?? []);
+  private readonly ouvert = signal(false);
+  protected readonly pile = computed(() => (this.ouvert() && this.messages()?.filter((m) => !m.lue && !this.fermes().has(m.cle))) || []);
   protected readonly visibles = computed(() => (this.adresse() === this.page() ? [] : this.pile().slice(0, VISIBLES)));
 
   constructor() {
+    effect(() => {
+      const deja = this.messages();
+      if (!deja || this.ouvert()) return;
+      this.fermer(deja);
+      this.ouvert.set(true);
+    });
     // déjà visibles dans la page Notifications
     effect(() => {
       if (this.adresse() === this.page() && this.pile().length) this.fermer(this.pile());

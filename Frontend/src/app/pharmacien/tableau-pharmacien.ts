@@ -64,8 +64,8 @@ import { TableReservations } from './table-reservations';
                     @for (s of liste; track s.id) {
                       <tr>
                         <th scope="row">{{ medicaments.libelle(s.medicamentId) }}@if (attendus().get(s.medicamentId); as n) {<span>{{ clients(n) }}</span>}</th>
-                        <td><span class="nombre">{{ s.quantite }}</span><app-jauge [valeur]="niveau(s)" [ton]="s.quantite ? 'attention' : 'alerte'" [libelle]="'Niveau du stock : ' + niveau(s) + ' %'" /></td>
-                        <td><app-badge [nom]="etat(s)" /></td>
+                        <td data-titre="Reste"><span class="nombre">{{ s.quantite }}</span><app-jauge [valeur]="niveau(s)" [ton]="s.quantite ? 'attention' : 'alerte'" [libelle]="'Niveau du stock : ' + niveau(s) + ' %'" /></td>
+                        <td data-titre="État"><app-badge [nom]="etat(s)" /></td>
                       </tr>
                     } @empty {
                       <tr><td colspan="3" class="vide">Rien à commander.</td></tr>

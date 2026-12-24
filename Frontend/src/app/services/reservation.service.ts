@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { AuthService } from '../auth.service';
 import { environment } from '../../environments/environment';
 import { NotificationReservation, Reservation } from '../modeles';
 import { LignePanier } from './panier.service';
@@ -8,15 +9,16 @@ import { LignePanier } from './panier.service';
 @Injectable({ providedIn: 'root' })
 export class ReservationService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly url = `${environment.apiUrl}/api/reservations`;
 
   /** Un ou plusieurs médicaments d'une même pharmacie, sous un seul code. Tout est réservé, ou rien. */
   creer(pharmacieId: number, lignes: LignePanier[]): Observable<Reservation[]> {
-    return this.http.post<Reservation[]>(`${this.url}/panier`, { userId: environment.clientId, pharmacieId, lignes });
+    return this.http.post<Reservation[]>(`${this.url}/panier`, { userId: this.auth.profil()!.id, pharmacieId, lignes });
   }
 
   duClient(): Observable<Reservation[]> {
-    return this.http.get<Reservation[]>(this.url, { params: { userId: environment.clientId } });
+    return this.http.get<Reservation[]>(this.url, { params: { userId: this.auth.profil()!.id } });
   }
 
   dePharmacie(pharmacieId: number): Observable<Reservation[]> {
@@ -49,7 +51,7 @@ export class ReservationService {
 
   /** Notifications d'une pharmacie, ou du client si aucune n'est indiquée. */
   notifications(pharmacieId?: number): Observable<NotificationReservation[]> {
-    const params: Record<string, number> = pharmacieId ? { pharmacieId } : { userId: environment.clientId };
+    const params: Record<string, number> = pharmacieId ? { pharmacieId } : { userId: this.auth.profil()!.id };
     return this.http.get<NotificationReservation[]>(`${this.url}/notifications`, { params });
   }
 

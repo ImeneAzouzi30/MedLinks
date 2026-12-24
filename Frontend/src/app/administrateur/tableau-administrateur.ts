@@ -23,7 +23,7 @@ import { TablePharmacies } from './table-pharmacies';
               <thead><tr><th scope="col">Pharmacie</th><th scope="col">Adresse</th><th scope="col">Fin de garde</th></tr></thead>
               <tbody>
                 @for (p of deGarde(); track p.id) {
-                  <tr><th scope="row">{{ p.nom }}</th><td>{{ p.adresse }}, {{ p.ville }}</td><td>{{ p.gardeExpireLe ? jourHeure(p.gardeExpireLe) : 'Sans limite' }}</td></tr>
+                  <tr><th scope="row">{{ p.nom }}</th><td data-titre="Adresse">{{ p.adresse }}, {{ p.ville }}</td><td data-titre="Fin de garde">{{ p.gardeExpireLe ? jourHeure(p.gardeExpireLe) : 'Sans limite' }}</td></tr>
                 } @empty {
                   <tr><td colspan="3" class="vide">Aucune pharmacie de garde.</td></tr>
                 }

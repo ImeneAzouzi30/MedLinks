@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { messageErreur } from '../services/chargement';
+import { nomRole } from '../services/formats';
 import { Fenetre } from './fenetre';
 
 @Component({
@@ -128,7 +129,8 @@ import { Fenetre } from './fenetre';
     .erreur-profil { color: var(--rouge); }
     .confirmation-profil { margin-top: 12px; color: #17613d; }
     @media (max-width: 600px) {
-      .identite strong { max-width: 120px; }
+      .identite { display: none; }
+      .profil:has(.avatar) { padding-right: 6px; }
       .fiche-profil { padding: 14px; }
       .initiales { width: 54px; height: 54px; }
     }
@@ -203,16 +205,7 @@ export class ActionsCompte {
     return `${prenom.trim().slice(0, 1)}${nom.trim().slice(0, 1)}`.toUpperCase();
   }
 
-  protected nomRole(role: string): string {
-    switch (role) {
-      case 'ADMIN': return 'Administrateur';
-      case 'PHARMACIEN': return 'Pharmacien';
-      case 'PATIENT': return 'Patient';
-      case 'FOURNISSEUR': return 'Fournisseur';
-      case 'RESPONSABLE_PHARMACIE': return 'Responsable pharmacie';
-      default: return role;
-    }
-  }
+  protected readonly nomRole = nomRole;
 
   protected deconnecter(): void {
     this.auth.deconnecter();

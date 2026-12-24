@@ -1,10 +1,13 @@
 import { Routes } from '@angular/router';
 import { gardeAdministrateur } from './administrateur/garde-administrateur';
+import { gardeConnexion } from './garde-connexion';
+import { gardePharmacien } from './pharmacien/garde-pharmacien';
 
 export const routes: Routes = [
   { path: 'connexion', title: 'Connexion | MedLinks', loadComponent: () => import('./client/connexion').then((m) => m.Connexion) },
   {
     path: 'pharmacien',
+    canActivate: [gardePharmacien],
     loadChildren: () => import('./pharmacien/pharmacien.routes').then((m) => m.routesPharmacien),
   },
   {
@@ -20,8 +23,8 @@ export const routes: Routes = [
       { path: 'recherche', title: 'Trouver un médicament | MedLinks', loadComponent: () => import('./client/recherche').then((m) => m.Recherche) },
       { path: 'pharmacies/:id', title: 'Pharmacie | MedLinks', loadComponent: () => import('./client/fiche-pharmacie').then((m) => m.FichePharmacie) },
       { path: 'panier', title: 'Mon panier | MedLinks', loadComponent: () => import('./client/panier').then((m) => m.Panier) },
-      { path: 'reservations', title: 'Mes réservations | MedLinks', loadComponent: () => import('./client/mes-reservations').then((m) => m.MesReservations) },
-      { path: 'notifications', title: 'Notifications | MedLinks', loadComponent: () => import('./client/notifications-client').then((m) => m.NotificationsClient) },
+      { path: 'reservations', title: 'Mes réservations | MedLinks', canActivate: [gardeConnexion], loadComponent: () => import('./client/mes-reservations').then((m) => m.MesReservations) },
+      { path: 'notifications', title: 'Notifications | MedLinks', canActivate: [gardeConnexion], loadComponent: () => import('./client/notifications-client').then((m) => m.NotificationsClient) },
       
     ],
   },

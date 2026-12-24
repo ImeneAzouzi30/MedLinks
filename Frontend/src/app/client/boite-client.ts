@@ -1,5 +1,6 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { forkJoin, Observable, tap } from 'rxjs';
+import { AuthService } from '../auth.service';
 import { Message } from '../modeles';
 import { charger } from '../services/chargement';
 import { MedicamentService } from '../services/medicament.service';
@@ -10,11 +11,12 @@ import { ReservationService } from '../services/reservation.service';
 /** Notifications et alertes du client, relues toutes les 15 s tant que le site est ouvert. */
 @Injectable()
 export class BoiteClient {
+  private readonly auth = inject(AuthService);
   private readonly reservations = inject(ReservationService);
   private readonly pharmacies = inject(PharmacieService);
   private readonly medicaments = inject(MedicamentService);
-  private readonly suivis = charger(() => this.reservations.notifications(), 15_000);
-  private readonly alertes = charger(() => this.pharmacies.alertes(), 15_000);
+  private readonly suivis = charger(() => (this.auth.profil() ? this.reservations.notifications() : undefined), 15_000);
+  private readonly alertes = charger(() => (this.auth.profil() ? this.pharmacies.alertes() : undefined), 15_000);
 
   /** Médicaments attendus, pas encore de retour en stock. */
   readonly enAttente = computed(() => this.alertes.donnees()?.filter((a) => !a.dateDisponible) ?? []);
@@ -22,7 +24,8 @@ export class BoiteClient {
   readonly messages = computed<Message[] | undefined>(() => {
     const suivis = this.suivis.donnees();
     const alertes = this.alertes.donnees();
-    if (!suivis && !alertes) return undefined;
+    // les deux réponses ensemble : sinon la plus lente passerait pour une nouveauté
+    if (this.suivis.enCours() || this.alertes.enCours() || (!suivis && !alertes)) return undefined;
     return [
       ...(suivis ?? []).map((n) => messageClient(n, this.medicaments)),
       ...(alertes ?? []).filter((a) => a.dateDisponible).map((a) => messageRetour(a, this.medicaments)),

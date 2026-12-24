@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../auth.service';
 import { PharmacieRequest } from '../modeles';
 import { EntetePage } from '../partage/entete-page';
 import { messageErreur } from '../services/chargement';
@@ -17,7 +18,7 @@ import { SansPharmacie } from './sans-pharmacie';
       <p>Vous gérez déjà {{ p.nom }}. Un pharmacien ne peut avoir qu’une seule pharmacie.</p>
       <a class="btn" routerLink="/pharmacien/fiche">Voir ma pharmacie</a>
     } @else if (courante.liste.donnees()) {
-      <app-formulaire-pharmacie [envoi]="envoi()" [erreur]="erreur()" (soumis)="inscrire($event)" />
+      <app-formulaire-pharmacie [compte]="auth.profil()?.id" [envoi]="envoi()" [erreur]="erreur()" (soumis)="inscrire($event)" />
     } @else {
       <app-sans-pharmacie />
     }
@@ -26,18 +27,26 @@ import { SansPharmacie } from './sans-pharmacie';
 export class Inscription {
   private readonly service = inject(PharmacieService);
   protected readonly courante = inject(PharmacieCourante);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly creee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal('');
+
+  constructor() {
+    // la fiche s'ouvre quand la nouvelle pharmacie est dans la liste
+    effect(() => {
+      if (this.creee() && this.courante.pharmacie()) this.router.navigateByUrl('/pharmacien/fiche');
+    });
+  }
 
   protected inscrire(p: PharmacieRequest): void {
     this.envoi.set(true);
     this.erreur.set('');
     this.service.creer(p).subscribe({
-      next: (creee) => {
-        this.courante.choisir(creee.id);
+      next: () => {
+        this.creee.set(true);
         this.courante.liste.relancer();
-        this.router.navigate(['/pharmacien/fiche']);
       },
       error: (e: unknown) => {
         this.envoi.set(false);

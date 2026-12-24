@@ -1,5 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../auth.service';
+import { versConnexion } from '../garde-connexion';
 import { messageErreur } from '../services/chargement';
 import { MedicamentService } from '../services/medicament.service';
 import { BoiteClient } from './boite-client';
@@ -24,7 +26,7 @@ import { BoiteClient } from './boite-client';
         <a class="btn" routerLink="/notifications">Voir mes alertes</a>
         <button class="btn clair" type="button" [disabled]="envoi()" (click)="annuler(a.id)">Annuler l’alerte</button>
       } @else {
-        <button class="btn" type="button" [disabled]="envoi()" (click)="creer()">{{ envoi() ? 'Envoi…' : 'Me prévenir' }}</button>
+        <button class="btn" type="button" [disabled]="envoi()" (click)="creer()">{{ !auth.profil() ? 'Se connecter pour être prévenu' : envoi() ? 'Envoi…' : 'Me prévenir' }}</button>
       }
       <ng-content />
     </div>
@@ -34,12 +36,18 @@ import { BoiteClient } from './boite-client';
 export class AlerteStock {
   readonly medicamentId = input.required<number>();
   private readonly boite = inject(BoiteClient);
+  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   protected readonly medicaments = inject(MedicamentService);
   protected readonly alerte = computed(() => this.boite.enAttente().find((a) => a.medicamentId === this.medicamentId()));
   protected readonly envoi = signal(false);
   protected readonly erreur = signal('');
 
   protected creer(): void {
+    if (!this.auth.estConnecte()) {
+      this.router.navigateByUrl(versConnexion(this.router, this.router.url));
+      return;
+    }
     this.envoyer(this.boite.alerter(this.medicamentId()));
   }
 

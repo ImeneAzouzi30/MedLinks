@@ -15,9 +15,9 @@ import { Badge } from '../partage/badge';
           @for (p of pharmacies(); track p.id) {
             <tr>
               <th scope="row">{{ p.nom }}</th>
-              <td>{{ p.adresse }}, {{ p.ville }}</td>
-              <td><app-badge [nom]="p.typePharmacie" /></td>
-              <td>
+              <td data-titre="Adresse">{{ p.adresse }}, {{ p.ville }}</td>
+              <td data-titre="Type"><app-badge [nom]="p.typePharmacie" /></td>
+              <td data-titre="Statut">
                 <div class="rangee"><app-badge [nom]="p.statut" />@if (!p.actif) {<app-badge nom="DESACTIVEE" />}</div>
                 @if (p.statut === 'REJETEE' && p.motifRejet) {<div class="motif">{{ p.motifRejet }}</div>}
               </td>

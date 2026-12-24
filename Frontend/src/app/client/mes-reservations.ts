@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../auth.service';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
@@ -136,6 +137,7 @@ import { ReservationService } from '../services/reservation.service';
   `,
 })
 export class MesReservations {
+  private readonly auth = inject(AuthService);
   private readonly service = inject(ReservationService);
   private readonly pharmacies = inject(PharmacieService);
   protected readonly medicaments = inject(MedicamentService);
@@ -146,7 +148,7 @@ export class MesReservations {
   protected readonly tempsRestant = tempsRestant;
 
   // relue toutes les 10 s : la décision du pharmacien s'affiche sans recharger la page
-  protected readonly reservations = charger(() => this.service.duClient(), 10_000);
+  protected readonly reservations = charger(() => (this.auth.profil() ? this.service.duClient() : undefined), 10_000);
   private readonly liste = charger(() => this.pharmacies.lister());
   protected readonly lieux = computed(() => new Map(this.liste.donnees()?.map((p) => [p.id, p])));
 

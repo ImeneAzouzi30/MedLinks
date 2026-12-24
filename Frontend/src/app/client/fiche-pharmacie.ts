@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, ElementRef, inject, input, linkedSignal, numberAttribute, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../auth.service';
+import { versConnexion } from '../garde-connexion';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
@@ -58,7 +60,7 @@ import { ReservationService } from '../services/reservation.service';
               }
               <button class="btn large" [disabled]="envoi()"><app-icone nom="panier" />{{ dejaDansPanier() ? 'Changer la quantité' : 'Ajouter au panier' }}</button>
               @if (!lignes().length) {
-                <button class="btn clair large" type="button" [disabled]="envoi()" (click)="reserver()">{{ envoi() ? 'Envoi…' : 'Réserver tout de suite' }}</button>
+                <button class="btn clair large" type="button" [disabled]="envoi()" (click)="reserver()">{{ !auth.profil() ? 'Se connecter pour réserver' : envoi() ? 'Envoi…' : 'Réserver tout de suite' }}</button>
               }
             </form>
             @if (lignes().length) {
@@ -150,6 +152,7 @@ export class FichePharmacie {
   private readonly pharmacies = inject(PharmacieService);
   private readonly reservations = inject(ReservationService);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   protected readonly medicaments = inject(MedicamentService);
   protected readonly itineraire = itineraire;
   protected readonly horaires = horaires;
@@ -253,6 +256,10 @@ export class FichePharmacie {
   protected reserver(): void {
     const medicamentId = this.saisie();
     if (!medicamentId || this.envoi()) return;
+    if (!this.auth.estConnecte()) {
+      this.router.navigateByUrl(versConnexion(this.router, `/pharmacies/${this.id()}?medicament=${medicamentId}`));
+      return;
+    }
     this.envoi.set(true);
     this.reservations.creer(this.id(), [{ medicamentId, quantite: this.quantite()! }]).subscribe({
       next: () => this.router.navigate(['/reservations']),

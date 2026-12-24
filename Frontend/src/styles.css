@@ -88,6 +88,20 @@ a:hover { color: var(--nuit); }
 .tableau tbody th span { display: block; font-weight: 400; color: var(--texte); }
 .tableau tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .tableau .nombre { display: inline-block; min-width: 38px; }
+/* pas la place pour toutes les colonnes : chaque ligne devient une fiche */
+.defile { container-type: inline-size; }
+@container (max-width: 699px) {
+  .tableau, .tableau.court { display: block; min-width: 0; }
+  .tableau thead { display: none; }
+  .tableau tbody { display: block; }
+  .tableau tbody tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--ligne); }
+  .tableau tbody tr:last-child { border-bottom: 0; }
+  .tableau tbody :is(th, td) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: none; padding: 5px 6px; border: 0; overflow-wrap: anywhere; }
+  .tableau tbody th { font-size: 18px; }
+  .tableau tbody th > * { flex: 1 1 100%; }
+  .tableau tbody th span { font-size: 16px; }
+  .tableau [data-titre]::before { content: attr(data-titre); flex: 0 0 96px; font-size: 14px; font-weight: 700; color: var(--gris); }
+}
 .vide { margin: 0; padding: 22px 0; font-size: 18px; color: var(--gris); }
 
 /* ---- mouvement ---- */

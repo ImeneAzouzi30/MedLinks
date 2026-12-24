@@ -2,11 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AuthService } from '../auth.service';
 import { AlerteStock, DecisionPharmacie, DemandeStock, Dossier, Lieu, Pharmacie, PharmacieRequest, Piece, StatutPharmacie, Stock, TypePiece } from '../modeles';
 
 @Injectable({ providedIn: 'root' })
 export class PharmacieService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly url = `${environment.apiUrl}/api/pharmacies`;
 
   lister(filtres: { ville?: string; statut?: StatutPharmacie; actif?: boolean } = {}): Observable<Pharmacie[]> {
@@ -68,13 +70,14 @@ export class PharmacieService {
     return this.http.post<Piece>(`${this.url}/${id}/pieces`, corps);
   }
 
-  adressePiece(id: number, pieceId: number): string {
-    return `${this.url}/${id}/pieces/${pieceId}`;
+  /** Fichier privé : lu avec le jeton, il ne s'ouvre pas par une simple adresse. */
+  lirePiece(id: number, pieceId: number): Observable<Blob> {
+    return this.http.get(`${this.url}/${id}/pieces/${pieceId}`, { responseType: 'blob' });
   }
 
   /** Alertes du client connecté. */
   alertes(): Observable<AlerteStock[]> {
-    return this.http.get<AlerteStock[]>(`${this.url}/alertes`, { params: { userId: environment.clientId } });
+    return this.http.get<AlerteStock[]>(`${this.url}/alertes`, { params: { userId: this.auth.profil()!.id } });
   }
 
   /** Clients en attente, toutes pharmacies confondues. */
@@ -83,7 +86,7 @@ export class PharmacieService {
   }
 
   creerAlerte(medicamentId: number): Observable<AlerteStock> {
-    return this.http.post<AlerteStock>(`${this.url}/alertes`, { userId: environment.clientId, medicamentId });
+    return this.http.post<AlerteStock>(`${this.url}/alertes`, { userId: this.auth.profil()!.id, medicamentId });
   }
 
   lireAlerte(id: number): Observable<AlerteStock> {

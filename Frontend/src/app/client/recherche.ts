@@ -105,7 +105,7 @@ import { FormulaireRecherche } from './formulaire-recherche';
     app-avis { max-width: 760px; }
     .choix { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
     .choix a { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 30px; background: var(--pate); box-shadow: var(--relief); text-decoration: none; font: 700 20px var(--titres); color: var(--nuit); }
-    @media (max-width: 600px) { .resultats > ul, app-carte { flex-basis: 100%; } app-carte { height: 340px; position: static; } }
+    @media (max-width: 600px) { app-formulaire-recherche { margin-bottom: 14px; padding: 16px; } .resultats > ul, app-carte { flex-basis: 100%; } app-carte { height: 340px; position: static; } }
   `,
 })
 export class Recherche {

@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { EntetePage } from '../partage/entete-page';
 import { Fenetre } from '../partage/fenetre';
 import { charger, messageErreur } from '../services/chargement';
+import { nomRole } from '../services/formats';
+import { simplifier } from '../services/medicament.service';
 import { environment } from '../../environments/environment';
 
 const ROLES = ['PATIENT', 'PHARMACIEN', 'RESPONSABLE_PHARMACIE', 'FOURNISSEUR', 'ADMIN'] as const;
@@ -39,6 +41,16 @@ interface FormulaireModification {
     }
 
     @if (utilisateurs.donnees(); as liste) {
+      <div class="formulaire filtres">
+        <label class="champ">Rechercher<input name="recherche" type="search" placeholder="Nom, e-mail ou téléphone" [ngModel]="texte()" (ngModelChange)="texte.set($event)" /></label>
+        <label class="champ">Rôle
+          <select name="filtre" [ngModel]="role()" (ngModelChange)="role.set($event)">
+            <option value="">Tous les rôles</option>
+            @for (r of roles; track r) {<option [value]="r">{{ nomRole(r) }}</option>}
+          </select>
+        </label>
+        <span class="gris" role="status">{{ visibles().length }} sur {{ liste.length }}</span>
+      </div>
       <div class="defile">
         <table class="tableau">
           <thead>
@@ -52,13 +64,13 @@ interface FormulaireModification {
             </tr>
           </thead>
           <tbody>
-            @for (u of liste; track u.id) {
+            @for (u of visibles(); track u.id) {
               <tr>
-                <td>{{ u.prenom }}</td>
-                <td>{{ u.nom }}</td>
-                <td>{{ u.email }}</td>
-                <td>{{ u.telephone || '—' }}</td>
-                <td>{{ u.role }}</td>
+                <td data-titre="Prénom">{{ u.prenom }}</td>
+                <td data-titre="Nom">{{ u.nom }}</td>
+                <td data-titre="E-mail">{{ u.email }}</td>
+                <td data-titre="Téléphone">{{ u.telephone || '—' }}</td>
+                <td data-titre="Rôle">{{ nomRole(u.role) }}</td>
                 <td>
                   <div class="actions">
                     <button class="btn clair icone-action" type="button" (click)="ouvrirModification(u)" [disabled]="envoi()" [attr.aria-label]="'Modifier ' + u.prenom + ' ' + u.nom" title="Modifier">
@@ -71,7 +83,7 @@ interface FormulaireModification {
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="vide">Aucun utilisateur enregistré.</td></tr>
+              <tr><td colspan="6" class="vide">{{ liste.length ? 'Aucun compte ne correspond.' : 'Aucun utilisateur enregistré.' }}</td></tr>
             }
           </tbody>
         </table>
@@ -102,7 +114,7 @@ interface FormulaireModification {
           <label class="champ">Rôle
             <select name="role" [(ngModel)]="formulaire.role" required>
               @for (role of roles; track role) {
-                <option [value]="role">{{ role }}</option>
+                <option [value]="role">{{ nomRole(role) }}</option>
               }
             </select>
           </label>
@@ -131,6 +143,9 @@ interface FormulaireModification {
     }
   `,
   styles: `
+    .filtres { margin-bottom: 16px; }
+    .filtres .champ { max-width: 340px; }
+    .filtres .gris { padding-bottom: 12px; }
     .actions { display: flex; gap: 8px; }
     .icone-action { width: 44px; min-width: 44px; padding: 0; }
     .icone-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -143,6 +158,14 @@ export class UtilisateursAdministrateur {
   private readonly url = `${environment.apiUrl}/user/api/users`;
   protected readonly roles = ROLES;
   protected readonly utilisateurs = charger(() => this.http.get<UtilisateurAdministrateur[]>(this.url));
+  protected readonly nomRole = nomRole;
+  protected readonly texte = signal('');
+  protected readonly role = signal('');
+  protected readonly visibles = computed(() => {
+    const t = simplifier(this.texte());
+    return (this.utilisateurs.donnees() ?? []).filter((u) => (!this.role() || u.role === this.role())
+      && simplifier(`${u.prenom} ${u.nom} ${u.email} ${u.telephone ?? ''}`).includes(t));
+  });
   protected readonly enModification = signal<UtilisateurAdministrateur | null>(null);
   protected readonly suppression = signal<UtilisateurAdministrateur | null>(null);
   protected readonly envoi = signal(false);

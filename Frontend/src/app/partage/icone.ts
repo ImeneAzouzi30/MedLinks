@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 const TRACES = {
+  maison: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   loupe: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16.5 16.5 21 21',
   lieu: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM9.5 9.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
   liste: 'M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4V2.8h6V4M9 10h6M9 14h6M9 18h3',

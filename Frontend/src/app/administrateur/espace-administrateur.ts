@@ -4,7 +4,7 @@ import { Coque, EntreeMenu } from '../partage/coque';
 @Component({
   selector: 'app-espace-administrateur',
   imports: [Coque],
-  template: `<app-coque role="Administrateur" [menu]="menu"><strong>Administration</strong></app-coque>`,
+  template: `<app-coque role="Administrateur" [menu]="menu" />`,
 })
 export class EspaceAdministrateur {
   protected readonly menu: EntreeMenu[] = [

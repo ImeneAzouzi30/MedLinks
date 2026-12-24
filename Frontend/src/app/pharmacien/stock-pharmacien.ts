@@ -40,10 +40,10 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
                 @let nom = medicaments.libelle(s.medicamentId);
                 <tr>
                   <th scope="row">{{ nom }}</th>
-                  <td><span class="nombre">{{ s.quantite }}</span><app-jauge [valeur]="niveau(s)" [ton]="tons[etat(s)]" [libelle]="'Niveau du stock : ' + niveau(s) + ' %'" /></td>
-                  <td>{{ s.reservees }}</td>
-                  <td>{{ s.seuilCritique }}</td>
-                  <td><app-badge [nom]="etat(s)" /></td>
+                  <td data-titre="Disponible"><span class="nombre">{{ s.quantite }}</span><app-jauge [valeur]="niveau(s)" [ton]="tons[etat(s)]" [libelle]="'Niveau du stock : ' + niveau(s) + ' %'" /></td>
+                  <td data-titre="Mis de côté">{{ s.reservees }}</td>
+                  <td data-titre="Seuil">{{ s.seuilCritique }}</td>
+                  <td data-titre="État"><app-badge [nom]="etat(s)" /></td>
                   <td>
                     <div class="actions">
                       <button class="lien" type="button" (click)="ouvrir('modification', s)" [attr.aria-label]="'Modifier ' + nom">Modifier</button>

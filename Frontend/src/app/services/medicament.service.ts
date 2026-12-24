@@ -46,6 +46,7 @@ export class MedicamentService {
   }
 }
 
-function simplifier(texte: string): string {
+/** Sans accents ni majuscules, pour comparer. */
+export function simplifier(texte: string): string {
   return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }

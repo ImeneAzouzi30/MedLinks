@@ -1,5 +1,6 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 import { forkJoin, Observable } from 'rxjs';
+import { AuthService } from '../auth.service';
 import { Message } from '../modeles';
 import { charger } from '../services/chargement';
 import { MedicamentService } from '../services/medicament.service';
@@ -7,29 +8,25 @@ import { messageDecision, messagePharmacie } from '../services/messages';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
 
-const CLE = 'medlinks.pharmacie';
-/** Compte sans pharmacie : c'est lui qui peut en créer une. */
-export const NOUVEAU = -1;
-
-/**
- * La pharmacie du pharmacien : il n'en a qu'une.
- * Tant que la connexion n'existe pas, le pharmacien se choisit dans le menu ;
- * ensuite ce sera la pharmacie dont proprietaireId est le pharmacien connecté.
- */
+/** La pharmacie du pharmacien connecté : il n'en a qu'une. */
 @Injectable()
 export class PharmacieCourante {
   private readonly service = inject(PharmacieService);
   private readonly reservations = inject(ReservationService);
   private readonly medicaments = inject(MedicamentService);
-  private readonly id = signal(Number(localStorage.getItem(CLE)) || 0);
+  private readonly auth = inject(AuthService);
 
   readonly liste = charger(() => this.service.lister(), 15_000);
   readonly pharmacie = computed(() => {
-    if (this.id() === NOUVEAU) return undefined;
-    const liste = this.liste.donnees();
-    return liste?.find((p) => p.id === this.id()) ?? liste?.[0];
+    const compte = this.auth.profil()?.id;
+    return this.liste.donnees()?.find((p) => p.proprietaireId === compte);
   });
-  /** Ne change qu'avec la pharmacie choisie, pas à chaque mise à jour de la fiche. */
+  /** Une pharmacie déjà acceptée garde ses réservations et son stock pendant une nouvelle vérification. */
+  readonly acceptee = computed(() => {
+    const p = this.pharmacie();
+    return p?.statut === 'VALIDEE' || (p?.statut === 'EN_ATTENTE' && p.dejaValidee);
+  });
+  /** Ne change qu'avec la pharmacie, pas à chaque mise à jour de la fiche. */
   readonly pharmacieId = computed(() => this.pharmacie()?.id);
 
   private readonly decisions = charger(() => {
@@ -44,7 +41,8 @@ export class PharmacieCourante {
   readonly messages = computed<Message[] | undefined>(() => {
     const decisions = this.decisions.donnees();
     const suivis = this.suivis.donnees();
-    if (!decisions && !suivis) return undefined;
+    // les deux réponses ensemble : sinon la plus lente passerait pour une nouveauté
+    if (this.decisions.enCours() || this.suivis.enCours() || (!decisions && !suivis)) return undefined;
     return [...(decisions ?? []).map(messageDecision), ...(suivis ?? []).map((n) => messagePharmacie(n, this.medicaments))]
       .sort((a, b) => b.date.localeCompare(a.date));
   });
@@ -63,10 +61,5 @@ export class PharmacieCourante {
     forkJoin(messages.map((m): Observable<unknown> =>
       m.origine === 'decision' ? this.service.lireNotification(id, m.id) : this.reservations.lireNotification(m.id),
     )).subscribe({ next: relire, error: relire });
-  }
-
-  choisir(id: number): void {
-    localStorage.setItem(CLE, String(id));
-    this.id.set(id);
   }
 }

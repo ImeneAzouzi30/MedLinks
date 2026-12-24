@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap, throwError } from 'rxjs';
 import { environment } from '../environments/environment';
@@ -76,7 +76,22 @@ export class AuthService {
     return this.estConnecte() && sessionStorage.getItem('role') === 'ADMIN';
   }
 
+  estPharmacien(): boolean {
+    return this.estConnecte() && sessionStorage.getItem('role') === 'PHARMACIEN';
+  }
+
+  /** Page de travail d'un professionnel ; rien pour un patient. */
+  readonly espace = computed(() => ({ ADMIN: '/administrateur', PHARMACIEN: '/pharmacien' } as Record<string, string>)[this.profil()?.role ?? '']);
+
+  /** Demandée par l'utilisateur : le serveur refuse ensuite ce jeton. */
   deconnecter(): void {
+    if (this.estConnecte()) {
+      this.http.post(`${environment.apiUrl}/user/api/auth/logout`, null).subscribe({ error: () => undefined });
+    }
+    this.fermerSession();
+  }
+
+  fermerSession(): void {
     for (const cle of [
       'token',
       'role',

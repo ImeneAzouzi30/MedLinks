@@ -36,10 +36,10 @@ import { ReservationService } from '../services/reservation.service';
                   </div>
                 }
               </th>
-              <td class="code">{{ g.code }}</td>
+              <td class="code" data-titre="Code">{{ g.code }}</td>
               @if (g.statut === 'EN_ATTENTE') {
                 @let reste = tempsRestant(g.premiere);
-                <td>
+                <td data-titre="Répondre avant">
                   <strong class="heure">{{ jourHeure(g.premiere.dateExpiration) }}</strong>
                   <app-jauge [valeur]="reste" [ton]="reste < 33 ? 'attention' : ''" [libelle]="'Temps restant : ' + reste + ' %'" />
                 </td>
@@ -51,7 +51,7 @@ import { ReservationService } from '../services/reservation.service';
                   @if (!pret(g)) {<small>Mise de côté du stock en cours</small>}
                 </td>
               } @else {
-                <td><app-badge [nom]="g.statut" />@if (g.statut === 'CONFIRMEE' && g.premiere.dateLimiteRetrait; as limite) {<small>Date limite : {{ jourHeure(limite) }}</small>}</td>
+                <td data-titre="État"><app-badge [nom]="g.statut" />@if (g.statut === 'CONFIRMEE' && g.premiere.dateLimiteRetrait; as limite) {<small>Date limite : {{ jourHeure(limite) }}</small>}</td>
                 <td class="motif">
                   @if (g.statut === 'CONFIRMEE') {
                     <div class="rangee">

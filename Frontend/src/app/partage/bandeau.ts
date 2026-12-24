@@ -27,7 +27,7 @@ const DECOR: Piece[] = [
     h1 { margin: 0; font-size: clamp(36px, 5vw, 48px); line-height: 1.08; letter-spacing: -0.01em; overflow-wrap: anywhere; }
     p { margin: 8px 0 0; font-size: 19px; min-height: 1.4em; }
     .decor { flex: 1 1 320px; max-width: 480px; min-width: 0; height: 150px; }
-    @media (max-width: 600px) { .texte { flex-basis: 100%; padding-bottom: 12px; } .decor { height: 104px; } }
+    @media (max-width: 600px) { .texte { flex-basis: 100%; } .texte { padding-block: 22px; } .decor { display: none; } }
   `,
 })
 export class Bandeau {

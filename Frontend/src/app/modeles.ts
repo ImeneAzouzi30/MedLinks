@@ -26,6 +26,8 @@ export interface Pharmacie extends Lieu {
   gardeExpireLe: string | null;
   statut: StatutPharmacie;
   motifRejet: string | null;
+  /** Acceptée une première fois, même si une modification est en cours de vérification. */
+  dejaValidee: boolean;
   proprietaireId: number;
   actif: boolean;
 }
