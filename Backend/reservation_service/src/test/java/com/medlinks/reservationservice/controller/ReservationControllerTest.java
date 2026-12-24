@@ -1,6 +1,7 @@
 package com.medlinks.reservationservice.controller;
 
 import com.medlinks.reservationservice.exception.*;
+import com.medlinks.reservationservice.service.AccesReservation;
 import com.medlinks.reservationservice.service.ReservationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -17,7 +18,7 @@ class ReservationControllerTest {
     private static final String VALIDE = "{\"userId\":7,\"pharmacieId\":5,\"medicamentId\":42,\"quantite\":1}";
 
     private final ReservationService service = mock(ReservationService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ReservationController(service))
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ReservationController(service, mock(AccesReservation.class)))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
 
     private ResultActions creer(String corps) throws Exception {

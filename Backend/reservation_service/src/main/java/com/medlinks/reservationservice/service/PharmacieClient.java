@@ -26,11 +26,17 @@ public class PharmacieClient {
     }
 
     public record Pharmacie(Long id, String statut, Boolean actif) {}
+    public record Proprietaire(Long proprietaireId) {}
     public record Echeance(LocalDateTime date) {}
     public record Stock(Long medicamentId, int quantite) {}
 
     public Pharmacie pharmacie(Long id) {
         return get("/api/pharmacies/" + id, Pharmacie.class, "Pharmacie introuvable : " + id);
+    }
+
+    // compte du pharmacien, dans user_service
+    public Long proprietaire(Long id) {
+        return get("/api/pharmacies/" + id, Proprietaire.class, "Pharmacie introuvable : " + id).proprietaireId();
     }
 
     // fin du délai en ne comptant que les heures d'ouverture de la pharmacie
