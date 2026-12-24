@@ -1,0 +1,170 @@
+export type TypePharmacie = 'JOUR' | 'NUIT';
+export type Jour = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+export type StatutPharmacie = 'EN_ATTENTE' | 'VALIDEE' | 'REJETEE';
+export type StatutReservation = 'EN_ATTENTE' | 'CONFIRMEE' | 'REFUSEE' | 'ANNULEE' | 'EXPIREE' | 'RETIREE';
+
+/** Ce qu'un client voit d'une pharmacie. */
+export interface Lieu {
+  id: number;
+  nom: string;
+  adresse: string;
+  ville: string;
+  telephone: string | null;
+  latitude: number;
+  longitude: number;
+  typePharmacie: TypePharmacie;
+  gardeActive: boolean;
+  libelle: string;
+  /** « 08:00:00 » */
+  heureOuverture: string;
+  heureFermeture: string;
+  jourRepos: Jour | null;
+  ouverte: boolean;
+}
+
+export interface Pharmacie extends Lieu {
+  gardeExpireLe: string | null;
+  statut: StatutPharmacie;
+  motifRejet: string | null;
+  proprietaireId: number;
+  actif: boolean;
+}
+
+/** Coordonnées visibles par le pharmacien et l'administrateur seulement. */
+export interface Pharmacien {
+  nom: string;
+  prenom: string;
+  email: string;
+  telephone: string;
+  numeroOrdre: string;
+}
+
+export interface Dossier {
+  pharmacie: Pharmacie;
+  pharmacien: Pharmacien | null;
+  dateDemande: string | null;
+  dateDecision: string | null;
+}
+
+/** Décision de l'administrateur annoncée au pharmacien. */
+export interface DecisionPharmacie {
+  id: number;
+  type: 'VALIDATION' | 'REJET';
+  message: string;
+  date: string;
+  lue: boolean;
+}
+
+/** Suivi d'une réservation, pour le client ou la pharmacie. */
+export interface NotificationReservation {
+  id: number;
+  type: 'NOUVELLE' | 'CONFIRMEE' | 'REFUSEE' | 'ANNULEE' | 'EXPIREE' | 'NON_RETIREE';
+  codeReservation: string;
+  medicamentId: number;
+  quantite: number;
+  /** Médicaments concernés ; medicamentId est le premier. */
+  nombre: number;
+  motif: string | null;
+  date: string;
+  lue: boolean;
+}
+
+/** Notification prête à afficher, quelle que soit son origine. */
+export interface Message {
+  cle: string;
+  id: number;
+  origine: 'decision' | 'reservation' | 'alerte';
+  ton: 'succes' | 'alerte' | 'info';
+  titre: string;
+  texte: string;
+  date: string;
+  lue: boolean;
+  lien: string;
+  parametres?: Record<string, string>;
+  action: string;
+}
+
+/** Médicament attendu par un client ; de retour en stock quand dateDisponible est rempli. */
+export interface AlerteStock {
+  id: number;
+  medicamentId: number;
+  dateCreation: string;
+  dateDisponible: string | null;
+  pharmacieNom: string | null;
+  lue: boolean;
+}
+
+/** Clients qui attendent le retour d'un médicament. */
+export interface DemandeStock {
+  medicamentId: number;
+  clients: number;
+}
+
+export type TypePiece = 'AUTORISATION' | 'DIPLOME';
+
+export interface Piece {
+  id: number;
+  type: TypePiece;
+  nom: string;
+  format: string;
+  taille: number;
+  dateDepot: string;
+}
+
+export interface PharmacieRequest {
+  nom: string;
+  adresse: string;
+  ville: string;
+  telephone: string;
+  latitude: number;
+  longitude: number;
+  typePharmacie: TypePharmacie;
+  proprietaireId: number;
+  pharmacien: Pharmacien;
+  heureOuverture: string;
+  heureFermeture: string;
+  jourRepos: Jour | null;
+}
+
+export interface Stock {
+  id: number;
+  pharmacieId: number;
+  medicamentId: number;
+  quantite: number;
+  /** Mises de côté pour des clients, en plus de `quantite`. */
+  reservees: number;
+  seuilCritique: number;
+  enAlerte: boolean;
+  dateMiseAJour: string;
+}
+
+export interface Reservation {
+  id: number;
+  code: string;
+  /** Code présenté par le client, commun aux médicaments réservés ensemble. */
+  panier: string;
+  userId: number;
+  pharmacieId: number;
+  medicamentId: number;
+  quantite: number;
+  statut: StatutReservation;
+  stockBloque: boolean;
+  motifRefus: string | null;
+  dateCreation: string;
+  dateExpiration: string;
+  /** Remplie à la confirmation. */
+  dateLimiteRetrait: string | null;
+  dateRetrait: string | null;
+}
+
+export type NomForme = 'gelule' | 'rond' | 'oblong' | 'plaquette' | 'flacon' | 'spray';
+
+export interface Medicament {
+  id: number;
+  nom: string;
+  forme: string;
+  dosage: string;
+  unite: 'boîte' | 'flacon';
+  surOrdonnance: boolean;
+  dessin: NomForme;
+}

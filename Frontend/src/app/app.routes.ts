@@ -1,0 +1,29 @@
+import { Routes } from '@angular/router';
+import { gardeAdministrateur } from './administrateur/garde-administrateur';
+
+export const routes: Routes = [
+  { path: 'connexion', title: 'Connexion | MedLinks', loadComponent: () => import('./client/connexion').then((m) => m.Connexion) },
+  {
+    path: 'pharmacien',
+    loadChildren: () => import('./pharmacien/pharmacien.routes').then((m) => m.routesPharmacien),
+  },
+  {
+    path: 'administrateur',
+    canActivate: [gardeAdministrateur],
+    loadChildren: () => import('./administrateur/administrateur.routes').then((m) => m.routesAdministrateur),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./client/espace-client').then((m) => m.EspaceClient),
+    children: [
+      { path: '', pathMatch: 'full', title: 'MedLinks', loadComponent: () => import('./client/accueil').then((m) => m.Accueil) },
+      { path: 'recherche', title: 'Trouver un médicament | MedLinks', loadComponent: () => import('./client/recherche').then((m) => m.Recherche) },
+      { path: 'pharmacies/:id', title: 'Pharmacie | MedLinks', loadComponent: () => import('./client/fiche-pharmacie').then((m) => m.FichePharmacie) },
+      { path: 'panier', title: 'Mon panier | MedLinks', loadComponent: () => import('./client/panier').then((m) => m.Panier) },
+      { path: 'reservations', title: 'Mes réservations | MedLinks', loadComponent: () => import('./client/mes-reservations').then((m) => m.MesReservations) },
+      { path: 'notifications', title: 'Notifications | MedLinks', loadComponent: () => import('./client/notifications-client').then((m) => m.NotificationsClient) },
+      
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];
