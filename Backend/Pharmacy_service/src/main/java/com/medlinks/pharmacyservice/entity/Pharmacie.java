@@ -7,7 +7,6 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 @Entity
 @Table(name = "pharmacie")
@@ -27,9 +26,7 @@ public class Pharmacie {
     @Column(nullable = false)
     private TypePharmacie typePharmacie;
 
-    // horaires propres à la pharmacie ; vides : ceux de son type (application.properties)
-    private LocalTime heureOuverture;
-    private LocalTime heureFermeture;
+    // les heures d'ouverture, elles, viennent du type (application.properties)
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "varchar(10)")
     private DayOfWeek jourRepos;

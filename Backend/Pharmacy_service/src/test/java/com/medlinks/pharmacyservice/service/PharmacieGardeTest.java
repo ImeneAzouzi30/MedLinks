@@ -44,7 +44,7 @@ class PharmacieGardeTest {
 
     private PharmacieRequest requete(TypePharmacie type) {
         return new PharmacieRequest("Centrale", "1 rue A", "Tunis", null, 36.8, 10.2, type, 7L,
-                new PharmacienRequest("Trabelsi", "Sami", "sami@exemple.tn", "20 000 000", "T-100"), null, null, null);
+                new PharmacienRequest("Trabelsi", "Sami", "sami@exemple.tn", "20 000 000", "T-100"), null);
     }
 
     private boolean ouverte(LocalDateTime quand) { return service(quand, true).get(1L).ouverte(); }
@@ -68,13 +68,9 @@ class PharmacieGardeTest {
     }
 
     @Test
-    void ouverteSelonLesHorairesDuTypeOuDeLaPharmacie() {
+    void ouverteSelonLesHorairesDuType() {
         assertThat(ouverte(JOUR_J.atTime(8, 0))).isTrue();
         assertThat(ouverte(JOUR_J.atTime(20, 0))).isFalse();
-        pharmacie.setHeureOuverture(LocalTime.of(9, 30));
-        pharmacie.setHeureFermeture(LocalTime.of(19, 0));
-        assertThat(ouverte(JOUR_J.atTime(9, 0))).isFalse();
-        assertThat(ouverte(JOUR_J.atTime(9, 30))).isTrue();
         // le 23 décembre 2026 est un mercredi
         pharmacie.setJourRepos(DayOfWeek.WEDNESDAY);
         assertThat(ouverte(JOUR_J.atTime(12, 0))).isFalse();

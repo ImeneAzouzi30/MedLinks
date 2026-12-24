@@ -121,8 +121,6 @@ export interface PharmacieRequest {
   typePharmacie: TypePharmacie;
   proprietaireId: number;
   pharmacien: Pharmacien;
-  heureOuverture: string;
-  heureFermeture: string;
   jourRepos: Jour | null;
 }
 

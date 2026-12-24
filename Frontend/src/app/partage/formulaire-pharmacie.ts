@@ -10,14 +10,14 @@ import { allerALaFaute, EMAIL, TELEPHONE } from './saisie';
 
 const VIDE = {
   nom: '', adresse: '', ville: '', telephone: '', typePharmacie: 'JOUR' as PharmacieRequest['typePharmacie'],
-  heureOuverture: '08:00', heureFermeture: '20:00', jourRepos: '' as Jour | '',
+  jourRepos: '' as Jour | '',
   prenom: '', nomPharmacien: '', telephonePharmacien: '', email: '', numeroOrdre: '',
 };
 type Champ = Exclude<keyof typeof VIDE, 'typePharmacie' | 'jourRepos'> | 'proprietaire' | 'position';
 /** Noms utilisés dans la liste de ce qui manque, dans l'ordre du formulaire. */
 const LIBELLES: Record<Champ, string> = {
   nom: 'nom de la pharmacie', adresse: 'adresse postale', ville: 'ville', telephone: 'téléphone de la pharmacie',
-  heureOuverture: 'heure d’ouverture', heureFermeture: 'heure de fermeture', prenom: 'prénom', nomPharmacien: 'nom de famille', telephonePharmacien: 'téléphone personnel', email: 'e-mail',
+  prenom: 'prénom', nomPharmacien: 'nom de famille', telephonePharmacien: 'téléphone personnel', email: 'e-mail',
   numeroOrdre: 'n° d’inscription à l’Ordre', proprietaire: 'n° de compte', position: 'position sur la carte',
 };
 
@@ -55,17 +55,16 @@ const LIBELLES: Record<Champ, string> = {
       </div>
       <fieldset>
         <legend>Type</legend>
-        <label><input type="radio" name="type" value="JOUR" [ngModel]="valeurs().typePharmacie" (ngModelChange)="changerType($event)" />Pharmacie de jour</label>
-        <label><input type="radio" name="type" value="NUIT" [ngModel]="valeurs().typePharmacie" (ngModelChange)="changerType($event)" />Pharmacie de nuit</label>
+        <label><input type="radio" name="type" value="JOUR" [ngModel]="valeurs().typePharmacie" (ngModelChange)="changer({ typePharmacie: $event })" />Pharmacie de jour</label>
+        <label><input type="radio" name="type" value="NUIT" [ngModel]="valeurs().typePharmacie" (ngModelChange)="changer({ typePharmacie: $event })" />Pharmacie de nuit</label>
       </fieldset>
       <label class="champ">Ouverture
-        <input name="heureOuverture" type="time" [ngModel]="valeurs().heureOuverture" (ngModelChange)="changer({ heureOuverture: $event })" (blur)="quitter('heureOuverture')" [attr.aria-invalid]="!!visibles().heureOuverture" />
-        @if (visibles().heureOuverture; as f) {<span class="faute">{{ f }}</span>}
+        <input class="fixe" type="text" readonly aria-describedby="horaires-fixes" [value]="horaires()[0]" />
       </label>
       <label class="champ">Fermeture
-        <input name="heureFermeture" type="time" [ngModel]="valeurs().heureFermeture" (ngModelChange)="changer({ heureFermeture: $event })" (blur)="quitter('heureFermeture')" [attr.aria-invalid]="!!visibles().heureFermeture" />
-        @if (visibles().heureFermeture; as f) {<span class="faute">{{ f }}</span>}
+        <input class="fixe" type="text" readonly aria-describedby="horaires-fixes" [value]="horaires()[1]" />
       </label>
+      <p class="gris" id="horaires-fixes">Horaires fixes, selon le type de pharmacie.</p>
       <label class="champ">Jour de repos
         <select name="jourRepos" [ngModel]="valeurs().jourRepos" (ngModelChange)="changer({ jourRepos: $event })">
           <option value="">Aucun</option>
@@ -139,6 +138,7 @@ const LIBELLES: Record<Champ, string> = {
     legend { font-size: 14px; font-weight: 700; }
     fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
     fieldset input { width: 20px; height: 20px; margin: 0; accent-color: var(--bleu); }
+    .champ .fixe { background: transparent; box-shadow: none; cursor: default; }
     .bilan { box-sizing: border-box; padding: 14px 18px; border-radius: 22px; background: #fde0df; box-shadow: var(--relief-petit); color: #7a1414; font-weight: 700; }
     .reussite { align-self: center; color: #0a5637; font-weight: 700; }
     @media (max-width: 600px) { form, .cote { flex-basis: 100%; } }
@@ -166,12 +166,14 @@ export class FormulairePharmacie {
       const { pharmacie: p, pharmacien: f } = d;
       return {
         nom: p.nom, adresse: p.adresse, ville: p.ville, telephone: p.telephone ?? '', typePharmacie: p.typePharmacie,
-        heureOuverture: p.heureOuverture.slice(0, 5), heureFermeture: p.heureFermeture.slice(0, 5), jourRepos: p.jourRepos ?? ('' as const),
+        jourRepos: p.jourRepos ?? ('' as const),
         prenom: f?.prenom ?? '', nomPharmacien: f?.nom ?? '', telephonePharmacien: f?.telephone ?? '',
         email: f?.email ?? '', numeroOrdre: f?.numeroOrdre ?? '',
       };
     },
   });
+  /** Ouverture et fermeture : fixées par le type, jamais saisies. */
+  protected readonly horaires = computed(() => (this.valeurs().typePharmacie === 'NUIT' ? ['20:00', '08:00'] : ['08:00', '20:00']));
   protected readonly position = linkedSignal<number | undefined, Position | undefined>({
     source: this.id,
     computation: () => {
@@ -289,8 +291,6 @@ export class FormulairePharmacie {
     requis('adresse', 'Écrivez l’adresse ou cliquez sur la carte.');
     requis('ville', 'Écrivez la ville.');
     if (v.telephone.trim() && !TELEPHONE.test(v.telephone.trim())) f.telephone = 'Il faut 8 chiffres, par exemple 71 000 000.';
-    requis('heureOuverture', 'Choisissez l’heure d’ouverture.');
-    requis('heureFermeture', 'Choisissez l’heure de fermeture.');
     requis('prenom', 'Écrivez le prénom.');
     requis('nomPharmacien', 'Écrivez le nom de famille.');
     if (!TELEPHONE.test(v.telephonePharmacien.trim())) f.telephonePharmacien = 'Il faut 8 chiffres, par exemple 20 000 000.';
@@ -315,14 +315,6 @@ export class FormulairePharmacie {
     this.quittes.update((q) => new Set(q).add(c));
   }
 
-  /** Les horaires habituels suivent le type ; des horaires personnels sont conservés. */
-  protected changerType(typePharmacie: PharmacieRequest['typePharmacie']): void {
-    const v = this.valeurs();
-    const [debut, fin] = typePharmacie === 'NUIT' ? ['20:00', '08:00'] : ['08:00', '20:00'];
-    const habituels = v.heureOuverture === fin && v.heureFermeture === debut;
-    this.changer({ typePharmacie, ...(habituels && { heureOuverture: debut, heureFermeture: fin }) });
-  }
-
   protected changer(v: Partial<typeof VIDE>): void {
     this.valeurs.update((a) => ({ ...a, ...v }));
   }
@@ -338,7 +330,7 @@ export class FormulairePharmacie {
     const v = this.valeurs();
     this.soumis.emit({
       nom: v.nom.trim(), adresse: v.adresse.trim(), ville: v.ville.trim(), telephone: v.telephone.trim(),
-      typePharmacie: v.typePharmacie, heureOuverture: v.heureOuverture, heureFermeture: v.heureFermeture, jourRepos: v.jourRepos || null, ...this.position()!, proprietaireId: this.proprietaire()!,
+      typePharmacie: v.typePharmacie, jourRepos: v.jourRepos || null, ...this.position()!, proprietaireId: this.proprietaire()!,
       pharmacien: {
         nom: v.nomPharmacien.trim(), prenom: v.prenom.trim(), email: v.email.trim(),
         telephone: v.telephonePharmacien.trim(), numeroOrdre: v.numeroOrdre.trim(),

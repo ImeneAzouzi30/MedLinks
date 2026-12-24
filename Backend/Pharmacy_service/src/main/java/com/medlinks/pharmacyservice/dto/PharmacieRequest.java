@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.time.DayOfWeek;
-import java.time.LocalTime;
 
 public record PharmacieRequest(
         @NotBlank String nom, @NotBlank String adresse, @NotBlank String ville,
@@ -18,5 +17,4 @@ public record PharmacieRequest(
         @NotNull TypePharmacie typePharmacie,
         @NotNull Long proprietaireId,
         @NotNull @Valid PharmacienRequest pharmacien,
-        // facultatifs : sans eux, les horaires du type de pharmacie s'appliquent
-        LocalTime heureOuverture, LocalTime heureFermeture, DayOfWeek jourRepos) {}
+        DayOfWeek jourRepos) {}

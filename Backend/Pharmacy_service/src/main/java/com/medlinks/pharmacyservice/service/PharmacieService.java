@@ -156,9 +156,6 @@ public class PharmacieService {
     }
 
     private void copier(Pharmacie p, PharmacieRequest r) {
-        if ((r.heureOuverture() == null) != (r.heureFermeture() == null))
-            throw new IllegalArgumentException("Indiquez l'heure d'ouverture et l'heure de fermeture");
-        p.setHeureOuverture(r.heureOuverture()); p.setHeureFermeture(r.heureFermeture());
         p.setJourRepos(r.jourRepos());
         p.setNom(r.nom()); p.setAdresse(r.adresse()); p.setVille(r.ville());
         p.setTelephone(r.telephone()); p.setLatitude(r.latitude());

@@ -39,13 +39,12 @@ public class GardeService {
         p.setGardeExpireLe(null);
     }
 
+    // horaires fixés par le type : ils ne se personnalisent pas
     public LocalTime ouverture(Pharmacie p) {
-        if (p.getHeureOuverture() != null) return p.getHeureOuverture();
         return p.getTypePharmacie() == TypePharmacie.NUIT ? horaires.finJour() : horaires.debutJour();
     }
 
     public LocalTime fermeture(Pharmacie p) {
-        if (p.getHeureFermeture() != null) return p.getHeureFermeture();
         return p.getTypePharmacie() == TypePharmacie.NUIT ? horaires.debutJour() : horaires.finJour();
     }
 
@@ -65,7 +64,7 @@ public class GardeService {
 
     private boolean estOuverte(Pharmacie p, LocalDateTime quand) {
         LocalTime h = quand.toLocalTime();
-        // la garde l'emporte sur le jour de repos et les horaires réduits
+        // la garde l'emporte sur le jour de repos
         if (estDeGarde(p, quand) && entre(h, horaires.debutJour(), horaires.finJour())) return true;
         LocalTime debut = ouverture(p);
         LocalTime fin = fermeture(p);

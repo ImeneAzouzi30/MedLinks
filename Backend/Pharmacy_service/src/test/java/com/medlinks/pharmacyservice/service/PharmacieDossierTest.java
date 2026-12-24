@@ -47,7 +47,7 @@ class PharmacieDossierTest {
 
     private PharmacieRequest requete(String adresse, String telephone, String numeroOrdre) {
         return new PharmacieRequest("Centrale", adresse, "Tunis", telephone, 36.8, 10.2, TypePharmacie.JOUR, 7L,
-                new PharmacienRequest("Trabelsi", "Sami", "sami@exemple.tn", "20 000 000", numeroOrdre), null, null, null);
+                new PharmacienRequest("Trabelsi", "Sami", "sami@exemple.tn", "20 000 000", numeroOrdre), null);
     }
 
     private void valider() { service.valider(1L, new ValidationRequest(true, null)); }
