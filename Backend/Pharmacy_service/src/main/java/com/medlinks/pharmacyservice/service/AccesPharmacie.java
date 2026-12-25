@@ -20,6 +20,12 @@ public class AccesPharmacie {
         return a(qui, "ROLE_PHARMACIEN") && estLeCompte(qui, proprietaireId);
     }
 
+    /** L'administrateur désigne le propriétaire : ce compte doit exister et être celui d'un pharmacien. */
+    public void verifierProprietaire(Authentication qui, Long proprietaireId) {
+        if (a(qui, "ROLE_ADMIN") && qui instanceof JwtAuthenticationToken j)
+            comptes.verifierPharmacien(j.getToken(), proprietaireId);
+    }
+
     public boolean estLeCompte(Authentication qui, Long compteId) {
         return qui instanceof JwtAuthenticationToken j && comptes.estLeCompte(j.getToken(), compteId);
     }

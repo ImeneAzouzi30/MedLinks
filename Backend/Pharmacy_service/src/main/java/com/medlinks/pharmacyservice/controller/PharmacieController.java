@@ -71,6 +71,7 @@ public class PharmacieController {
     public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest r, Authentication qui) {
         if (!acces.peutCreerPour(qui, r.proprietaireId()))
             throw new AccessDeniedException("Un pharmacien crée seulement sa propre pharmacie");
+        acces.verifierProprietaire(qui, r.proprietaireId());
         return service.creer(r);
     }
 
@@ -86,6 +87,16 @@ public class PharmacieController {
     @PatchMapping("/{id}/validate")
     public PharmacieResponse valider(@PathVariable Long id, @Valid @RequestBody ValidationRequest v) {
         return service.valider(id, v);
+    }
+
+    @PatchMapping("/{id}/proprietaire")
+    @Operation(summary = "Rattacher la pharmacie au compte d'un pharmacien (administrateur)")
+    @ApiResponse(responseCode = "200", description = "Pharmacie rattachée")
+    @ApiResponse(responseCode = "400", description = "Aucun compte pharmacien à ce numéro", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Ce pharmacien a déjà une pharmacie", content = @Content)
+    public PharmacieResponse rattacher(@PathVariable Long id, @Valid @RequestBody ProprietaireRequest p, Authentication qui) {
+        acces.verifierProprietaire(qui, p.proprietaireId());
+        return service.rattacher(id, p.proprietaireId());
     }
 
     @PatchMapping("/{id}/activation")

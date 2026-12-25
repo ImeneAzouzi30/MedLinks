@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
+import { CreationPharmacien } from '../partage/creation-pharmacien';
 import { EntetePage } from '../partage/entete-page';
 import { Fenetre } from '../partage/fenetre';
 import { charger, messageErreur } from '../services/chargement';
@@ -33,9 +34,12 @@ interface FormulaireModification {
 
 @Component({
   selector: 'app-utilisateurs-administrateur',
-  imports: [Attente, Avis, EntetePage, Fenetre, FormsModule],
+  imports: [Attente, Avis, CreationPharmacien, EntetePage, Fenetre, FormsModule],
   template: `
-    <app-entete-page titre="Utilisateurs" sousTitre="Comptes enregistrés sur MedLinks" />
+    <app-entete-page titre="Utilisateurs" sousTitre="Comptes enregistrés sur MedLinks">
+      <button class="btn" type="button" (click)="creation.set(true)">Créer un compte pharmacien</button>
+    </app-entete-page>
+    @if (creation()) {<app-creation-pharmacien (ferme)="creation.set(false); utilisateurs.relancer()" />}
     @if (erreurAction() && !enModification()) {
       <p class="erreur-action" role="alert">{{ erreurAction() }}</p>
     }
@@ -159,6 +163,7 @@ export class UtilisateursAdministrateur {
   protected readonly roles = ROLES;
   protected readonly utilisateurs = charger(() => this.http.get<UtilisateurAdministrateur[]>(this.url));
   protected readonly nomRole = nomRole;
+  protected readonly creation = signal(false);
   protected readonly texte = signal('');
   protected readonly role = signal('');
   protected readonly visibles = computed(() => {

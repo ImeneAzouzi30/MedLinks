@@ -2,10 +2,11 @@ import { Component, computed, DestroyRef, ElementRef, inject, input, linkedSigna
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, map, of, Subject, switchMap, timer } from 'rxjs';
-import { Dossier, Jour, PharmacieRequest } from '../modeles';
+import { ComptePharmacien, Dossier, Jour, PharmacieRequest } from '../modeles';
 import { AdresseService, AdresseTrouvee, LieuTrouve, Position } from '../services/adresse.service';
 import { JOURS } from '../services/formats';
 import { Carte } from './carte';
+import { ChoixPharmacien } from './choix-pharmacien';
 import { allerALaFaute, EMAIL, TELEPHONE } from './saisie';
 
 const VIDE = {
@@ -18,13 +19,13 @@ type Champ = Exclude<keyof typeof VIDE, 'typePharmacie' | 'jourRepos'> | 'propri
 const LIBELLES: Record<Champ, string> = {
   nom: 'nom de la pharmacie', adresse: 'adresse postale', ville: 'ville', telephone: 'téléphone de la pharmacie',
   prenom: 'prénom', nomPharmacien: 'nom de famille', telephonePharmacien: 'téléphone personnel', email: 'e-mail',
-  numeroOrdre: 'n° d’inscription à l’Ordre', proprietaire: 'n° de compte', position: 'position sur la carte',
+  numeroOrdre: 'n° d’inscription à l’Ordre', proprietaire: 'compte du pharmacien', position: 'position sur la carte',
 };
 
 /** Saisie d'une pharmacie et de son pharmacien, avec la position sur la carte. */
 @Component({
   selector: 'app-formulaire-pharmacie',
-  imports: [Carte, FormsModule],
+  imports: [Carte, ChoixPharmacien, FormsModule],
   template: `
     <form class="formulaire" (ngSubmit)="enregistrer()">
       <h2>Pharmacie</h2>
@@ -72,6 +73,9 @@ const LIBELLES: Record<Champ, string> = {
         </select>
       </label>
       <h2>Pharmacien</h2>
+      @if (!dossier() && !compte()) {
+        <app-choix-pharmacien [comptes]="comptes()" [faute]="visibles().proprietaire" [compte]="proprietaire()" (compteChange)="choisirCompte($event)" (quitte)="quitter('proprietaire')" (cree)="compteCree.emit()" />
+      }
       <label class="champ">Prénom
         <input name="prenom" maxlength="255" autocomplete="given-name" [ngModel]="valeurs().prenom" (ngModelChange)="changer({ prenom: $event })" (blur)="quitter('prenom')" [attr.aria-invalid]="!!visibles().prenom" />
         @if (visibles().prenom; as f) {<span class="faute">{{ f }}</span>}
@@ -92,12 +96,6 @@ const LIBELLES: Record<Champ, string> = {
         <input name="numeroOrdre" maxlength="255" [ngModel]="valeurs().numeroOrdre" (ngModelChange)="changer({ numeroOrdre: $event })" (blur)="quitter('numeroOrdre')" [attr.aria-invalid]="!!visibles().numeroOrdre" />
         @if (visibles().numeroOrdre; as f) {<span class="faute">{{ f }}</span>}
       </label>
-      @if (!dossier() && !compte()) {
-        <label class="champ">N° de compte du pharmacien
-          <input name="proprietaire" type="number" inputmode="numeric" min="1" step="1" [(ngModel)]="proprietaire" (blur)="quitter('proprietaire')" [attr.aria-invalid]="!!visibles().proprietaire" />
-          @if (visibles().proprietaire; as f) {<span class="faute">{{ f }}</span>}
-        </label>
-      }
       <p class="gris entier">Ces coordonnées servent à la vérification. Les clients ne les voient pas.</p>
       @if (bilan(); as b) {<p class="bilan" role="alert">{{ b }}</p>}
       <button class="btn" [disabled]="envoi()">{{ action() || (dossier() ? 'Enregistrer' : 'Créer la pharmacie') }}</button>
@@ -146,8 +144,10 @@ const LIBELLES: Record<Champ, string> = {
 })
 export class FormulairePharmacie {
   readonly dossier = input<Dossier>();
-  /** Compte du pharmacien connecté ; absent, l’administrateur le saisit. */
+  /** Compte du pharmacien connecté ; absent, l’administrateur choisit dans `comptes`. */
   readonly compte = input<number>();
+  readonly comptes = input<ComptePharmacien[]>();
+  readonly compteCree = output<void>();
   /** Texte du bouton, s'il diffère de « Enregistrer » ou « Créer la pharmacie ». */
   readonly action = input('');
   readonly envoi = input(false);
@@ -298,7 +298,7 @@ export class FormulairePharmacie {
     if (!TELEPHONE.test(v.telephonePharmacien.trim())) f.telephonePharmacien = 'Il faut 8 chiffres, par exemple 20 000 000.';
     if (!EMAIL.test(v.email.trim())) f.email = 'Écrivez un e-mail complet, par exemple nom@exemple.tn.';
     requis('numeroOrdre', 'Écrivez le numéro d’inscription à l’Ordre.');
-    if (!Number.isInteger(n) || n! < 1) f.proprietaire = 'Écrivez un nombre entier à partir de 1.';
+    if (!Number.isInteger(n) || n! < 1) f.proprietaire = 'Choisissez à qui appartient la pharmacie.';
     if (!this.position()) f.position = 'Cliquez sur la carte pour placer la pharmacie.';
     return f;
   });
@@ -315,6 +315,13 @@ export class FormulairePharmacie {
 
   protected quitter(c: Champ): void {
     this.quittes.update((q) => new Set(q).add(c));
+  }
+
+  /** Les coordonnées du compte remplissent la fiche ; elles restent modifiables. */
+  protected choisirCompte(id: number | null): void {
+    this.proprietaire.set(id);
+    const c = this.comptes()?.find((x) => x.id === id);
+    if (c) this.changer({ prenom: c.prenom, nomPharmacien: c.nom, telephonePharmacien: c.telephone ?? '', email: c.email });
   }
 
   protected changer(v: Partial<typeof VIDE>): void {

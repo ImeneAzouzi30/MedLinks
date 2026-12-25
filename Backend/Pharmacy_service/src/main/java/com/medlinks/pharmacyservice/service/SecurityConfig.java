@@ -40,7 +40,7 @@ public class SecurityConfig {
                         .access((qui, demande) -> new AuthorizationDecision(
                                 acces.peutGerer(qui.get(), Long.valueOf(demande.getVariables().get("id")))))
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/api/pharmacies/{id}/validate").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/pharmacies/{id}/validate", "/api/pharmacies/{id}/proprietaire").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/pharmacies/{id}").hasRole("ADMIN")
                         // le compte annoncé dans la demande est vérifié par le contrôleur
                         .requestMatchers(HttpMethod.POST, "/api/pharmacies").hasAnyRole("ADMIN", "PHARMACIEN")

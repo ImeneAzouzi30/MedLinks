@@ -85,6 +85,15 @@ public class PharmacieService {
         return toResponse(repo.save(p));
     }
 
+    public PharmacieResponse rattacher(Long id, Long proprietaireId) {
+        Pharmacie p = trouver(id);
+        if (proprietaireId.equals(p.getProprietaireId())) return toResponse(p);
+        if (repo.existsByProprietaireId(proprietaireId))
+            throw new ConflictException("Ce pharmacien possède déjà une pharmacie");
+        p.setProprietaireId(proprietaireId);
+        return toResponse(repo.save(p));
+    }
+
     @Transactional
     public void supprimer(Long id) {
         Pharmacie p = trouver(id);

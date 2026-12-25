@@ -7,7 +7,7 @@ import { PharmacieService } from '../services/pharmacie.service';
 const TAILLE_MAX = 5 * 1024 * 1024;
 const FORMATS = ['application/pdf', 'image/jpeg', 'image/png'];
 
-/** Autorisation d'ouverture et diplôme : dépôt par le pharmacien, lecture par l'administrateur. */
+/** Autorisation d'ouverture et diplôme : déposés par le pharmacien ou par l'administrateur. */
 @Component({
   selector: 'app-pieces-pharmacie',
   template: `
@@ -51,7 +51,7 @@ const FORMATS = ['application/pdf', 'image/jpeg', 'image/png'];
 export class PiecesPharmacie {
   readonly pharmacieId = input.required<number>();
   readonly pieces = input<Piece[]>();
-  /** Le pharmacien peut déposer ; l'administrateur consulte. */
+  /** Dépôt autorisé, sinon simple lecture. */
   readonly depot = input(false);
   /** Pharmacie validée : une pièce déjà vérifiée ne change plus. */
   readonly verrouillees = input(false);

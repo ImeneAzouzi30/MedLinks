@@ -86,6 +86,22 @@ class AccesPharmacieTest {
     }
 
     @Test
+    void seulLAdministrateurRattacheEtLeCompteDoitExister() throws Exception {
+        MockHttpServletRequestBuilder demande = patch("/api/pharmacies/1/proprietaire")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"proprietaireId\":9}");
+        mvc.perform(demande).andExpect(status().isUnauthorized());
+        mvc.perform(demande.with(role("PHARMACIEN"))).andExpect(status().isForbidden());
+        mvc.perform(demande.with(role("ADMIN"))).andExpect(status().isOk());
+        verify(service).rattacher(1L, 9L);
+
+        doThrow(new IllegalArgumentException("Aucun compte")).when(comptes).verifierPharmacien(any(), eq(9L));
+        mvc.perform(demande.with(role("ADMIN"))).andExpect(status().isBadRequest());
+        mvc.perform(creation(9).with(role("ADMIN"))).andExpect(status().isBadRequest());
+        verify(service, never()).creer(any());
+        verify(service, times(1)).rattacher(anyLong(), anyLong());
+    }
+
+    @Test
     void sansJetonAucuneModification() throws Exception {
         mvc.perform(activation(1)).andExpect(status().isUnauthorized());
         mvc.perform(creation(7)).andExpect(status().isUnauthorized());

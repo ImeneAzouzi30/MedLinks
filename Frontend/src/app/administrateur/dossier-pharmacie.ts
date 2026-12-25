@@ -17,11 +17,12 @@ import { charger, messageErreur } from '../services/chargement';
 import { chercherAdresse, horaires, jourHeure, positionSurCarte } from '../services/formats';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
+import { ComptePharmacie } from './compte-pharmacie';
 
 /** Tout ce que l'administrateur vérifie avant de valider ou de rejeter une pharmacie. */
 @Component({
   selector: 'app-dossier-pharmacie',
-  imports: [ActivationPharmacie, Attente, Avis, Badge, Carte, EntetePage, Fenetre, FenetreMotif, FormsModule, PiecesPharmacie, RouterLink],
+  imports: [ActivationPharmacie, Attente, Avis, Badge, Carte, ComptePharmacie, EntetePage, Fenetre, FenetreMotif, FormsModule, PiecesPharmacie, RouterLink],
   template: `
     @if (dossier.donnees(); as d) {
       @let p = d.pharmacie;
@@ -57,7 +58,8 @@ import { ReservationService } from '../services/reservation.service';
               @if (p.motifRejet) {<dt>{{ p.statut === 'REJETEE' ? 'Motif du rejet' : 'Motif du rejet précédent' }}</dt><dd>{{ p.motifRejet }}</dd>}
             </dl>
           </section>
-          <app-pieces-pharmacie [pharmacieId]="p.id" [pieces]="pieces.donnees()" />
+          <app-compte-pharmacie [pharmacie]="p" (change)="dossier.relancer()" />
+          <app-pieces-pharmacie [depot]="true" [pharmacieId]="p.id" [pieces]="pieces.donnees()" [verrouillees]="p.statut === 'VALIDEE'" (change)="pieces.relancer()" />
           @if (pieces.erreur()) {<app-avis titre="Pièces indisponibles" [texte]="pieces.erreur()" />}
           <section>
             <h2>Historique des décisions</h2>
@@ -81,7 +83,7 @@ import { ReservationService } from '../services/reservation.service';
                 @if (p.statut === 'EN_ATTENTE') {
                   <button class="btn danger-clair" type="button" [disabled]="envoi()" (click)="ouvrir('rejet')">Rejeter</button>
                 }
-                @if (!piecesCompletes()) {<span class="gris">Le pharmacien doit d’abord déposer les deux pièces.</span>} @else if (!complet()) {<span class="gris">Cochez tous les points pour valider.</span>}
+                @if (!piecesCompletes()) {<span class="gris">Il manque des pièces : ajoutez-les plus haut, ou attendez que le pharmacien les dépose.</span>} @else if (!complet()) {<span class="gris">Cochez tous les points pour valider.</span>}
               </div>
             </section>
           }

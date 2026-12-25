@@ -7,7 +7,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import java.net.URI;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -29,14 +31,30 @@ public class CompteClient {
         this.http = RestClient.builder().requestFactory(delais).build();
     }
 
+    /** Une pharmacie appartient à un compte pharmacien qui existe. Le jeton est celui de l'administrateur. */
+    public void verifierPharmacien(Jwt jeton, Long compteId) {
+        Compte[] liste = http.get().uri(adresse() + "/api/users")
+                .headers(h -> h.setBearerAuth(jeton.getTokenValue()))
+                .retrieve().body(Compte[].class);
+        if (liste == null || Arrays.stream(liste).noneMatch(c -> compteId.equals(c.id()) && "PHARMACIEN".equals(c.role())))
+            throw new IllegalArgumentException("Aucun compte pharmacien ne porte le n° " + compteId);
+    }
+
+    private record Compte(Long id, String role) {}
+
+    private URI adresse() {
+        ServiceInstance instance = annuaire.choose(SERVICE);
+        if (instance == null) throw new IllegalStateException("Le service des utilisateurs est indisponible");
+        return instance.getUri();
+    }
+
     /** user_service n'ouvre un compte qu'à son titulaire (l'administrateur est traité avant). */
     public boolean estLeCompte(Jwt jeton, Long compteId) {
         Long connu = comptes.get(jeton.getSubject());
         if (connu != null) return connu.equals(compteId);
-        ServiceInstance instance = annuaire.choose(SERVICE);
-        if (instance == null) throw new IllegalStateException("Le service des utilisateurs est indisponible");
+        URI adresse = adresse();
         try {
-            http.get().uri(instance.getUri() + "/api/users/" + compteId)
+            http.get().uri(adresse + "/api/users/" + compteId)
                     .headers(h -> h.setBearerAuth(jeton.getTokenValue()))
                     .retrieve().toBodilessEntity();
         } catch (HttpClientErrorException.Forbidden | HttpClientErrorException.Unauthorized e) {

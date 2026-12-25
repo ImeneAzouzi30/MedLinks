@@ -39,6 +39,10 @@ export class PharmacieService {
     return this.http.put<Pharmacie>(`${this.url}/${id}`, p);
   }
 
+  rattacher(id: number, proprietaireId: number): Observable<Pharmacie> {
+    return this.http.patch<Pharmacie>(`${this.url}/${id}/proprietaire`, { proprietaireId });
+  }
+
   supprimer(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }

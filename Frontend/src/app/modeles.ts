@@ -178,3 +178,14 @@ export interface Medicament {
   surOrdonnance: boolean;
   dessin: NomForme;
 }
+
+/** Compte pharmacien, tel que l'administrateur le choisit pour une pharmacie. */
+export interface ComptePharmacien {
+  id: number;
+  prenom: string;
+  nom: string;
+  email: string;
+  telephone: string | null;
+  /** N'a pas encore de pharmacie. */
+  libre: boolean;
+}
