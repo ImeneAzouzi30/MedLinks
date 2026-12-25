@@ -31,6 +31,8 @@ public class AccesReservation {
         else exiger(code == null || a("ADMIN"));
     }
 
+    public void administrateur() { exiger(a("ADMIN")); }
+
     public void lecture(Long id) {
         reservations.findById(id).ifPresent(r -> exiger(estClient(r.getUserId()) || estPharmacie(r.getPharmacieId())));
     }

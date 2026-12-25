@@ -1,5 +1,6 @@
 import { Component, effect, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { AuthService } from '../auth.service';
 import { PharmacieCourante } from './pharmacie-courante';
 import { SansPharmacie } from './sans-pharmacie';
 
@@ -14,8 +15,10 @@ export class PharmacieAcceptee {
 
   constructor() {
     const router = inject(Router);
+    const auth = inject(AuthService);
     effect(() => {
-      if (!this.courante.liste.donnees() || this.courante.acceptee()) return;
+      // sans profil : le pharmacien vient de se déconnecter
+      if (!auth.profil() || !this.courante.liste.donnees() || this.courante.acceptee()) return;
       router.navigateByUrl(this.courante.pharmacie() ? '/pharmacien/fiche' : '/pharmacien/inscription', { replaceUrl: true });
     });
   }

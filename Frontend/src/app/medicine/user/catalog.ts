@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon } from '../shared/icon';
 import { MedicineCard } from '../shared/medicine-card';
 import { Pills } from '../shared/art';
 import { CatalogBase } from '../core/catalog.base';
 
 @Component({
   selector: 'app-user-catalog',
-  imports: [MedicineCard, Pills],
+  imports: [Icon, MedicineCard, Pills, RouterLink],
   template: `
     <header class="banner"><div><h1>Trouver un médicament</h1><p>{{ rows().length }} résultat(s)</p></div><app-pills /></header>
   
@@ -15,11 +17,7 @@ import { CatalogBase } from '../core/catalog.base';
       <button class="chip" [class.on]="status() === s.value" [attr.aria-pressed]="status() === s.value" (click)="status.set(s.value)">{{ s.label }}</button>
     }
     <input #q type="search" class="grow" aria-label="Rechercher" [value]="query()"
-      [placeholder]="by() === 'name' ? 'Rechercher par nom…' : 'Principe actif exact…'" (input)="setQuery(q.value)">
-    <select aria-label="Critère de recherche" (change)="setBy($any($event.target).value)">
-      <option value="name" [selected]="by() === 'name'">Par nom</option>
-      <option value="activeIngredient" [selected]="by() === 'activeIngredient'">Par principe actif</option>
-    </select>
+      placeholder="Nom, dosage ou principe actif" (input)="query.set(q.value)">
     <select aria-label="Catégorie" (change)="category.set($any($event.target).value)">
       <option value="">Toutes les catégories</option>
       @for (c of categories(); track c) { <option [value]="c" [selected]="category() === c">{{ c }}</option> }
@@ -35,9 +33,16 @@ import { CatalogBase } from '../core/catalog.base';
   } @else if (loading()) {
     <div class="panel state">Chargement…</div>
   } @else {
-    <section class="panel list">
-      @for (m of rows(); track m.id) { <app-medicine-card [m]="m" /> }
-      @empty { <p class="muted">Aucun médicament trouvé. Essayez un autre nom ou retirez un filtre.</p> }
+    <section class="cards">
+      @for (m of rows(); track m.id) {
+        <app-medicine-card [m]="m">
+          @if (m.status === 'ACTIVE') {
+            <a class="btn primary" routerLink="/recherche" [queryParams]="{ q: m.name + ' ' + m.dosage }" [attr.aria-label]="'Réserver ' + m.name + ' : voir les pharmacies'"><app-icon name="cart" /> Réserver</a>
+          } @else {
+            <a class="btn" [routerLink]="['/medicaments', m.id]">Voir les substituts</a>
+          }
+        </app-medicine-card>
+      } @empty { <p class="panel muted">Aucun médicament trouvé. Essayez un autre nom ou retirez un filtre.</p> }
     </section>
   }
 

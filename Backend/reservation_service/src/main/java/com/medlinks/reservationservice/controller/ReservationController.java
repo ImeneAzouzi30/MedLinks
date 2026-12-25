@@ -90,6 +90,13 @@ public class ReservationController {
         return service.rechercher(userId, pharmacieId, code, statut);
     }
 
+    @GetMapping("/statistiques")
+    @Operation(summary = "Nombre de réservations et médicaments les plus demandés (administrateur)")
+    public StatistiquesResponse statistiques() {
+        acces.administrateur();
+        return service.statistiques();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consulter une réservation")
     @ApiResponse(responseCode = "200", description = "Réservation trouvée")

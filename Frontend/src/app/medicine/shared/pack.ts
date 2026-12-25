@@ -5,7 +5,7 @@ import { Medicine } from '../core/models';
 @Component({
   selector: 'app-pack',
   template: `
-  @if (m().imageUrl) { <img [src]="m().imageUrl" [alt]="m().name" style="width:100%;height:100%;object-fit:contain;border-radius:12px"> } @else {
+  @if (m().imageUrl) { <img loading="lazy" [src]="m().imageUrl" [alt]="m().name" style="width:100%;height:100%;object-fit:contain;border-radius:12px"> } @else {
   <svg viewBox="0 0 64 64" role="img" [attr.aria-label]="m().form">
     <ellipse cx="33" cy="58" rx="25" ry="3.5" fill="#04045e" opacity=".12"/>
     <path d="M42 12l8 5v34l-8 5z" [attr.fill]="color()[1]"/>

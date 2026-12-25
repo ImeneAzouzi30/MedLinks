@@ -16,11 +16,12 @@ import { PositionClient } from '../services/position-client';
 import { PharmacieService } from '../services/pharmacie.service';
 import { AlerteStock } from './alerte-stock';
 import { FormulaireRecherche } from './formulaire-recherche';
+import { Substituts } from './substituts';
 
 /** Pharmacies qui ont le médicament cherché ; sans médicament, toutes les pharmacies validées. */
 @Component({
   selector: 'app-recherche',
-  imports: [AlerteStock, Attente, Avis, Badge, Bandeau, Carte, Dessin, FormulaireRecherche, Icone, RouterLink],
+  imports: [AlerteStock, Attente, Avis, Badge, Bandeau, Carte, Dessin, FormulaireRecherche, Icone, RouterLink, Substituts],
   template: `
     <app-bandeau [titre]="titre()" [sousTitre]="sousTitre()" />
     <div class="cadre page">
@@ -70,6 +71,7 @@ import { FormulaireRecherche } from './formulaire-recherche';
           </div>
         } @else {
           @if (medicament(); as m) {
+            <app-substituts [medicamentId]="m.id" [ville]="ville()" />
             <app-alerte-stock [medicamentId]="m.id">
               @if (ville()) {<a class="btn clair" routerLink="/recherche" [queryParams]="{ q: q() }">Chercher dans toutes les villes</a>}
             </app-alerte-stock>
@@ -103,6 +105,8 @@ import { FormulaireRecherche } from './formulaire-recherche';
     .infos .rangee { gap: 8px 14px; }
     .conseil { margin: 10px 0 20px; max-width: 620px; font-size: 18px; line-height: 1.55; }
     app-avis { max-width: 760px; }
+    app-substituts { display: block; margin-bottom: 36px; }
+    app-substituts:empty { display: none; }
     .choix { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
     .choix a { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 30px; background: var(--pate); box-shadow: var(--relief); text-decoration: none; font: 700 20px var(--titres); color: var(--nuit); }
     @media (max-width: 600px) { app-formulaire-recherche { margin-bottom: 14px; padding: 16px; } .resultats > ul, app-carte { flex-basis: 100%; } app-carte { height: 340px; position: static; } }

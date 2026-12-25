@@ -1,6 +1,8 @@
 package com.medlinks.reservationservice.repository;
 
+import com.medlinks.reservationservice.dto.StatistiquesResponse.*;
 import com.medlinks.reservationservice.entity.*;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.*;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -26,6 +28,18 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     @Query("select r from Reservation r where coalesce(r.panier, r.code) = :panier order by r.id")
     List<Reservation> duPanier(String panier);
+
+    @Query("select count(distinct coalesce(r.panier, r.code)) from Reservation r")
+    long nombre();
+
+    @Query("select new com.medlinks.reservationservice.dto.StatistiquesResponse$ParStatut("
+            + "r.statut, count(distinct coalesce(r.panier, r.code))) from Reservation r group by r.statut")
+    List<ParStatut> parStatut();
+
+    @Query("select new com.medlinks.reservationservice.dto.StatistiquesResponse$Demande("
+            + "r.medicamentId, count(r), sum(r.quantite)) from Reservation r "
+            + "group by r.medicamentId order by count(r) desc, sum(r.quantite) desc, r.medicamentId")
+    List<Demande> plusDemandes(Limit limite);
 
     @Query("select r from Reservation r where (:userId is null or r.userId = :userId) "
             + "and (:pharmacieId is null or r.pharmacieId = :pharmacieId) "

@@ -95,6 +95,14 @@ class AccesReservationTest {
     }
 
     @Test
+    void seulLAdministrateurLitLesStatistiques() throws Exception {
+        attendre(get("/api/reservations/statistiques"), null, 401);
+        attendre(get("/api/reservations/statistiques"), "PATIENT", 403);
+        attendre(get("/api/reservations/statistiques"), "PHARMACIEN", 403);
+        attendre(get("/api/reservations/statistiques"), "ADMIN", 200);
+    }
+
+    @Test
     void unPharmacienDecidePourSaPharmacieSeulement() throws Exception {
         attendre(get("/api/reservations").param("pharmacieId", "1"), "PHARMACIEN", 200);
         attendre(get("/api/reservations").param("pharmacieId", "2"), "PHARMACIEN", 403);

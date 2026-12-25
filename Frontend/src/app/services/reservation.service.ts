@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { environment } from '../../environments/environment';
-import { NotificationReservation, Reservation } from '../modeles';
+import { NotificationReservation, Reservation, StatistiquesReservations } from '../modeles';
 import { LignePanier } from './panier.service';
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +23,11 @@ export class ReservationService {
 
   dePharmacie(pharmacieId: number): Observable<Reservation[]> {
     return this.http.get<Reservation[]>(this.url, { params: { pharmacieId } });
+  }
+
+  /** Pour l'administrateur seulement. */
+  statistiques(): Observable<StatistiquesReservations> {
+    return this.http.get<StatistiquesReservations>(`${this.url}/statistiques`);
   }
 
   /** Confirme tout ce qui est en attente sous ce code. */

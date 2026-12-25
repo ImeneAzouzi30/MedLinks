@@ -11,7 +11,7 @@ import { Jauge } from '../partage/jauge';
 import { allerALaFaute, entierPositif } from '../partage/saisie';
 import { charger, messageErreur } from '../services/chargement';
 import { etatStock, niveauStock } from '../services/formats';
-import { MedicamentService } from '../services/medicament.service';
+import { correspond, MedicamentService } from '../services/medicament.service';
 import { PharmacieService } from '../services/pharmacie.service';
 import { PharmacieCourante } from './pharmacie-courante';
 import { SansPharmacie } from './sans-pharmacie';
@@ -27,6 +27,7 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
         <button class="btn" type="button" [disabled]="!stocks.donnees() || !absents().length" (click)="ouvrir('ajout')">Ajouter un médicament</button>
       </app-entete-page>
       @if (visibles(); as liste) {
+        <label class="champ recherche">Rechercher<input name="recherche" type="search" placeholder="Nom, dosage ou principe actif" [ngModel]="texte()" (ngModelChange)="texte.set($event)" /></label>
         <div class="onglets" role="group" aria-label="Filtrer par état">
           @for (o of onglets; track o.valeur) {
             <button class="btn" type="button" [attr.aria-pressed]="onglet() === o.valeur" (click)="onglet.set(o.valeur)">{{ o.texte }}</button>
@@ -52,7 +53,7 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="vide">{{ onglet() === 'TOUS' ? 'Votre stock est vide.' : 'Aucun médicament dans cet état.' }}</td></tr>
+                <tr><td colspan="6" class="vide">{{ texte().trim() ? 'Aucun médicament ne correspond à « ' + texte().trim() + ' ».' : onglet() === 'TOUS' ? 'Votre stock est vide.' : 'Aucun médicament dans cet état.' }}</td></tr>
               }
             </tbody>
           </table>
@@ -102,7 +103,7 @@ type Onglet = 'TOUS' | 'FAIBLE' | 'RUPTURE';
       </app-fenetre>
     }
   `,
-  styles: `.formulaire { align-items: flex-start; } .onglets { margin-bottom: 16px; } .actions { display: flex; gap: 18px; }`,
+  styles: `.formulaire { align-items: flex-start; } .recherche { max-width: 420px; margin-bottom: 16px; } .onglets { margin-bottom: 16px; } .actions { display: flex; gap: 18px; }`,
 })
 export class StockPharmacien {
   private readonly service = inject(PharmacieService);
@@ -117,6 +118,7 @@ export class StockPharmacien {
     { valeur: 'RUPTURE', texte: 'Rupture' },
   ];
   protected readonly onglet = signal<Onglet>('TOUS');
+  protected readonly texte = signal('');
 
   protected readonly stocks = charger(() => {
     const id = this.courante.pharmacieId();
@@ -124,8 +126,10 @@ export class StockPharmacien {
   }, 30_000);
   protected readonly visibles = computed(() => {
     const onglet = this.onglet();
+    const texte = this.texte();
     return this.stocks.donnees()
-      ?.filter((s) => onglet === 'TOUS' || etatStock(s) === onglet)
+      ?.filter((s) => (onglet === 'TOUS' || etatStock(s) === onglet)
+        && correspond(`${this.medicaments.libelle(s.medicamentId)} ${this.medicaments.get(s.medicamentId).principeActif ?? ''}`, texte))
       .sort((a, b) => a.quantite - b.quantite);
   });
   protected readonly absents = computed(() => {

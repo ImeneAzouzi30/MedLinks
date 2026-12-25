@@ -61,12 +61,12 @@ export class MedicamentService {
     return `${n} ${this.get(id).unite}${n > 1 ? 's' : ''}`;
   }
 
-  /** Recherche sans tenir compte des accents ni des majuscules. */
+  /** Recherche par nom, dosage ou principe actif, sans tenir compte des accents ni des majuscules. */
   chercher(texte: string): Medicament[] {
     const t = simplifier(texte);
     if (!t) return [];
     const exact = this.liste.filter((m) => simplifier(this.libelle(m.id)) === t);
-    return exact.length ? exact : this.liste.filter((m) => simplifier(this.libelle(m.id)).includes(t));
+    return exact.length ? exact : this.liste.filter((m) => correspond(`${m.nom} ${m.dosage} ${m.principeActif ?? ''}`, t));
   }
 }
 
@@ -75,10 +75,17 @@ export function simplifier(texte: string): string {
   return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+/** Chaque mot cherché est présent, dans n'importe quel ordre ; « 1000mg » trouve « 1000 mg ». */
+export function correspond(texte: string, recherche: string): boolean {
+  const t = simplifier(texte);
+  const colle = t.replace(/ /g, '');
+  return simplifier(recherche).split(' ').every((mot) => t.includes(mot) || colle.includes(mot));
+}
+
 function versMedicament(m: Medicine): Medicament {
   const forme = simplifier(m.form);
-  const flacon = /sirop|solution|aerosol|spray|flacon/.test(forme);
-  const dessin = /aerosol|spray/.test(forme) ? 'spray' : flacon ? 'flacon' : /comprime/.test(forme) ? 'plaquette' : 'gelule';
-  return { id: m.id, nom: m.name, forme: m.form, dosage: m.dosage, unite: flacon ? 'flacon' : 'boîte',
+  const flacon = /sirop|solution|suspension|aerosol|spray|flacon/.test(forme);
+  const dessin = /aerosol|spray|inhalateur/.test(forme) ? 'spray' : flacon ? 'flacon' : /comprime/.test(forme) ? 'plaquette' : 'gelule';
+  return { id: m.id, nom: m.name, principeActif: m.activeIngredient, categorie: m.category, forme: m.form, dosage: m.dosage, unite: flacon ? 'flacon' : 'boîte',
     surOrdonnance: m.prescriptionRequired, dessin, image: m.imageUrl };
 }

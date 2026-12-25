@@ -1,7 +1,8 @@
 import { Router } from '@angular/router';
-import { Directive, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Directive, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, of, switchMap, tap } from 'rxjs';
+import { correspond } from '../../services/medicament.service';
 import { MedicineService, errorMessage } from './medicine.service';
 import { Medicine } from './models';
 import { UiService } from './ui.service';
@@ -16,7 +17,6 @@ export abstract class CatalogBase {
 
   items = signal<Medicine[]>([]);
   query = signal('');
-  by = signal<'name' | 'activeIngredient'>('name');
   status = signal('');
   loading = signal(true);
   error = signal('');
@@ -30,33 +30,27 @@ export abstract class CatalogBase {
   statuses = [{ value: '', label: 'Tous' }, { value: 'ACTIVE', label: 'Actifs' }, { value: 'DISCONTINUED', label: 'Arrêtés' }];
   categories = computed(() => [...new Set(this.items().flatMap(m => m.category ? [m.category] : []))].sort());
   labs = computed(() => [...new Set(this.items().flatMap(m => m.laboratory ? [m.laboratory] : []))].sort());
+  /** Le texte est cherché dans le nom, le dosage et le principe actif. */
   rows = computed(() => this.items().filter(m =>
+    correspond(`${m.name} ${m.dosage} ${m.activeIngredient}`, this.query()) &&
     (!this.status() || m.status === this.status()) &&
     (!this.category() || m.category === this.category()) &&
     (!this.lab() || m.laboratory === this.lab())));
 
   constructor() {
     this.requests.pipe(
-      debounceTime(250),
       tap(() => this.error.set('')),
-      switchMap(() => {
-        const q = this.query().trim();
-        return (q ? this.api.search(this.by(), q) : this.api.findAll()).pipe(
-          catchError(e => { this.error.set(errorMessage(e)); return of([] as Medicine[]); }),
-        );
-      }),
+      switchMap(() => this.api.findAll().pipe(
+        catchError(e => { this.error.set(errorMessage(e)); return of([] as Medicine[]); }),
+      )),
       takeUntilDestroyed(),
     ).subscribe(data => { this.items.set(data); this.loading.set(false); });
-    effect(() => {
-      const q = this.q() ?? '';
-      untracked(() => { this.by.set('name'); this.setQuery(q); });
-    });
+    this.reload();
+    effect(() => this.query.set(this.q() ?? ''));
     effect(() => this.category.set(this.cat() ?? ''));
   }
 
   reload() { this.requests.next(); }
-  setQuery(value: string) { this.query.set(value); this.reload(); }
-  setBy(value: 'name' | 'activeIngredient') { this.by.set(value); this.reload(); }
   open(m: Medicine | null) { this.editing.set(m); this.formOpen.set(true); }
 
   onSaved(m: Medicine) {

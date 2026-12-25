@@ -57,6 +57,13 @@ export interface DecisionPharmacie {
   lue: boolean;
 }
 
+/** Chiffres de l'administrateur ; un panier compte pour une réservation. */
+export interface StatistiquesReservations {
+  total: number;
+  parStatut: { statut: StatutReservation; nombre: number }[];
+  plusDemandes: { medicamentId: number; reservations: number; boites: number }[];
+}
+
 /** Suivi d'une réservation, pour le client ou la pharmacie. */
 export interface NotificationReservation {
   id: number;
@@ -162,6 +169,8 @@ export type NomForme = 'gelule' | 'rond' | 'oblong' | 'plaquette' | 'flacon' | '
 export interface Medicament {
   id: number;
   nom: string;
+  principeActif?: string;
+  categorie?: string | null;
   forme: string;
   dosage: string;
   image?: string | null;

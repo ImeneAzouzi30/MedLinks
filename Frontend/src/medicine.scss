@@ -49,30 +49,23 @@ a { color: inherit; text-decoration: none; }
 
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; small { display: block; color: var(--muted); font-weight: 700; } strong { font-size: 30px; } }
 
-.list, .table { padding-block: 8px; }
-.med, .list-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); &:last-child { border: 0; } small, .muted { display: block; color: var(--muted); } }
-.med:hover b { color: var(--blue); }
+.list { padding-block: 8px; }
+.list-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); &:last-child { border: 0; } small, .muted { display: block; color: var(--muted); } }
 .grow { flex: 1; min-width: 0; }
 .list-row > a { flex: 1; min-width: 0; }
 .thumb { width: 68px; height: 68px; flex: none; display: grid; place-items: center; padding: 7px; border-radius: 20px; background: linear-gradient(145deg, #fff, #d2eff9); box-shadow: 0 6px 16px #0a4a7a1f; color: var(--blue); app-pack { width: 100%; height: 100%; }
   &.big { width: 96px; height: 96px; padding: 14px; margin-bottom: 14px; border-radius: 28px; } }
 
-/* pas la place pour toutes les colonnes : chaque ligne devient une fiche */
-.table { container-type: inline-size; }
-@container (max-width: 640px) {
-  table, tbody, tr { display: block; }
-  thead { display: none; }
-  tr { padding: 12px 0; border-bottom: 1px solid var(--line); &:last-child { border-bottom: 0; } }
-  td { display: block; padding: 4px 0; border: 0; overflow-wrap: anywhere; }
-  td[data-titre]::before { content: attr(data-titre); display: inline-block; width: 110px; font-weight: 700; color: var(--muted); }
-  .link { min-height: 44px; margin-right: 12px; }
-}
-table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 12.5px; color: var(--muted); }
-th, td { padding: 13px 10px; border-bottom: 1px solid var(--line); }
-tr:last-child td { border-bottom: 0; }
-td small { display: block; color: var(--muted); }
-.nowrap { white-space: nowrap; }
+/* Médicaments en grille */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; margin-bottom: 26px; > .panel { grid-column: 1 / -1; margin: 0; } }
+app-medicine-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 12px; border-radius: 26px; background: #e9f5fa; box-shadow: var(--shadow); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s ease;
+  .photo { align-self: stretch; height: 190px; padding: 14px; margin-bottom: 14px; border-radius: 18px; background: #fff; overflow: hidden; app-pack { height: 100%; transition: transform .45s cubic-bezier(.23, 1, .32, 1); } }
+  .cat { padding-inline: 4px; font-size: 13px; font-weight: 700; color: var(--blue); }
+  h2 { margin: 4px 0 2px; padding-inline: 4px; font-size: 18px; overflow-wrap: anywhere; }
+  small { padding-inline: 4px; margin-bottom: 12px; color: var(--muted); }
+  .tag { margin: auto 0 14px 4px; }
+  .actions { align-self: stretch; display: flex; gap: 8px; .btn { min-height: 44px; } .btn:not(.icon) { flex: 1; padding-inline: 12px; } .icon { width: 44px; flex: none; } } }
+@media (hover: hover) { app-medicine-card:hover { transform: translateY(-6px); box-shadow: 0 22px 38px -12px #0a4a7a59; .photo app-pack { transform: scale(1.08); } } }
 
 .tag { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; white-space: nowrap;
   &.green { background: #ddf5e6; color: #146c38; } &.amber { background: #fdf0d2; color: #8a5300; } &.red { background: #fde2e4; color: #a5101f; } }
@@ -117,10 +110,11 @@ dl { display: grid; grid-template-columns: 170px 1fr; gap: 14px; margin: 0; dt {
   .hero { padding: 24px; app-hero-art { display: none; } }
   .banner app-pills { display: none; }
   .stats { grid-template-columns: 1fr 1fr; }
-  .med { flex-wrap: wrap; .btn { display: none; } }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  app-medicine-card { padding: 8px; border-radius: 22px; .photo { height: 130px; padding: 10px; border-radius: 16px; } h2 { font-size: 16px; } }
   dl { grid-template-columns: 1fr; gap: 4px; }
 }
-@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } app-medicine-card, app-medicine-card app-pack { transition: none; } }
 
 }
 

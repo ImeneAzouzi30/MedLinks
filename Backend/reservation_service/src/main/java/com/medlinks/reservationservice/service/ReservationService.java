@@ -7,6 +7,7 @@ import com.medlinks.reservationservice.exception.*;
 import com.medlinks.reservationservice.repository.ReservationRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
@@ -109,6 +110,10 @@ public class ReservationService {
         if (userId == null && pharmacieId == null && code == null)
             throw new IllegalArgumentException("Indiquez userId, pharmacieId ou code");
         return repo.rechercher(userId, pharmacieId, code, statut).stream().map(this::toResponse).toList();
+    }
+
+    public StatistiquesResponse statistiques() {
+        return new StatistiquesResponse(repo.nombre(), repo.parStatut(), repo.plusDemandes(Limit.of(5)));
     }
 
     public ReservationResponse decider(Long id, DecisionRequest d) {

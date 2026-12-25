@@ -1,12 +1,12 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Icon } from '../shared/icon';
+import { MedicineCard } from '../shared/medicine-card';
 import { MedicineForm } from '../shared/medicine-form';
 import { CatalogBase } from '../core/catalog.base';
 
 @Component({
   selector: 'app-admin-medicines',
-  imports: [RouterLink, Icon, MedicineForm],
+  imports: [Icon, MedicineCard, MedicineForm],
   template: `
     <header class="head">
       <div><h1>Médicaments</h1><p class="muted">{{ rows().length }} résultat(s)</p></div>
@@ -19,11 +19,7 @@ import { CatalogBase } from '../core/catalog.base';
       <button class="chip" [class.on]="status() === s.value" [attr.aria-pressed]="status() === s.value" (click)="status.set(s.value)">{{ s.label }}</button>
     }
     <input #q type="search" class="grow" aria-label="Rechercher" [value]="query()"
-      [placeholder]="by() === 'name' ? 'Rechercher par nom…' : 'Principe actif exact…'" (input)="setQuery(q.value)">
-    <select aria-label="Critère de recherche" (change)="setBy($any($event.target).value)">
-      <option value="name" [selected]="by() === 'name'">Par nom</option>
-      <option value="activeIngredient" [selected]="by() === 'activeIngredient'">Par principe actif</option>
-    </select>
+      placeholder="Nom, dosage ou principe actif" (input)="query.set(q.value)">
     <select aria-label="Catégorie" (change)="category.set($any($event.target).value)">
       <option value="">Toutes les catégories</option>
       @for (c of categories(); track c) { <option [value]="c" [selected]="category() === c">{{ c }}</option> }
@@ -39,22 +35,13 @@ import { CatalogBase } from '../core/catalog.base';
   } @else if (loading()) {
     <div class="panel state">Chargement…</div>
   } @else {
-    <section class="panel table">
-      <table>
-        <thead><tr><th>Médicament</th><th>Laboratoire</th><th>Catégorie</th><th>Ordonnance</th><th>État</th><th>Actions</th></tr></thead>
-        <tbody>
-          @for (m of rows(); track m.id) {
-            <tr>
-              <td>@if (m.imageUrl) { <img [src]="m.imageUrl" alt="" width="48" height="48" style="object-fit:contain;float:left;margin-right:10px"> }<a [routerLink]="['/administrateur/medicaments', m.id]"><b>{{ m.name }} {{ m.dosage }}</b></a><small>{{ m.activeIngredient }}, {{ m.form }}</small></td>
-              <td data-titre="Laboratoire">{{ m.laboratory || '—' }}</td>
-              <td data-titre="Catégorie">{{ m.category || '—' }}</td>
-              <td data-titre="Ordonnance">{{ m.prescriptionRequired ? 'Requise' : 'Non' }}</td>
-              <td data-titre="État"><span class="tag" [class.green]="m.status === 'ACTIVE'" [class.red]="m.status !== 'ACTIVE'">{{ m.status === 'ACTIVE' ? 'Actif' : 'Arrêté' }}</span></td>
-              <td class="nowrap"><button class="link" (click)="open(m)">Modifier</button> <button class="link red" (click)="remove(m)">Supprimer</button></td>
-            </tr>
-          } @empty { <tr><td colspan="6">Aucun médicament trouvé.</td></tr> }
-        </tbody>
-      </table>
+    <section class="cards">
+      @for (m of rows(); track m.id) {
+        <app-medicine-card [m]="m" [base]="base">
+          <button class="btn primary" (click)="open(m)" [attr.aria-label]="'Modifier ' + m.name"><app-icon name="edit" /> Modifier</button>
+          <button class="btn danger icon" (click)="remove(m)" [attr.aria-label]="'Supprimer ' + m.name" title="Supprimer"><app-icon name="trash" /></button>
+        </app-medicine-card>
+      } @empty { <p class="panel muted">Aucun médicament trouvé.</p> }
     </section>
   }@if (formOpen()) {
     <app-medicine-form [medicine]="editing()" (closed)="formOpen.set(false)" (saved)="onSaved($event)" />

@@ -48,6 +48,7 @@ import { BoiteClient } from './boite-client';
           <p>Trouvez la pharmacie qui a votre médicament, réservez-le et retirez-le sur place.</p>
         </div>
         <div><strong>Clients</strong><a routerLink="/medicaments">Trouver un médicament</a>@if (auth.profil()) {<a routerLink="/reservations">Mes réservations</a>}</div>
+        <div><strong>Besoin d’aide ?</strong><a routerLink="/aide">Questions fréquentes</a><a routerLink="/aide" fragment="contact">Contact</a><a routerLink="/mentions-legales">Mentions légales</a></div>
       </div>
       <p class="cadre mention">MedLinks, projet étudiant</p>
     </footer>

@@ -48,6 +48,13 @@ a:hover { color: var(--nuit); }
 .bloc { padding: 24px; box-sizing: border-box; border-radius: 34px; background: #cfeefa; box-shadow: var(--relief); }
 .titre-section { margin: 0 0 14px; font-size: 30px; }
 
+/* ---- souris : flèche MedLinks, avec une croix sur ce qui est cliquable ---- */
+@media (hover: hover) and (pointer: fine) {
+  html { cursor: url('/curseurs/fleche.svg') 3 2, auto; }
+  :is(a, button, select, summary, label, [role='button'], input:is([type='checkbox'], [type='radio'], [type='file'])):not(:disabled) { cursor: url('/curseurs/fleche-lien.svg') 3 2, pointer !important; }
+  :is(a, button, summary, label, [role='button']):not(:disabled):active { cursor: url('/curseurs/fleche-clic.svg') 3 2, pointer !important; }
+}
+
 /* ---- boutons et liens ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px; box-sizing: border-box; border: 1.5px solid transparent; border-radius: 99px; background: var(--bleu); box-shadow: var(--relief-couleur); color: #fff; font: 600 16px var(--titres); white-space: nowrap; text-decoration: none; cursor: pointer; transition: transform 0.28s var(--rebond), box-shadow 0.16s ease, filter 0.16s ease; }
 .btn:hover { color: #fff; }

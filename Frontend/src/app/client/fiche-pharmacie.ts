@@ -13,6 +13,7 @@ import { Chute, Piece } from '../partage/chute';
 import { Fenetre } from '../partage/fenetre';
 import { Icone } from '../partage/icone';
 import { allerALaFaute, entierPositif } from '../partage/saisie';
+import { MedicineService } from '../medicine/core/medicine.service';
 import { charger, messageErreur } from '../services/chargement';
 import { horaires, itineraire } from '../services/formats';
 import { MedicamentService } from '../services/medicament.service';
@@ -35,7 +36,7 @@ import { ReservationService } from '../services/reservation.service';
             <a class="lien" routerLink="/recherche">Voir les autres pharmacies</a>
           } @else {
             @if (choisi(); as m) {
-              <div class="boites"><app-chute [pieces]="boites()" [largeur]="300" [hauteur]="96" cadrage="xMinYMax meet" /></div>
+              @if (!epuise()) {<div class="boites"><app-chute [pieces]="boites()" [largeur]="300" [hauteur]="96" cadrage="xMinYMax meet" /></div>}
               <h2>{{ medicaments.libelle(m.id) }}</h2>
               <p>{{ m.forme }}, {{ m.surOrdonnance ? 'sur ordonnance' : 'sans ordonnance' }}</p>
               @if (m.surOrdonnance) {<p class="ordonnance"><strong>Apportez votre ordonnance.</strong> Le pharmacien la demandera au retrait.</p>}
@@ -46,11 +47,23 @@ import { ReservationService } from '../services/reservation.service';
               <label class="champ entier">Médicament
                   <select name="m" [ngModel]="choisi()?.id" (ngModelChange)="choisir($event)" [attr.aria-invalid]="tente() && !choisi()">
                     @for (m of proposes(); track m.id) {
-                      <option [ngValue]="m.id">{{ medicaments.libelle(m.id) }}</option>
+                      <option [ngValue]="m.id">{{ medicaments.libelle(m.id) }}{{ epuise() && m.id === choisi()?.id ? ' (rupture)' : '' }}</option>
                     }
                   </select>
                   @if (tente() && !choisi()) {<span class="faute">Choisissez un médicament.</span>}
                 </label>
+              @if (epuise()) {
+                <div class="entier rupture" role="status">
+                  <strong>En rupture dans cette pharmacie</strong>
+                  @if (equivalents().length) {
+                    <p>Équivalents en stock ici, à choisir avec l’avis du pharmacien :</p>
+                    <div class="rangee">
+                      @for (id of equivalents(); track id) {<button class="btn clair" type="button" (click)="choisir(id)">{{ medicaments.libelle(id) }}</button>}
+                    </div>
+                  }
+                </div>
+                <a class="btn large" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(choisi()!.id) }">Chercher dans les autres pharmacies</a>
+              } @else {
               <label class="champ entier">Nombre de {{ choisi()?.unite ?? 'boîte' }}s
                 <input name="n" type="number" inputmode="numeric" min="1" [max]="maximum" step="1" [ngModel]="quantite()" (ngModelChange)="changerQuantite($event)" [attr.aria-invalid]="tente() && !quantiteValide()" />
                 @if (tente() && !quantiteValide()) {<span class="faute">Écrivez un nombre entier, de 1 à {{ maximum }}.</span>}
@@ -62,6 +75,7 @@ import { ReservationService } from '../services/reservation.service';
               @if (!lignes().length) {
                 <button class="btn clair large" type="button" [disabled]="envoi()" (click)="reserver()">{{ !auth.profil() ? 'Se connecter pour réserver' : envoi() ? 'Envoi…' : 'Réserver tout de suite' }}</button>
               }
+              }
             </form>
             @if (lignes().length) {
               <div class="contenu" role="status">
@@ -72,9 +86,9 @@ import { ReservationService } from '../services/reservation.service';
                 <a class="btn nuit large" routerLink="/panier">Voir le panier et réserver</a>
               </div>
             }
-            <p class="suite">Le stock est mis de côté tout de suite. Le pharmacien a 3&nbsp;heures d’ouverture pour confirmer, puis vous avez 48&nbsp;heures pour retirer. Vous pouvez annuler jusqu’au retrait.</p>
-            @if (!p.ouverte) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
-            @if (choisi(); as m) {
+            @if (!epuise()) {<p class="suite">Le stock est mis de côté tout de suite. Le pharmacien a 3&nbsp;heures d’ouverture pour confirmer, puis vous avez 48&nbsp;heures pour retirer. Vous pouvez annuler jusqu’au retrait.</p>}
+            @if (!p.ouverte && !epuise()) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
+            @if (!epuise() && choisi(); as m) {
               <a class="lien" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">Voir les autres pharmacies</a>
             }
           }
@@ -135,6 +149,9 @@ import { ReservationService } from '../services/reservation.service';
     .bloc .suite { margin: 16px 0 6px; }
     .entier { flex: 1 1 100%; }
     .bloc .ordonnance { padding: 12px 16px; border-radius: 22px; background: var(--pate); box-shadow: var(--relief-petit); }
+    .rupture { box-sizing: border-box; padding: 16px 18px; border-radius: 22px; background: #fde0df; box-shadow: var(--relief-petit); color: #7a1414; }
+    .rupture strong { font-family: var(--titres); font-size: 18px; }
+    .rupture p { margin: 6px 0 12px; }
     .contenu { margin-top: 20px; padding: 20px; border-radius: 28px; background: var(--pate); box-shadow: var(--relief-petit); }
     .contenu h3 { margin: 0 0 6px; font-size: 18px; }
     .contenu li { padding: 3px 0; }
@@ -151,6 +168,7 @@ export class FichePharmacie {
 
   private readonly pharmacies = inject(PharmacieService);
   private readonly reservations = inject(ReservationService);
+  private readonly catalogue = inject(MedicineService);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly medicaments = inject(MedicamentService);
@@ -192,6 +210,20 @@ export class FichePharmacie {
       ? this.medicaments.liste.filter((m) => m.id === choisi || stocks.some((s) => s.medicamentId === m.id && s.quantite > 0))
       : this.medicaments.liste;
   });
+  /** Le stock a répondu et cette pharmacie n'a plus le médicament choisi. */
+  protected readonly epuise = computed(() => {
+    const id = this.medicamentId();
+    return !!id && !!this.stocks.donnees() && !this.enStock(id);
+  });
+  private readonly alternatives = charger(() => (this.epuise() ? this.catalogue.alternatives(this.medicamentId()!) : undefined));
+  protected readonly equivalents = computed(() =>
+    (this.alternatives.donnees() ?? []).map((a) => a.alternativeId)
+      .filter((id) => this.enStock(id) && this.medicaments.liste.some((m) => m.id === id)));
+
+  private enStock(id: number): boolean {
+    return !!this.stocks.donnees()?.some((s) => s.medicamentId === id && s.quantite > 0);
+  }
+
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<{ titre: string; texte: string } | undefined>(undefined);

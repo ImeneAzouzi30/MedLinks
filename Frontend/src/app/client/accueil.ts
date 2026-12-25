@@ -2,18 +2,17 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
-import { Dessin } from '../partage/dessin';
 import { Icone } from '../partage/icone';
 import { SceneGelule } from '../partage/scene-gelule';
 import { charger } from '../services/chargement';
 import { badgeLieu } from '../services/formats';
-import { MedicamentService } from '../services/medicament.service';
 import { PharmacieService } from '../services/pharmacie.service';
 import { FormulaireRecherche } from './formulaire-recherche';
+import { Rayons } from './rayons';
 
 @Component({
   selector: 'app-accueil',
-  imports: [Avis, Badge, Dessin, FormulaireRecherche, Icone, RouterLink, SceneGelule],
+  imports: [Avis, Badge, FormulaireRecherche, Icone, Rayons, RouterLink, SceneGelule],
   template: `
     <section class="heros">
       <div class="cadre">
@@ -55,26 +54,7 @@ import { FormulaireRecherche } from './formulaire-recherche';
       </div>
     </section>
 
-    <section class="brume">
-      <div class="cadre rubrique">
-        <div class="intro">
-          <h2>Médicaments</h2>
-          <p>Choisissez-en un pour voir les pharmacies qui l’ont.</p>
-        </div>
-        <ul class="contenu sans-puces grille">
-          @for (m of medicaments.liste; track m.id) {
-            <li>
-              <a routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">
-                @if (m.image) { <img [src]="m.image" [alt]="m.nom" width="72" height="72" style="object-fit:contain;border-radius:14px" /> } @else { <app-dessin [forme]="m.dessin" /> }
-                <span><strong>{{ m.nom }}</strong><span class="gris">{{ m.forme }}, {{ m.dosage }}</span></span>
-              </a>
-            </li>
-          } @empty {
-            <li>{{ medicaments.erreur() ? 'Le service des médicaments est indisponible.' : 'Aucun médicament enregistré pour le moment.' }}</li>
-          }
-        </ul>
-      </div>
-    </section>
+    <app-rayons />
   `,
   styles: `
     .heros { width: calc(100% - 32px); max-width: 1240px; box-sizing: border-box; margin: 18px auto 0; border-radius: 48px; background: #cfeefa; box-shadow: var(--relief); overflow: hidden; }
@@ -85,7 +65,6 @@ import { FormulaireRecherche } from './formulaire-recherche';
     .recherche p { margin: 20px 0 28px; font-size: 20px; color: var(--nuit); }
     app-formulaire-recherche { display: block; padding: 22px; border-radius: 34px; background: var(--pate); box-shadow: var(--relief); }
     .rubrique { padding-block: 76px; display: flex; flex-wrap: wrap; gap: 28px 64px; }
-    .brume { background: #d3ecf7; }
     .intro { flex: 1 1 280px; }
     .intro h2 { margin: 0; font-size: 36px; line-height: 1.1; }
     .intro p { margin: 10px 0 20px; font-size: 18px; line-height: 1.5; color: var(--gris); }
@@ -94,17 +73,11 @@ import { FormulaireRecherche } from './formulaire-recherche';
     .garde + .garde { margin-top: 16px; }
     .garde > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
     h3 { margin: 0 0 2px; font-size: 22px; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; align-content: start; }
-    .grille a { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 30px; background: var(--pate); box-shadow: var(--relief); text-decoration: none; color: var(--texte); transition: transform 0.28s var(--rebond); }
-    @media (hover: hover) { .grille a:hover { transform: translateY(-4px); } }
-    .grille a:active { transform: scale(0.97); }
-    .grille strong { display: block; font: 700 22px var(--titres); color: var(--nuit); }
     @media (max-width: 600px) { :is(.recherche, app-scene-gelule, .contenu) { flex-basis: 100%; } .rubrique { padding-block: 52px; } }
   `,
 })
 export class Accueil {
   private readonly service = inject(PharmacieService);
-  protected readonly medicaments = inject(MedicamentService);
   protected readonly badgeLieu = badgeLieu;
   protected readonly pharmacies = charger(() => this.service.lister({ statut: 'VALIDEE', actif: true }));
   protected readonly gardes = computed(() =>

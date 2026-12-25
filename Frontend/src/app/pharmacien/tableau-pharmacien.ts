@@ -4,6 +4,7 @@ import { Reservation } from '../modeles';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
+import { Bilan } from '../partage/bilan';
 import { EntetePage } from '../partage/entete-page';
 import { Jauge } from '../partage/jauge';
 import { charger } from '../services/chargement';
@@ -19,7 +20,7 @@ import { TableReservations } from './table-reservations';
 
 @Component({
   selector: 'app-tableau-pharmacien',
-  imports: [Attente, Avis, Badge, EntetePage, InterrupteurGarde, Jauge, RouterLink, SansPharmacie, TableReservations],
+  imports: [Attente, Avis, Badge, Bilan, EntetePage, InterrupteurGarde, Jauge, RouterLink, SansPharmacie, TableReservations],
   template: `
     @if (courante.pharmacie(); as p) {
       <app-entete-page [titre]="titre()" sousTitre="Sans réponse, elles expirent et les boîtes reviennent en stock" />
@@ -45,12 +46,7 @@ import { TableReservations } from './table-reservations';
         @if (bilan(); as b) {
           <section>
             <h2>Ce mois-ci</h2>
-            <dl class="bilan">
-              <div><dt>Réservations reçues</dt><dd>{{ b.recues }}</dd></div>
-              <div><dt>Remises aux clients</dt><dd>{{ b.remises }}</dd></div>
-              <div><dt>Non retirées</dt><dd>{{ b.nonRetirees }}</dd></div>
-              <div><dt>Expirées sans votre réponse</dt><dd>{{ b.sansReponse }}</dd></div>
-            </dl>
+            <app-bilan [chiffres]="b" />
           </section>
         }
         <div class="colonnes">
@@ -92,9 +88,6 @@ import { TableReservations } from './table-reservations';
     app-interrupteur-garde { flex: 2 1 300px; }
     h2 { margin: 0; font-size: 26px; }
     section > p { margin: 6px 0 12px; }
-    .bilan { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 14px 0 0; padding: 20px 26px; border-radius: 34px; background: var(--pate); box-shadow: var(--relief); }
-    dt { color: var(--gris); }
-    dd { margin: 0; font: 800 34px var(--titres); color: var(--nuit); font-variant-numeric: tabular-nums; }
   `,
 })
 export class TableauPharmacien {
@@ -128,12 +121,12 @@ export class TableauPharmacien {
     const debut = new Date(jour.getFullYear(), jour.getMonth(), 1).getTime();
     const mois = liste.filter((r) => new Date(r.dateCreation).getTime() >= debut);
     const compter = (garder: (r: Reservation) => boolean) => new Set(mois.filter(garder).map((r) => r.panier)).size;
-    return {
-      recues: compter(() => true),
-      remises: compter((r) => r.statut === 'RETIREE'),
-      nonRetirees: compter((r) => r.statut === 'EXPIREE' && !!r.dateLimiteRetrait),
-      sansReponse: compter((r) => r.statut === 'EXPIREE' && !r.dateLimiteRetrait),
-    };
+    return [
+      { nom: 'Réservations reçues', valeur: compter(() => true) },
+      { nom: 'Remises aux clients', valeur: compter((r) => r.statut === 'RETIREE') },
+      { nom: 'Non retirées', valeur: compter((r) => r.statut === 'EXPIREE' && !!r.dateLimiteRetrait) },
+      { nom: 'Expirées sans votre réponse', valeur: compter((r) => r.statut === 'EXPIREE' && !r.dateLimiteRetrait) },
+    ];
   });
 
   private readonly demandes = charger(() => this.pharmacies.demandes(), 30_000);
