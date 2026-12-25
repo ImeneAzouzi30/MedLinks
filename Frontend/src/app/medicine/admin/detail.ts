@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Attente } from '../../partage/attente';
 import { Icon } from '../shared/icon';
 import { MedicineForm } from '../shared/medicine-form';
 import { Pack } from '../shared/pack';
@@ -8,7 +9,7 @@ import { DetailBase } from '../core/detail.base';
 
 @Component({
   selector: 'app-admin-detail',
-  imports: [RouterLink, Icon, MedicineForm, Pack, Pills],
+  imports: [Attente, RouterLink, Icon, MedicineForm, Pack, Pills],
   template: `
   <a class="back" routerLink="/administrateur/medicaments"><app-icon name="back" /> Retour au catalogue</a>
 
@@ -73,7 +74,7 @@ import { DetailBase } from '../core/detail.base';
       <app-medicine-form [medicine]="m" (closed)="editing.set(false)" (saved)="medicine.set($event); editing.set(false)" />
     }
   } @else {
-    <div class="panel state">Chargement…</div>
+    <app-attente titre="Ouverture de la fiche" />
   }`,
 })
 export class AdminDetail extends DetailBase {

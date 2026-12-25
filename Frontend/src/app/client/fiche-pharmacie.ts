@@ -10,6 +10,7 @@ import { Badge } from '../partage/badge';
 import { Bandeau } from '../partage/bandeau';
 import { Carte } from '../partage/carte';
 import { Chute, Piece } from '../partage/chute';
+import { Dessin } from '../partage/dessin';
 import { Fenetre } from '../partage/fenetre';
 import { Icone } from '../partage/icone';
 import { allerALaFaute, entierPositif } from '../partage/saisie';
@@ -24,7 +25,7 @@ import { ReservationService } from '../services/reservation.service';
 /** Fiche d'une pharmacie : ajout au panier, ou réservation d'un seul médicament. */
 @Component({
   selector: 'app-fiche-pharmacie',
-  imports: [Attente, Avis, Badge, Bandeau, Carte, Chute, Fenetre, FormsModule, Icone, RouterLink],
+  imports: [Attente, Avis, Badge, Bandeau, Carte, Chute, Dessin, Fenetre, FormsModule, Icone, RouterLink],
   template: `
     @if (visible(); as p) {
       <app-bandeau [titre]="p.nom" [sousTitre]="p.adresse + ', ' + p.ville" />
@@ -37,8 +38,11 @@ import { ReservationService } from '../services/reservation.service';
           } @else {
             @if (choisi(); as m) {
               @if (!epuise()) {<div class="boites"><app-chute [pieces]="boites()" [largeur]="300" [hauteur]="96" cadrage="xMinYMax meet" /></div>}
-              <h2>{{ medicaments.libelle(m.id) }}</h2>
-              <p>{{ m.forme }}, {{ m.surOrdonnance ? 'sur ordonnance' : 'sans ordonnance' }}</p>
+              <a class="medicament" [routerLink]="['/medicaments', m.id]">
+                <app-dessin [forme]="m.dessin" [image]="m.image" />
+                <h2>{{ medicaments.libelle(m.id) }}</h2>
+              </a>
+              <p>{{ m.forme }}, {{ m.surOrdonnance ? 'sur ordonnance' : 'sans ordonnance' }}. <a [routerLink]="['/medicaments', m.id]">Voir la description</a></p>
               @if (m.surOrdonnance) {<p class="ordonnance"><strong>Apportez votre ordonnance.</strong> Le pharmacien la demandera au retrait.</p>}
             } @else {
               <h2>Réserver un médicament</h2>
@@ -86,7 +90,7 @@ import { ReservationService } from '../services/reservation.service';
                 <a class="btn nuit large" routerLink="/panier">Voir le panier et réserver</a>
               </div>
             }
-            @if (!epuise()) {<p class="suite">Le stock est mis de côté tout de suite. Le pharmacien a 3&nbsp;heures d’ouverture pour confirmer, puis vous avez 48&nbsp;heures pour retirer. Vous pouvez annuler jusqu’au retrait.</p>}
+            @if (!epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait.</p>}
             @if (!p.ouverte && !epuise()) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
             @if (!epuise() && choisi(); as m) {
               <a class="lien" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">Voir les autres pharmacies</a>
@@ -145,6 +149,8 @@ import { ReservationService } from '../services/reservation.service';
     .lieu { flex: 3 1 500px; }
     .boites { height: 96px; margin-bottom: 14px; }
     h2 { margin: 0 0 14px; font-size: 28px; }
+    .medicament { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; color: inherit; text-decoration: none; }
+    .medicament h2 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
     .bloc p { margin: 6px 0 20px; line-height: 1.55; }
     .bloc .suite { margin: 16px 0 6px; }
     .entier { flex: 1 1 100%; }

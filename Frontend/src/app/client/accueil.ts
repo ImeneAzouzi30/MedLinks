@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
 import { Icone } from '../partage/icone';
@@ -12,7 +13,7 @@ import { Rayons } from './rayons';
 
 @Component({
   selector: 'app-accueil',
-  imports: [Avis, Badge, FormulaireRecherche, Icone, Rayons, RouterLink, SceneGelule],
+  imports: [Attente, Avis, Badge, FormulaireRecherche, Icone, Rayons, RouterLink, SceneGelule],
   template: `
     <section class="heros">
       <div class="cadre">
@@ -49,7 +50,7 @@ import { Rayons } from './rayons';
             <button class="btn danger" type="button" (click)="pharmacies.relancer()">Réessayer</button>
           </app-avis>
         } @else {
-          <p class="vide" role="status">Chargement des pharmacies…</p>
+          <app-attente titre="Chargement des pharmacies" />
         }
       </div>
     </section>

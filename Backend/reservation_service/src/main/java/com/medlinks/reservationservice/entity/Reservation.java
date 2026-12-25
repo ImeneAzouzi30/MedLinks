@@ -24,6 +24,8 @@ public class Reservation {
 
     // identifiants des autres services, sans clé étrangère
     @Column(nullable = false) private Long userId;
+    // copié à la réservation : le pharmacien n'a pas accès aux comptes ; vide si user_service n'a pas répondu
+    private String nomClient;
     @Column(nullable = false) private Long pharmacieId;
     @Column(nullable = false) private Long medicamentId;
 
@@ -35,11 +37,12 @@ public class Reservation {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(30)")
-    private EtatStock etatStock = EtatStock.DEMANDE;
+    private EtatStock etatStock = EtatStock.AUCUN;
 
     private String motifRefus;
 
     @Column(nullable = false) private LocalDateTime dateCreation;
+    // réponse attendue de la pharmacie : un repère, la demande n'expire pas
     @Column(nullable = false) private LocalDateTime dateExpiration;
 
     // remplies à la confirmation, puis à la remise au client

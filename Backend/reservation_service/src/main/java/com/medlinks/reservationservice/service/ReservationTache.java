@@ -11,7 +11,6 @@ public class ReservationTache {
 
     @Scheduled(initialDelayString = "${reservation.tache.intervalle}", fixedDelayString = "${reservation.tache.intervalle}")
     public void executer() {
-        service.expirer();
         service.expirerNonRetirees();
         service.annulerPharmaciesRetirees();
         service.relancer();

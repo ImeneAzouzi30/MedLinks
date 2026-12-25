@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Medicament } from '../modeles';
+import { Attente } from '../partage/attente';
 import { Dessin } from '../partage/dessin';
 import { DessinCategorie } from '../partage/dessin-categorie';
 import { Eclat } from '../partage/eclat';
@@ -9,7 +10,7 @@ import { MedicamentService } from '../services/medicament.service';
 /** Accueil : les médicaments par catégorie, puis quelques-uns vendus sans ordonnance. */
 @Component({
   selector: 'app-rayons',
-  imports: [Dessin, DessinCategorie, Eclat, RouterLink],
+  imports: [Attente, Dessin, DessinCategorie, Eclat, RouterLink],
   template: `
     <div class="cadre">
       <header>
@@ -39,7 +40,7 @@ import { MedicamentService } from '../services/medicament.service';
           <ul class="sans-puces produits">
             @for (m of libres(); track m.id) {
               <li>
-                <a appEclat routerLink="/recherche" [queryParams]="{ q: service.libelle(m.id) }">
+                <a appEclat [routerLink]="['/medicaments', m.id]">
                   <span class="photo">
                     @if (m.image) { <img [src]="m.image" alt="" loading="lazy" /> } @else { <app-dessin [forme]="m.dessin" /> }
                   </span>
@@ -49,9 +50,11 @@ import { MedicamentService } from '../services/medicament.service';
             }
           </ul>
         }
+      } @else if (!service.pret()) {
+        <app-attente titre="Chargement des médicaments" />
       } @else {
         <p class="vide" role="status">
-          {{ service.erreur() ? 'Le catalogue ne répond pas. Réessayez dans quelques minutes.' : service.pret() ? 'Aucun médicament enregistré pour le moment.' : 'Chargement des médicaments…' }}
+          {{ service.erreur() ? 'Le catalogue ne répond pas. Réessayez dans quelques minutes.' : 'Aucun médicament enregistré pour le moment.' }}
         </p>
       }
     </div>

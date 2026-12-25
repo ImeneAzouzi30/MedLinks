@@ -151,13 +151,19 @@ export interface Reservation {
   /** Code présenté par le client, commun aux médicaments réservés ensemble. */
   panier: string;
   userId: number;
+  /** Absent des réservations faites avant l'ajout du nom. */
+  nomClient?: string | null;
   pharmacieId: number;
   medicamentId: number;
   quantite: number;
   statut: StatutReservation;
+  /** Boîtes mises de côté, une fois la réservation confirmée. */
   stockBloque: boolean;
+  /** Le pharmacien a confirmé, la mise de côté du stock n'est pas terminée. */
+  confirmationEnCours: boolean;
   motifRefus: string | null;
   dateCreation: string;
+  /** Réponse attendue de la pharmacie ; la demande n'expire pas. */
   dateExpiration: string;
   /** Remplie à la confirmation. */
   dateLimiteRetrait: string | null;

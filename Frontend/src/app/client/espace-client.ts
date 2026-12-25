@@ -21,9 +21,9 @@ import { BoiteClient } from './boite-client';
     <header>
       <div class="cadre haut">
         <app-logo />
-        @if (!recherche()) {<form role="search" (ngSubmit)="chercher()">
+        @if (!recherche()) {<form role="search" [class.vide]="vide()" (ngSubmit)="chercher(champ)">
           <app-icone nom="loupe" />
-          <input name="q" list="medicaments" [(ngModel)]="texte" aria-label="Rechercher un médicament" placeholder="Rechercher un médicament" />
+          <input #champ name="q" list="medicaments" [(ngModel)]="texte" (ngModelChange)="vide.set(false)" (blur)="vide.set(false)" aria-label="Rechercher un médicament" [attr.aria-invalid]="vide()" [placeholder]="vide() ? 'Quel médicament cherchez-vous ?' : 'Rechercher un médicament'" />
         </form>}
         <div class="compte">
           @if (auth.espace(); as e) {<a class="btn nuit" [routerLink]="e">Mon espace</a>}
@@ -61,6 +61,8 @@ import { BoiteClient } from './boite-client';
     .compte { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
     .petit { display: none; }
     form { flex: 1 1 300px; max-width: 520px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: 1.5px solid var(--contour); border-radius: 99px; background: #fff; box-shadow: var(--creux); color: var(--gris); }
+    form.vide { border-color: var(--bleu); }
+    form.vide input::placeholder { color: var(--fonce); opacity: 1; }
     form:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
     input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: 0 !important; background: none; font: inherit; font-size: 16px; color: var(--texte); }
     nav .cadre { width: calc(100% - 32px); max-width: 1240px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 4px 8px; border-radius: 30px; background: var(--bleu); box-shadow: var(--relief-plaque); }
@@ -100,6 +102,7 @@ export class EspaceClient {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly texte = signal('');
+  protected readonly vide = signal(false);
   private readonly adresse = toSignal(
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url },
@@ -107,9 +110,13 @@ export class EspaceClient {
   /** L'accueil, la recherche et le catalogue ont déjà leur propre formulaire. */
   protected readonly recherche = computed(() => ['/', '/recherche', '/medicaments'].includes(this.adresse().split(/[?#]/)[0]));
 
-  protected chercher(): void {
+  protected chercher(champ: HTMLInputElement): void {
     const q = this.texte().trim();
-    if (!q) return;
+    if (!q) {
+      this.vide.set(true);
+      champ.focus();
+      return;
+    }
     this.router.navigate(['/recherche'], { queryParams: { q } });
     this.texte.set('');
   }

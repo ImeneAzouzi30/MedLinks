@@ -26,11 +26,12 @@ import { ReservationService } from '../services/reservation.service';
             <ul class="sans-puces">
               @for (l of c.lignes; track l.medicamentId) {
                 @let nom = medicaments.libelle(l.medicamentId);
+                @let m = medicaments.get(l.medicamentId);
                 <li>
-                  <app-dessin [forme]="medicaments.get(l.medicamentId).dessin" />
+                  <a [routerLink]="['/medicaments', l.medicamentId]" tabindex="-1" aria-hidden="true"><app-dessin [forme]="m.dessin" [image]="m.image" /></a>
                   <div class="produit">
-                    <strong>{{ nom }}</strong>
-                    <div class="gris">{{ medicaments.get(l.medicamentId).surOrdonnance ? 'Sur ordonnance' : 'Sans ordonnance' }}</div>
+                    <strong><a class="fiche" [routerLink]="['/medicaments', l.medicamentId]">{{ nom }}</a></strong>
+                    <div class="gris">{{ m.surOrdonnance ? 'Sur ordonnance' : 'Sans ordonnance' }}</div>
                     @if (manque(l.medicamentId, l.quantite); as texte) {<div class="faute" role="status">{{ texte }}</div>}
                   </div>
                   <select [attr.aria-label]="'Quantité de ' + nom" (change)="changer(l.medicamentId, $any($event.target).value)">
@@ -51,7 +52,7 @@ import { ReservationService } from '../services/reservation.service';
               <p>{{ p.adresse }}, {{ p.ville }}<br />{{ horaires(p) }}</p>
               @if (!p.ouverte) {<p><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture.</p>}
             }
-            <p>Un seul code pour tout le panier. Le pharmacien a 3&nbsp;heures d’ouverture pour répondre, puis vous avez 48&nbsp;heures pour retirer.</p>
+            <p>Un seul code pour tout le panier. Attendez la confirmation du pharmacien avant de vous déplacer. Vous avez ensuite 3&nbsp;heures d’ouverture pour venir.</p>
             @if (ordonnances(); as noms) {<p class="ordonnance"><strong>Apportez votre ordonnance</strong> pour {{ noms }}.</p>}
             @if (fermee()) {<app-avis titre="Pharmacie indisponible" texte="Elle ne prend plus de réservations. Videz le panier et choisissez une autre pharmacie." />}
             @if (erreur()) {<app-avis titre="Panier non réservé" [texte]="erreur()" />}

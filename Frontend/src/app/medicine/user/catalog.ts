@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Attente } from '../../partage/attente';
 import { Icon } from '../shared/icon';
 import { MedicineCard } from '../shared/medicine-card';
 import { Pills } from '../shared/art';
@@ -7,9 +8,9 @@ import { CatalogBase } from '../core/catalog.base';
 
 @Component({
   selector: 'app-user-catalog',
-  imports: [Icon, MedicineCard, Pills, RouterLink],
+  imports: [Attente, Icon, MedicineCard, Pills, RouterLink],
   template: `
-    <header class="banner"><div><h1>Trouver un médicament</h1><p>{{ rows().length }} résultat(s)</p></div><app-pills /></header>
+    <header class="banner"><div><h1>Trouver un médicament</h1><p>{{ loading() ? 'Chargement…' : rows().length + ' résultat(s)' }}</p></div><app-pills /></header>
   
 
   <div class="toolbar">
@@ -31,7 +32,7 @@ import { CatalogBase } from '../core/catalog.base';
   @if (error()) {
     <div class="panel state"><p>{{ error() }}</p><button class="btn" (click)="reload()">Réessayer</button></div>
   } @else if (loading()) {
-    <div class="panel state">Chargement…</div>
+    <app-attente titre="Chargement des médicaments" />
   } @else {
     <section class="cards">
       @for (m of rows(); track m.id) {

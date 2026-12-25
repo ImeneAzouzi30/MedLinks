@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Attente } from '../../partage/attente';
 import { Icon } from '../shared/icon';
 import { Pack } from '../shared/pack';
 import { Pills } from '../shared/art';
@@ -7,7 +8,7 @@ import { DetailBase } from '../core/detail.base';
 
 @Component({
   selector: 'app-user-detail',
-  imports: [RouterLink, Icon, Pack, Pills],
+  imports: [Attente, RouterLink, Icon, Pack, Pills],
   template: `
   <a class="back" routerLink="/medicaments"><app-icon name="back" /> Retour au catalogue</a>
 
@@ -55,7 +56,7 @@ import { DetailBase } from '../core/detail.base';
       </section>
     </div>
   } @else {
-    <div class="panel state">Chargement…</div>
+    <app-attente titre="Ouverture de la fiche" />
   }`,
 })
 export class UserDetail extends DetailBase {

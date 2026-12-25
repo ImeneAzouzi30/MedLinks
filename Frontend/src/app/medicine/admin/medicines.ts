@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { Attente } from '../../partage/attente';
 import { Icon } from '../shared/icon';
 import { MedicineCard } from '../shared/medicine-card';
 import { MedicineForm } from '../shared/medicine-form';
@@ -6,7 +7,7 @@ import { CatalogBase } from '../core/catalog.base';
 
 @Component({
   selector: 'app-admin-medicines',
-  imports: [Icon, MedicineCard, MedicineForm],
+  imports: [Attente, Icon, MedicineCard, MedicineForm],
   template: `
     <header class="head">
       <div><h1>Médicaments</h1><p class="muted">{{ rows().length }} résultat(s)</p></div>
@@ -33,7 +34,7 @@ import { CatalogBase } from '../core/catalog.base';
   @if (error()) {
     <div class="panel state"><p>{{ error() }}</p><button class="btn" (click)="reload()">Réessayer</button></div>
   } @else if (loading()) {
-    <div class="panel state">Chargement…</div>
+    <app-attente titre="Chargement des médicaments" />
   } @else {
     <section class="cards">
       @for (m of rows(); track m.id) {

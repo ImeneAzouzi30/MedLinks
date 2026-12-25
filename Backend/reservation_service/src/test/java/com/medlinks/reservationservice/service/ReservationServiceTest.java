@@ -21,6 +21,7 @@ class ReservationServiceTest {
 
     private final ReservationRepository repo = mock(ReservationRepository.class);
     private final PharmacieClient pharmacies = mock(PharmacieClient.class);
+    private final CompteClient comptes = mock(CompteClient.class);
     private final ReservationPublisher publisher = mock(ReservationPublisher.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private Reservation enBase;
@@ -44,8 +45,8 @@ class ReservationServiceTest {
     }
 
     private ReservationService a(LocalDateTime maintenant) {
-        return new ReservationService(repo, pharmacies, publisher, notifications,
-                Clock.fixed(maintenant.atZone(TUNIS).toInstant(), TUNIS), Duration.ofHours(3), Duration.ofHours(48), 5);
+        return new ReservationService(repo, pharmacies, comptes, publisher, notifications,
+                Clock.fixed(maintenant.atZone(TUNIS).toInstant(), TUNIS), Duration.ofHours(3), Duration.ofHours(3), 5);
     }
 
     private ReservationResponse creer(int quantite) {
@@ -57,13 +58,23 @@ class ReservationServiceTest {
     }
 
     @Test
-    void creationEnAttentePourTroisHeures() {
+    void creationPrevientLaPharmacieSansBloquerLeStock() {
         ReservationResponse r = creer(2);
         assertThat(r.statut()).isEqualTo(StatutReservation.EN_ATTENTE);
         assertThat(r.stockBloque()).isFalse();
         assertThat(r.dateExpiration()).isEqualTo(MIDI.plusHours(3));
         assertThat(r.code()).matches("R-[A-Z2-9]{8}");
-        verify(publisher).publier(enBase);
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.AUCUN);
+        verifyNoInteractions(publisher);
+        verify(notifications).prevenirPharmacie(List.of(enBase), TypeNotification.NOUVELLE);
+        verifyNoMoreInteractions(notifications);
+    }
+
+    @Test
+    void leNomDuClientEstGardeMaisPasObligatoire() {
+        assertThat(creer(1).nomClient()).isNull();
+        when(comptes.nom(7L)).thenReturn("Imene Azouzi");
+        assertThat(creer(1).nomClient()).isEqualTo("Imene Azouzi");
     }
 
     @Test
@@ -78,35 +89,61 @@ class ReservationServiceTest {
     }
 
     @Test
-    void confirmationSeulementApresBlocageDuStock() {
+    void laConfirmationBloqueLeStockPuisPrevientLeClient() {
         creer(2);
-        assertThatThrownBy(() -> a(MIDI).decider(1L, new DecisionRequest(true, null)))
-                .isInstanceOf(ConflictException.class);
+        ReservationResponse r = accepter();
+        assertThat(r.statut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        assertThat(r.confirmationEnCours()).isTrue();
+        verify(publisher).publier(enBase);
+        verify(notifications, never()).prevenirClient(any(), any());
+        assertThatThrownBy(this::accepter).isInstanceOf(ConflictException.class).hasMessageContaining("déjà en cours");
         reponse("StockReserved");
-        ReservationResponse r = a(MIDI).decider(1L, new DecisionRequest(true, null));
+        r = a(MIDI).get(1L);
         assertThat(r.statut()).isEqualTo(StatutReservation.CONFIRMEE);
         assertThat(r.stockBloque()).isTrue();
-        verify(notifications).prevenirPharmacie(List.of(enBase), TypeNotification.NOUVELLE);
+        assertThat(r.confirmationEnCours()).isFalse();
+        assertThat(r.dateLimiteRetrait()).isEqualTo(MIDI.plusHours(3));
+        verify(notifications).prevenirClient(List.of(enBase), TypeNotification.CONFIRMEE);
+    }
+
+    private ReservationResponse accepter() { return a(MIDI).decider(1L, new DecisionRequest(true, null)); }
+
+    @Test
+    void confirmationImpossibleSiLeStockEstPartiEntreTemps() {
+        creer(2);
+        when(pharmacies.stock(5L, 42L)).thenReturn(new PharmacieClient.Stock(42L, 1));
+        assertThatThrownBy(this::accepter).isInstanceOf(ConflictException.class).hasMessageContaining("Stock insuffisant");
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.AUCUN);
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void ancienneDemandeDejaBloqueeEstConfirmeeToutDeSuite() {
+        creer(2);
+        enBase.setEtatStock(EtatStock.BLOQUE);
+        assertThat(accepter().statut()).isEqualTo(StatutReservation.CONFIRMEE);
+        verifyNoInteractions(publisher);
         verify(notifications).prevenirClient(List.of(enBase), TypeNotification.CONFIRMEE);
     }
 
     @Test
-    void refusExigeUnMotifEtLibereLeStock() {
+    void refusExigeUnMotifEtNeTouchePasAuStock() {
         creer(2);
-        reponse("StockReserved");
         assertThatThrownBy(() -> a(MIDI).decider(1L, new DecisionRequest(false, " ")))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(a(MIDI).decider(1L, new DecisionRequest(false, "Ordonnance manquante")).statut())
                 .isEqualTo(StatutReservation.REFUSEE);
-        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.A_LIBERER);
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.AUCUN);
+        verifyNoInteractions(publisher);
         verify(notifications).prevenirClient(List.of(enBase), TypeNotification.REFUSEE);
-        reponse("StockReleased");
-        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.LIBERE);
     }
 
     @Test
     void stockRefuseParLaPharmacieRefuseLaReservation() {
         creer(2);
+        accepter();
+        clearInvocations(notifications);
         reponse("StockRefused");
         assertThat(enBase.getStatut()).isEqualTo(StatutReservation.REFUSEE);
         assertThat(enBase.getMotifRefus()).isEqualTo("Stock insuffisant");
@@ -117,42 +154,38 @@ class ReservationServiceTest {
     @Test
     void blocageRecuApresAnnulationEstIgnore() {
         creer(2);
+        accepter();
         a(MIDI).annuler(1L);
         reponse("StockReserved");
-        // la pharmacie n'avait pas encore vu la demande : rien à lui annoncer
-        verifyNoInteractions(notifications);
+        verify(notifications, never()).prevenirClient(any(), any());
         assertThat(enBase.getStatut()).isEqualTo(StatutReservation.ANNULEE);
         assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.A_LIBERER);
+        reponse("StockReleased");
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.LIBERE);
     }
 
     @Test
-    void expirationApresTroisHeures() {
+    void sansReponseLaDemandeResteConfirmable() {
         creer(2);
-        reponse("StockReserved");
-        assertThatThrownBy(() -> a(MIDI.plusHours(3)).decider(1L, new DecisionRequest(true, null)))
-                .isInstanceOf(ConflictException.class).hasMessage("Cette réservation a expiré");
-        when(repo.findByStatutAndDateExpirationLessThanEqual(StatutReservation.EN_ATTENTE, MIDI.plusHours(3)))
-                .thenReturn(List.of(enBase));
-        a(MIDI.plusHours(3)).expirer();
-        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.EXPIREE);
-        verify(notifications).prevenirClient(List.of(enBase), TypeNotification.EXPIREE);
-        verify(notifications).prevenirPharmacie(List.of(enBase), TypeNotification.EXPIREE);
-        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.A_LIBERER);
+        a(MIDI.plusDays(1)).expirerNonRetirees();
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        a(MIDI.plusDays(1)).decider(1L, new DecisionRequest(true, null));
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.DEMANDE);
     }
 
     @Test
-    void annulationPrevientLaPharmacieQuiAVuLaDemande() {
+    void annulationAvantLaReponsePrevientLaPharmacie() {
         creer(2);
-        reponse("StockReserved");
         a(MIDI).annuler(1L);
+        verifyNoInteractions(publisher);
         verify(notifications).prevenirPharmacie(List.of(enBase), TypeNotification.ANNULEE);
         verify(notifications, never()).prevenirClient(any(), any());
     }
 
     private void confirmer() {
         creer(2);
+        accepter();
         reponse("StockReserved");
-        a(MIDI).decider(1L, new DecisionRequest(true, null));
         clearInvocations(publisher, notifications);
     }
 
@@ -161,7 +194,7 @@ class ReservationServiceTest {
         creer(2);
         assertThatThrownBy(() -> a(MIDI).remettre(1L)).isInstanceOf(ConflictException.class);
         confirmer();
-        assertThat(enBase.getDateLimiteRetrait()).isEqualTo(MIDI.plusHours(48));
+        assertThat(enBase.getDateLimiteRetrait()).isEqualTo(MIDI.plusHours(3));
         ReservationResponse r = a(MIDI.plusHours(5)).remettre(1L);
         assertThat(r.statut()).isEqualTo(StatutReservation.RETIREE);
         assertThat(r.dateRetrait()).isEqualTo(MIDI.plusHours(5));
@@ -200,7 +233,7 @@ class ReservationServiceTest {
     @Test
     void nonRetireeATempsRendLeStockEtPrevientLesDeux() {
         confirmer();
-        LocalDateTime fin = MIDI.plusHours(48);
+        LocalDateTime fin = MIDI.plusHours(3);
         when(repo.findByStatutAndDateLimiteRetraitLessThanEqual(StatutReservation.CONFIRMEE, fin)).thenReturn(List.of(enBase));
         a(fin).expirerNonRetirees();
         assertThat(enBase.getStatut()).isEqualTo(StatutReservation.EXPIREE);
@@ -211,10 +244,12 @@ class ReservationServiceTest {
     }
 
     @Test
-    void demandeDuSoirExpireApresLOuverture() {
+    void delaisComptesEnHeuresDOuverture() {
         LocalDateTime demain = MIDI.plusDays(1).withHour(11);
         when(pharmacies.echeance(5L, Duration.ofHours(3))).thenReturn(demain);
         assertThat(creer(1).dateExpiration()).isEqualTo(demain);
+        accepter();
+        assertThat(enBase.getDateLimiteRetrait()).isEqualTo(demain);
     }
 
     @Test
@@ -247,7 +282,7 @@ class ReservationServiceTest {
         when(repo.findByStatutAndDateLimiteRetraitIsNull(StatutReservation.CONFIRMEE)).thenReturn(List.of(enBase));
         a(MIDI.plusDays(9)).expirerNonRetirees();
         assertThat(enBase.getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
-        assertThat(enBase.getDateLimiteRetrait()).isEqualTo(MIDI.plusDays(11));
+        assertThat(enBase.getDateLimiteRetrait()).isEqualTo(MIDI.plusDays(9).plusHours(3));
     }
 
     private List<ReservationResponse> creerPanier() {
@@ -256,8 +291,9 @@ class ReservationServiceTest {
                 List.of(new PanierRequest.Ligne(42L, 1), new PanierRequest.Ligne(43L, 2))));
     }
 
-    private void repondre(int ligne, String type) {
-        Reservation r = panier.get(ligne);
+    private void repondre(int ligne, String type) { repondre(panier.get(ligne), type); }
+
+    private void repondre(Reservation r, String type) {
         when(repo.findByCode(r.getCode())).thenReturn(Optional.of(r));
         a(MIDI).traiterReponseStock(new StockEvent(type, r.getCode(), 5L, r.getMedicamentId(), r.getQuantite()));
     }
@@ -267,13 +303,12 @@ class ReservationServiceTest {
         List<ReservationResponse> r = creerPanier();
         assertThat(r).hasSize(2).allMatch(l -> l.panier().equals(r.get(0).code()));
         assertThat(r.get(1).code()).isNotEqualTo(r.get(0).code());
-        verify(publisher, times(2)).publier(any());
-        repondre(0, "StockReserved");
-        verifyNoInteractions(notifications);
-        assertThatThrownBy(() -> a(MIDI).deciderPanier("p", new DecisionRequest(true, null))).isInstanceOf(ConflictException.class);
-        repondre(1, "StockReserved");
         verify(notifications).prevenirPharmacie(panier, TypeNotification.NOUVELLE);
         a(MIDI).deciderPanier("p", new DecisionRequest(true, null));
+        verify(publisher, times(2)).publier(any());
+        repondre(0, "StockReserved");
+        verify(notifications, never()).prevenirClient(any(), any());
+        repondre(1, "StockReserved");
         assertThat(panier).hasSize(2).allMatch(l -> l.getStatut() == StatutReservation.CONFIRMEE);
         verify(notifications).prevenirClient(panier, TypeNotification.CONFIRMEE);
         a(MIDI).remettrePanier("p");
@@ -285,11 +320,12 @@ class ReservationServiceTest {
     void medicamentManquantNeBloquePasLeResteDuPanier() {
         creerPanier();
         List<Reservation> lignes = panier;
-        repondre(0, "StockReserved");
-        repondre(1, "StockRefused");
-        verify(notifications).prevenirClient(List.of(lignes.get(1)), TypeNotification.REFUSEE);
-        verify(notifications).prevenirPharmacie(List.of(lignes.get(0)), TypeNotification.NOUVELLE);
+        when(repo.duPanier(any())).thenReturn(lignes);
         a(MIDI).deciderPanier("p", new DecisionRequest(true, null));
+        repondre(lignes.get(0), "StockReserved");
+        repondre(lignes.get(1), "StockRefused");
+        verify(notifications).prevenirClient(List.of(lignes.get(1)), TypeNotification.REFUSEE);
+        verify(notifications).prevenirClient(List.of(lignes.get(0)), TypeNotification.CONFIRMEE);
         assertThat(lignes.get(0).getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
         assertThat(lignes.get(1).getStatut()).isEqualTo(StatutReservation.REFUSEE);
     }
@@ -298,6 +334,7 @@ class ReservationServiceTest {
     void annulationDuPanierRendTousLesStocks() {
         creerPanier();
         List<Reservation> lignes = panier;
+        a(MIDI).deciderPanier("p", new DecisionRequest(true, null));
         repondre(0, "StockReserved");
         repondre(1, "StockReserved");
         clearInvocations(publisher, notifications);

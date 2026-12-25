@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Reservation } from '../modeles';
 import { Avis } from '../partage/avis';
@@ -21,7 +21,7 @@ import { ReservationService } from '../services/reservation.service';
     <div class="defile">
       <table class="tableau">
         <thead>
-          <tr><th scope="col">Médicament</th><th scope="col">Code</th><th scope="col">{{ attente() ? 'Répondre avant' : 'État' }}</th><th scope="col">Action</th></tr>
+          <tr><th scope="col">Médicament</th><th scope="col">Client</th><th scope="col">Code</th><th scope="col">{{ attente() ? 'Répondre avant' : 'État' }}</th><th scope="col">Action</th></tr>
         </thead>
         <tbody>
           @for (g of groupes(); track g.cle) {
@@ -36,19 +36,20 @@ import { ReservationService } from '../services/reservation.service';
                   </div>
                 }
               </th>
+              <td class="client" data-titre="Client">{{ nomClient(g.premiere) }}</td>
               <td class="code" data-titre="Code">{{ g.code }}</td>
               @if (g.statut === 'EN_ATTENTE') {
                 @let reste = tempsRestant(g.premiere);
                 <td data-titre="Répondre avant">
                   <strong class="heure">{{ jourHeure(g.premiere.dateExpiration) }}</strong>
-                  <app-jauge [valeur]="reste" [ton]="reste < 33 ? 'attention' : ''" [libelle]="'Temps restant : ' + reste + ' %'" />
+                  @if (reste) {<app-jauge [valeur]="reste" [ton]="reste < 33 ? 'attention' : ''" [libelle]="'Temps restant : ' + reste + ' %'" />} @else {<small class="retard">En retard, le client attend</small>}
                 </td>
                 <td>
                   <div class="rangee">
                     <button class="btn" type="button" [disabled]="!pret(g) || envoi()" (click)="envoyer(service.confirmer(g.code))" [attr.aria-label]="'Confirmer ' + g.code">{{ g.lignes.length > 1 ? 'Tout confirmer' : 'Confirmer' }}</button>
                     <button class="lien rouge" type="button" [disabled]="envoi()" (click)="ouvrirRefus(g)" [attr.aria-label]="'Refuser ' + g.code">{{ g.lignes.length > 1 ? 'Tout refuser' : 'Refuser' }}</button>
                   </div>
-                  @if (!pret(g)) {<small>Mise de côté du stock en cours</small>}
+                  @if (!pret(g)) {<small role="status">Confirmation en cours…</small>}
                 </td>
               } @else {
                 <td data-titre="État"><app-badge [nom]="g.statut" />@if (g.statut === 'CONFIRMEE' && g.premiere.dateLimiteRetrait; as limite) {<small>Date limite : {{ jourHeure(limite) }}</small>}</td>
@@ -63,7 +64,7 @@ import { ReservationService } from '../services/reservation.service';
               }
             </tr>
           } @empty {
-            <tr><td colspan="4" class="vide">{{ vide() }}</td></tr>
+            <tr><td colspan="5" class="vide">{{ vide() }}</td></tr>
           }
         </tbody>
       </table>
@@ -71,6 +72,7 @@ import { ReservationService } from '../services/reservation.service';
 
     @if (aRemettre(); as g) {
       <app-fenetre [titre]="'Boîtes remises pour ' + g.code + ' ?'" (ferme)="aRemettre.set(undefined)">
+        <p>Client : <strong>{{ nomClient(g.premiere) }}</strong></p>
         <ul>@for (r of g.lignes; track r.id) {<li>{{ detail(r) }}{{ medicaments.get(r.medicamentId).surOrdonnance ? ', sur ordonnance' : '' }}</li>}</ul>
         <p>Vérifiez le code du client{{ surOrdonnance(g) ? ' et son ordonnance' : '' }}. La réservation sera terminée.</p>
         @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
@@ -84,12 +86,13 @@ import { ReservationService } from '../services/reservation.service';
       @let refus = c.groupe.statut === 'EN_ATTENTE';
       <app-fenetre-motif
         [titre]="c.ligne ? 'Refuser ' + medicaments.libelle(c.ligne.medicamentId) + ' ?' : (refus ? 'Refuser' : 'Annuler') + ' la réservation ' + c.groupe.code + ' ?'"
-        [explication]="contenu(c) + '. Le stock est rendu et le client lit votre motif.' + (c.ligne ? ' Les autres médicaments restent en attente.' : '')"
+        [explication]="nomClient(c.groupe.premiere) + ' : ' + contenu(c) + (refus ? '. Le client lit votre motif.' : '. Les boîtes reviennent en stock et le client lit votre motif.') + (c.ligne ? ' Les autres médicaments restent en attente.' : '')"
         [libelle]="refus ? 'Motif du refus' : 'Motif, par exemple : le client a appelé'" [action]="refus ? 'Refuser' : 'Annuler la réservation'" [erreur]="erreur()" [envoi]="envoi()"
         (confirme)="refuser(c, $event)" (ferme)="aRefuser.set(undefined); erreur.set('')" />
     }
   `,
   styles: `
+    .client { font-weight: 700; color: var(--nuit); overflow-wrap: anywhere; }
     .code { white-space: nowrap; }
     .heure { display: inline-block; margin-right: 10px; }
     .rangee { gap: 4px 18px; flex-wrap: nowrap; }
@@ -97,6 +100,7 @@ import { ReservationService } from '../services/reservation.service';
     .ligne + .ligne { margin-top: 8px; }
     .ligne .lien { flex: none; font-size: 14px; }
     small { display: block; margin-top: 4px; color: var(--gris); }
+    .retard { color: var(--rouge); font-weight: 700; }
     .motif { max-width: 280px; overflow-wrap: anywhere; }
     app-avis { margin-bottom: 16px; }
     ul { margin: 0; padding-left: 20px; }
@@ -119,13 +123,22 @@ export class TableReservations {
   protected readonly aRemettre = signal<Groupe | undefined>(undefined);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal('');
+  private relecture?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.relecture));
+  }
 
   protected pret(g: Groupe): boolean {
-    return g.lignes.every((r) => r.stockBloque);
+    return !g.lignes.some((r) => r.confirmationEnCours);
   }
 
   protected surOrdonnance(g: Groupe): boolean {
     return g.lignes.some((r) => this.medicaments.get(r.medicamentId).surOrdonnance);
+  }
+
+  protected nomClient(r: Reservation): string {
+    return r.nomClient || `Client n° ${r.userId}`;
   }
 
   protected detail(r: Reservation): string {
@@ -161,10 +174,12 @@ export class TableReservations {
         this.aRefuser.set(undefined);
         this.aRemettre.set(undefined);
         this.change.emit();
+        // après une confirmation, le stock est mis de côté juste après la réponse
+        this.relecture = setTimeout(() => this.change.emit(), 1500);
       },
       error: (e: unknown) => {
         this.envoi.set(false);
-        this.erreur.set(messageErreur(e));
+        this.erreur.set(this.medicaments.nommer(messageErreur(e)));
         this.change.emit();
       },
     });

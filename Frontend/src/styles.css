@@ -67,6 +67,8 @@ a:hover { color: var(--nuit); }
 :is(.btn.clair, .btn.danger-clair):active { box-shadow: var(--creux); }
 .btn.large { width: 100%; min-height: 50px; }
 .lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; color: var(--fonce); }
+.fiche { color: inherit; text-decoration: none; }
+.fiche:hover { color: var(--fonce); text-decoration: underline; }
 .lien.rouge { color: var(--rouge); }
 .lien:disabled { opacity: 0.55; cursor: default; }
 @media (hover: hover) { .btn:hover:not(:disabled, :active) { transform: translateY(-2px); filter: brightness(0.96); } }

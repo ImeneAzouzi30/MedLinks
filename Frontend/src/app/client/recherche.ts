@@ -27,13 +27,20 @@ import { Substituts } from './substituts';
     <div class="cadre page">
       <app-formulaire-recherche [q]="q() ?? ''" [ville]="ville() ?? ''" />
 
+      @if (medicament(); as m) {
+        <a class="choisi" [routerLink]="['/medicaments', m.id]">
+          <app-dessin [forme]="m.dessin" [image]="m.image" />
+          <span><strong>{{ medicaments.libelle(m.id) }}</strong>Voir la description</span>
+        </a>
+      }
+
       @if (choix(); as liste) {
         <h2>{{ medicaments.erreur() ? 'Le catalogue ne répond pas. Réessayez dans quelques minutes.' : liste.length ? 'Lequel cherchez-vous ?' : 'Vérifiez le nom ou choisissez dans la liste' }}</h2>
         <ul class="sans-puces choix">
           @for (m of liste.length ? liste : medicaments.liste; track m.id) {
             <li>
               <a routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id), ville: ville() }">
-                <app-dessin [forme]="m.dessin" /><strong>{{ medicaments.libelle(m.id) }}</strong>
+                <app-dessin [forme]="m.dessin" [image]="m.image" /><strong>{{ medicaments.libelle(m.id) }}</strong>
               </a>
             </li>
           }
@@ -93,6 +100,9 @@ import { Substituts } from './substituts';
   styles: `
     app-formulaire-recherche { display: block; margin-bottom: 28px; padding: 22px; border-radius: 34px; background: var(--pate); box-shadow: var(--relief); }
     h2 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+    .choisi { display: inline-flex; align-items: center; gap: 18px; max-width: 100%; box-sizing: border-box; margin-bottom: 24px; padding: 12px 26px 12px 14px; border-radius: 30px; background: var(--pate); box-shadow: var(--relief); color: var(--bleu); text-decoration: none; }
+    .choisi span { min-width: 0; overflow-wrap: anywhere; text-decoration: underline; }
+    .choisi strong { display: inline-block; width: 100%; font: 700 20px var(--titres); color: var(--nuit); }
     .outils { gap: 8px 22px; margin-bottom: 14px; }
     .outils label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
     .outils input { width: 20px; height: 20px; margin: 0; accent-color: var(--bleu); }

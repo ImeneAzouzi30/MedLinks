@@ -18,8 +18,8 @@ export function messageDecision(n: DecisionPharmacie): Message {
 
 export function messagePharmacie(n: NotificationReservation, m: MedicamentService): Message {
   const [ton, titre, suite] = ({
-    NOUVELLE: ['info', 'Nouvelle réservation', 'Sans réponse après 3 heures d’ouverture, elle expire.'],
-    ANNULEE: ['info', 'Réservation annulée par le client', 'Les boîtes reviennent en stock.'],
+    NOUVELLE: ['info', 'Nouvelle réservation', 'Vérifiez le stock, puis confirmez ou refusez.'],
+    ANNULEE: ['info', 'Réservation annulée par le client', 'Si des boîtes étaient mises de côté, elles reviennent en stock.'],
     EXPIREE: ['alerte', 'Réservation expirée sans réponse', 'Les boîtes reviennent en stock.'],
     NON_RETIREE: ['info', 'Réservation non retirée', 'Le client n’est pas venu. Les boîtes reviennent en stock.'],
     CONFIRMEE: ['succes', 'Réservation confirmée', ''],
@@ -34,10 +34,10 @@ export function messagePharmacie(n: NotificationReservation, m: MedicamentServic
 export function messageClient(n: NotificationReservation, m: MedicamentService): Message {
   const [ton, titre, suite] = ({
     NOUVELLE: ['info', 'Réservation envoyée', ''],
-    CONFIRMEE: ['succes', 'Réservation confirmée', `Présentez le code ${n.codeReservation} au comptoir sous 48 heures.`],
+    CONFIRMEE: ['succes', 'Réservation confirmée', `Présentez le code ${n.codeReservation} au comptoir avant la date limite.`],
     REFUSEE: ['alerte', 'Réservation refusée', `Motif : ${n.motif ?? 'non précisé'}`],
     EXPIREE: ['alerte', 'Réservation expirée', 'La pharmacie n’a pas répondu à temps.'],
-    NON_RETIREE: ['alerte', 'Réservation non retirée', 'Le délai de 48 heures est passé, les boîtes ne sont plus mises de côté.'],
+    NON_RETIREE: ['alerte', 'Réservation non retirée', 'La date limite est passée, les boîtes ne sont plus mises de côté.'],
     ANNULEE: ['alerte', 'Réservation annulée', `Motif : ${n.motif ?? 'non précisé'}`],
   } as const)[n.type];
   return { ...base(n), ton, titre, texte: `${PRODUIT(n, m)}. ${suite}`, lien: '/reservations', action: 'Voir mes réservations' };

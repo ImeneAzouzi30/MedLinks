@@ -20,7 +20,7 @@ import { PharmacieService } from '../services/pharmacie.service';
           @for (s of liste; track s.id) {
             <li>
               <a routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(s.id), ville: ville() || null }">
-                <app-dessin [forme]="medicaments.get(s.id).dessin" />
+                <app-dessin [forme]="medicaments.get(s.id).dessin" [image]="medicaments.get(s.id).image" />
                 <span><strong>{{ medicaments.libelle(s.id) }}</strong>{{ s.raison }}<b>{{ s.pharmacies }} pharmacie{{ s.pharmacies > 1 ? 's l’ont' : ' l’a' }} en stock</b></span>
               </a>
             </li>

@@ -25,7 +25,7 @@ public class ReservationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Réserver un médicament (statut EN_ATTENTE)")
-    @ApiResponse(responseCode = "201", description = "Réservation créée, blocage du stock demandé")
+    @ApiResponse(responseCode = "201", description = "Réservation créée, la pharmacie est prévenue")
     @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content)
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable ou sans ce médicament", content = @Content)
     @ApiResponse(responseCode = "409", description = "Stock insuffisant ou pharmacie non validée", content = @Content)
@@ -39,7 +39,7 @@ public class ReservationController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Réserver plusieurs médicaments d'une même pharmacie",
             description = "Une réservation par médicament, toutes avec le même code de panier. Tout est créé, ou rien.")
-    @ApiResponse(responseCode = "201", description = "Réservations créées, blocage du stock demandé")
+    @ApiResponse(responseCode = "201", description = "Réservations créées, la pharmacie est prévenue")
     @ApiResponse(responseCode = "400", description = "Panier vide, médicament en double ou quantité trop grande", content = @Content)
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable ou sans l'un des médicaments", content = @Content)
     @ApiResponse(responseCode = "409", description = "Stock insuffisant ou médicament déjà réservé", content = @Content)
@@ -107,11 +107,11 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "Confirmer ou refuser (pharmacien)")
+    @Operation(summary = "Confirmer ou refuser (pharmacien)", description = "Le stock est bloqué à la confirmation : le statut passe à CONFIRMEE juste après.")
     @ApiResponse(responseCode = "200", description = "Décision enregistrée")
     @ApiResponse(responseCode = "400", description = "Motif de refus manquant", content = @Content)
     @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
-    @ApiResponse(responseCode = "409", description = "Réservation terminée, expirée ou stock pas encore bloqué",
+    @ApiResponse(responseCode = "409", description = "Réservation terminée ou stock insuffisant",
             content = @Content)
     public ReservationResponse decider(@PathVariable Long id, @Valid @RequestBody DecisionRequest d) {
         acces.pharmacieDe(id);

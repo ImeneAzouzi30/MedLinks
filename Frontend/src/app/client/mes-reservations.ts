@@ -36,7 +36,9 @@ import { ReservationService } from '../services/reservation.service';
                 <app-ticket class="petit" [code]="g.code" [medicament]="titre(g)" [detail]="detail(g)" [etat]="limite ? 'Date limite : ' + jourHeure(limite) : 'Confirmée par le pharmacien'">
                   <div infos class="infos">
                     @if (g.lignes.length > 1) {
-                      <ul class="sans-puces">@for (r of g.lignes; track r.id) {<li>{{ medicaments.libelle(r.medicamentId) }}, {{ medicaments.quantite(r.medicamentId, r.quantite) }}</li>}</ul>
+                      <ul class="sans-puces">@for (r of g.lignes; track r.id) {<li><a [routerLink]="['/medicaments', r.medicamentId]">{{ medicaments.libelle(r.medicamentId) }}</a>, {{ medicaments.quantite(r.medicamentId, r.quantite) }}</li>}</ul>
+                    } @else {
+                      <a [routerLink]="['/medicaments', g.premiere.medicamentId]">Voir la description du médicament</a>
                     }
                     @if (lieux().get(g.pharmacieId); as p) {
                       <div>{{ p.ouverte ? 'Ouverte' : 'Fermée' }} en ce moment, {{ horaires(p) }}</div>
@@ -60,11 +62,16 @@ import { ReservationService } from '../services/reservation.service';
               @for (g of enAttente(); track g.cle) {
                 @let r = g.premiere;
                 <li class="bloc attente monte">
-                  <app-dessin [forme]="medicaments.get(r.medicamentId).dessin" />
-                  <div class="produit"><strong>{{ titre(g) }}</strong><div>{{ detail(g) }}</div>@if (g.lignes.length > 1) {<div>{{ contenu(g) }}</div>}</div>
+                  <a [routerLink]="['/medicaments', r.medicamentId]" tabindex="-1" aria-hidden="true"><app-dessin [forme]="medicaments.get(r.medicamentId).dessin" [image]="medicaments.get(r.medicamentId).image" /></a>
+                  <div class="produit"><strong>@if (g.lignes.length > 1) { {{ titre(g) }} } @else {<a class="fiche" [routerLink]="['/medicaments', r.medicamentId]">{{ titre(g) }}</a>}</strong><div>{{ detail(g) }}</div>@if (g.lignes.length > 1) {<div>@for (l of g.lignes; track l.id) {<a class="fiche" [routerLink]="['/medicaments', l.medicamentId]">{{ medicaments.libelle(l.medicamentId) }}, {{ medicaments.quantite(l.medicamentId, l.quantite) }}</a>{{ $last ? "" : " · " }} }</div>}</div>
                   <div class="delai">
-                    <strong>Réponse {{ jourHeure(r.dateExpiration) }} au plus tard</strong>
-                    <app-jauge ton="longue" [valeur]="tempsRestant(r)" [libelle]="'Temps restant : ' + tempsRestant(r) + ' %'" />
+                    @if (tempsRestant(r); as reste) {
+                      <strong>Réponse attendue avant : {{ jourHeure(r.dateExpiration) }}</strong>
+                      <app-jauge ton="longue" [valeur]="reste" [libelle]="'Temps restant : ' + reste + ' %'" />
+                    } @else {
+                      <strong>Le pharmacien n’a pas encore répondu</strong>
+                      <div>Appelez-le, ou annulez pour réserver ailleurs.</div>
+                    }
                     <div>Code {{ g.code }}</div>
                   </div>
                   <button class="btn danger-clair" type="button" (click)="demanderAnnulation(g)">Annuler la réservation</button>
@@ -80,8 +87,8 @@ import { ReservationService } from '../services/reservation.service';
               @for (g of passees(); track g.cle) {
                 @let r = g.premiere;
                 <li class="passee">
-                  <app-dessin [forme]="medicaments.get(r.medicamentId).dessin" />
-                  <div class="produit"><strong>{{ titre(g) }}</strong><div class="gris">{{ detail(g) }}</div>@if (g.lignes.length > 1) {<div class="gris">{{ contenu(g) }}</div>}</div>
+                  <a [routerLink]="['/medicaments', r.medicamentId]" tabindex="-1" aria-hidden="true"><app-dessin [forme]="medicaments.get(r.medicamentId).dessin" [image]="medicaments.get(r.medicamentId).image" /></a>
+                  <div class="produit"><strong>@if (g.lignes.length > 1) { {{ titre(g) }} } @else {<a class="fiche" [routerLink]="['/medicaments', r.medicamentId]">{{ titre(g) }}</a>}</strong><div class="gris">{{ detail(g) }}</div>@if (g.lignes.length > 1) {<div class="gris">@for (l of g.lignes; track l.id) {<a class="fiche" [routerLink]="['/medicaments', l.medicamentId]">{{ medicaments.libelle(l.medicamentId) }}, {{ medicaments.quantite(l.medicamentId, l.quantite) }}</a>{{ $last ? "" : " · " }} }</div>}</div>
                   <div class="delai"><app-badge [nom]="r.statut" /><div>{{ r.statut === 'ANNULEE' && !r.motifRefus ? 'Annulée par vous' : finReservation(r) }}</div></div>
                   <a class="lien" routerLink="/recherche" [queryParams]="g.lignes.length > 1 ? {} : { q: medicaments.libelle(r.medicamentId) }">{{ r.statut === 'REFUSEE' ? 'Chercher ailleurs' : 'Réserver à nouveau' }}</a>
                 </li>
@@ -107,7 +114,7 @@ import { ReservationService } from '../services/reservation.service';
 
     @if (aAnnuler(); as g) {
       <app-fenetre titre="Annuler cette réservation ?" (ferme)="aAnnuler.set(undefined)">
-        <p>{{ contenu(g) }}, {{ lieux().get(g.pharmacieId)?.nom }}. {{ g.lignes.length > 1 ? 'Tout le panier est annulé et le' : 'Le' }} stock sera rendu à la pharmacie.</p>
+        <p>{{ contenu(g) }}, {{ lieux().get(g.pharmacieId)?.nom }}. {{ g.lignes.length > 1 ? 'Tout le panier est annulé.' : '' }} La pharmacie sera prévenue.</p>
         @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
         <div class="actions-fenetre">
           <button class="btn clair" type="button" (click)="aAnnuler.set(undefined)">Garder</button>

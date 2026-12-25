@@ -16,6 +16,7 @@ public class ReservationPublisher {
     // le message dépend du statut : le renvoyer plus tard donne le même résultat
     public void publier(Reservation r) {
         switch (r.getStatut()) {
+            // le pharmacien a confirmé : la réservation passe à CONFIRMEE quand le stock est bloqué
             case EN_ATTENTE -> envoyer("ReservationCreated", "reservation.created", r);
             case REFUSEE -> envoyer("ReservationRejected", "reservation.rejected", r);
             case ANNULEE -> envoyer("ReservationCancelled", "reservation.cancelled", r);

@@ -23,7 +23,7 @@ import { TableReservations } from './table-reservations';
   imports: [Attente, Avis, Badge, Bilan, EntetePage, InterrupteurGarde, Jauge, RouterLink, SansPharmacie, TableReservations],
   template: `
     @if (courante.pharmacie(); as p) {
-      <app-entete-page [titre]="titre()" sousTitre="Sans réponse, elles expirent et les boîtes reviennent en stock" />
+      <app-entete-page [titre]="titre()" sousTitre="Les boîtes sont mises de côté quand vous confirmez" />
       <div class="pile">
         @if (enAttente(); as liste) {
           <app-table-reservations [reservations]="liste" vide="Aucune réservation en attente." (change)="reservations.relancer()" />
@@ -34,11 +34,11 @@ import { TableReservations } from './table-reservations';
         } @else {
           <app-attente titre="Chargement des réservations" />
         }
-        @if (bientotEnRetard(); as liste) {
+        @if (aRemettre(); as liste) {
           @if (liste.length) {
             <section>
-              <h2>À remettre avant la date limite</h2>
-              <p class="gris">Le client est déjà passé ? Cliquez sur « Remis au client ». Sinon, ces boîtes seront remises en stock dans moins de 12 heures.</p>
+              <h2>À remettre aux clients</h2>
+              <p class="gris">Gardez ces boîtes jusqu’à la date limite, puis cliquez sur « Remis au client » quand le client passe. S’il ne vient pas, elles reviennent en stock automatiquement.</p>
               <app-table-reservations [reservations]="liste" (change)="reservations.relancer()" />
             </section>
           }
@@ -108,10 +108,11 @@ export class TableauPharmacien {
   }, 30_000);
 
   protected readonly enAttente = computed(() => this.reservations.donnees()?.filter((r) => r.statut === 'EN_ATTENTE'));
-  /** Confirmées dont le délai de retrait finit dans moins de 12 heures. */
-  protected readonly bientotEnRetard = computed(() =>
-    this.reservations.donnees()?.filter((r) =>
-      r.statut === 'CONFIRMEE' && r.dateLimiteRetrait && new Date(r.dateLimiteRetrait).getTime() - Date.now() < 12 * 3_600_000),
+  /** Confirmées, pas encore retirées ; la date limite la plus proche d'abord. */
+  protected readonly aRemettre = computed(() =>
+    this.reservations.donnees()
+      ?.filter((r) => r.statut === 'CONFIRMEE')
+      .sort((a, b) => (a.dateLimiteRetrait ?? '').localeCompare(b.dateLimiteRetrait ?? '')),
   );
   /** Réservations créées depuis le début du mois ; un panier compte pour une. */
   protected readonly bilan = computed(() => {
@@ -125,7 +126,7 @@ export class TableauPharmacien {
       { nom: 'Réservations reçues', valeur: compter(() => true) },
       { nom: 'Remises aux clients', valeur: compter((r) => r.statut === 'RETIREE') },
       { nom: 'Non retirées', valeur: compter((r) => r.statut === 'EXPIREE' && !!r.dateLimiteRetrait) },
-      { nom: 'Expirées sans votre réponse', valeur: compter((r) => r.statut === 'EXPIREE' && !r.dateLimiteRetrait) },
+      { nom: 'Refusées', valeur: compter((r) => r.statut === 'REFUSEE') },
     ];
   });
 
@@ -150,6 +151,6 @@ export class TableauPharmacien {
     const liste = this.enAttente();
     const n = liste && regrouper(liste).length;
     if (n === undefined) return 'Tableau de bord';
-    return n === 0 ? 'Aucune réservation à traiter' : `${n} réservation${n > 1 ? 's' : ''} à traiter`;
+    return n === 0 ? 'Aucune demande en attente' : `${n} réservation${n > 1 ? 's' : ''} à confirmer`;
   });
 }
