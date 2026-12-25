@@ -14,6 +14,7 @@ public record MedicineResponse(
         String category,
         boolean prescriptionRequired,
         String description,
-        MedicineStatus status
+        MedicineStatus status,
+        String imageUrl
 ) {
 }

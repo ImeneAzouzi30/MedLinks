@@ -61,10 +61,14 @@ public class MedicineService {
     }
 
     public MedicineResponse create(MedicineRequest request) {
+        if (hasText(request.nationalId())
+                && medicineRepository.existsByNationalIdIgnoreCase(request.nationalId().trim())) {
+            throw new ConflictException("Identifiant AMM déjà utilisé : " + request.nationalId());
+        }
         if (medicineRepository.existsByNameIgnoreCaseAndDosageIgnoreCaseAndFormIgnoreCase(
                 request.name().trim(), request.dosage().trim(), request.form().trim())) {
-            throw new ConflictException("Medicine " + request.name() + " " + request.dosage()
-                    + " (" + request.form() + ") already exists");
+            throw new ConflictException("Ce médicament existe déjà : " + request.name() + " "
+                    + request.dosage() + " (" + request.form() + ")");
         }
         Medicine saved = medicineRepository.save(MedicineMapper.toEntity(request));
         eventPublisher.created(saved);
@@ -73,10 +77,14 @@ public class MedicineService {
 
     public MedicineResponse update(Long id, MedicineRequest request) {
         Medicine medicine = getMedicine(id);
+        if (hasText(request.nationalId())
+                && medicineRepository.existsByNationalIdIgnoreCaseAndIdNot(request.nationalId().trim(), id)) {
+            throw new ConflictException("Identifiant AMM déjà utilisé : " + request.nationalId());
+        }
         if (medicineRepository.existsByNameIgnoreCaseAndDosageIgnoreCaseAndFormIgnoreCaseAndIdNot(
                 request.name().trim(), request.dosage().trim(), request.form().trim(), id)) {
-            throw new ConflictException("Medicine " + request.name() + " " + request.dosage()
-                    + " (" + request.form() + ") already exists");
+            throw new ConflictException("Ce médicament existe déjà : " + request.name() + " "
+                    + request.dosage() + " (" + request.form() + ")");
         }
         MedicineMapper.updateEntity(medicine, request);
         Medicine saved = medicineRepository.saveAndFlush(medicine);
@@ -126,6 +134,10 @@ public class MedicineService {
                 .orElseThrow(() -> new ResourceNotFoundException("Medicine " + alternativeId
                         + " is not an alternative of medicine " + medicineId));
         alternativeRepository.delete(link);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private Medicine getMedicine(Long id) {

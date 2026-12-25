@@ -38,6 +38,9 @@ public record MedicineRequest(
         @Size(max = 1000)
         String description,
 
-        MedicineStatus status
+        MedicineStatus status,
+
+        @Size(max = 700000, message = "image is too large")
+        String imageUrl
 ) {
 }

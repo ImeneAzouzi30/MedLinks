@@ -33,7 +33,7 @@ import { BoiteClient } from './boite-client';
       <nav aria-label="Navigation principale">
         <div class="cadre">
           <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icone class="petit" nom="maison" />Accueil</a>
-          <a routerLink="/recherche" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="loupe" /><span class="long">Trouver un médicament</span><span class="petit">Rechercher</span></a>
+          <a routerLink="/medicaments" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="loupe" /><span class="long">Trouver un médicament</span><span class="petit">Rechercher</span></a>
           <a routerLink="/panier" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="panier" />Panier@if (panier.nombre(); as n) {<b>{{ n }}<span class="lecteur"> médicaments</span></b>}</a>
           @if (auth.profil()) {<a routerLink="/reservations" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="liste" /><span class="long">Mes réservations</span><span class="petit">Réservations</span></a>}
           <a routerLink="/notifications" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="cloche" />Notifications@if (boite.nonLues(); as n) {<b>{{ n }}<span class="lecteur"> non lues</span></b>}</a>
@@ -47,7 +47,7 @@ import { BoiteClient } from './boite-client';
           <app-logo />
           <p>Trouvez la pharmacie qui a votre médicament, réservez-le et retirez-le sur place.</p>
         </div>
-        <div><strong>Clients</strong><a routerLink="/recherche">Trouver un médicament</a>@if (auth.profil()) {<a routerLink="/reservations">Mes réservations</a>}</div>
+        <div><strong>Clients</strong><a routerLink="/medicaments">Trouver un médicament</a>@if (auth.profil()) {<a routerLink="/reservations">Mes réservations</a>}</div>
       </div>
       <p class="cadre mention">MedLinks, projet étudiant</p>
     </footer>
@@ -103,8 +103,8 @@ export class EspaceClient {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url },
   );
-  /** L'accueil et la recherche ont déjà leur propre formulaire. */
-  protected readonly recherche = computed(() => ['/', '/recherche'].includes(this.adresse().split(/[?#]/)[0]));
+  /** L'accueil, la recherche et le catalogue ont déjà leur propre formulaire. */
+  protected readonly recherche = computed(() => ['/', '/recherche', '/medicaments'].includes(this.adresse().split(/[?#]/)[0]));
 
   protected chercher(): void {
     const q = this.texte().trim();

@@ -9,7 +9,7 @@ import { Icone } from '../partage/icone';
   template: `
     <form class="formulaire" (ngSubmit)="chercher()">
       <label class="champ medicament">Médicament
-        <input name="q" list="medicaments" autocomplete="off" placeholder="Ex. Paracétamol" [(ngModel)]="texte" />
+        <input name="q" list="medicaments" autocomplete="off" placeholder="Nom du médicament" [(ngModel)]="texte" />
       </label>
       <label class="champ ville">Ville
         <input name="ville" placeholder="Toutes" [(ngModel)]="lieu" />

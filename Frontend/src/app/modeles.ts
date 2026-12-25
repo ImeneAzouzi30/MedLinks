@@ -164,6 +164,7 @@ export interface Medicament {
   nom: string;
   forme: string;
   dosage: string;
+  image?: string | null;
   unite: 'boîte' | 'flacon';
   surOrdonnance: boolean;
   dessin: NomForme;

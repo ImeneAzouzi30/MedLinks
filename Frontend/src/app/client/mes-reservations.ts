@@ -25,7 +25,7 @@ import { ReservationService } from '../services/reservation.service';
     <div class="cadre page pile">
       @if (reservations.donnees(); as toutes) {
         @if (toutes.length) {
-          <a class="btn nouvelle" routerLink="/recherche"><app-icone nom="plus" />Nouvelle réservation</a>
+          <a class="btn nouvelle" routerLink="/medicaments"><app-icone nom="plus" />Nouvelle réservation</a>
         }
         @if (aRetirer().length) {
           <section>
@@ -93,7 +93,7 @@ import { ReservationService } from '../services/reservation.service';
           <section>
             <h2 class="titre-section">Aucune réservation</h2>
             <p class="gris">Cherchez un médicament, puis réservez-le dans la pharmacie de votre choix.</p>
-            <a class="btn" routerLink="/recherche">Trouver un médicament</a>
+            <a class="btn" routerLink="/medicaments">Trouver un médicament</a>
           </section>
         }
       } @else if (reservations.erreur()) {
