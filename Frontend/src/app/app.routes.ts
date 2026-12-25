@@ -22,6 +22,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', title: 'MedLinks', loadComponent: () => import('./client/accueil').then((m) => m.Accueil) },
       { path: 'recherche', title: 'Trouver un médicament | MedLinks', loadComponent: () => import('./client/recherche').then((m) => m.Recherche) },
       { path: 'pharmacies/:id', title: 'Pharmacie | MedLinks', loadComponent: () => import('./client/fiche-pharmacie').then((m) => m.FichePharmacie) },
+      { path: 'medicaments', loadChildren: () => import('./medicine/medicine.routes').then((m) => m.routesMedicamentsClient) },
       { path: 'panier', title: 'Mon panier | MedLinks', loadComponent: () => import('./client/panier').then((m) => m.Panier) },
       { path: 'reservations', title: 'Mes réservations | MedLinks', canActivate: [gardeConnexion], loadComponent: () => import('./client/mes-reservations').then((m) => m.MesReservations) },
       { path: 'notifications', title: 'Notifications | MedLinks', canActivate: [gardeConnexion], loadComponent: () => import('./client/notifications-client').then((m) => m.NotificationsClient) },

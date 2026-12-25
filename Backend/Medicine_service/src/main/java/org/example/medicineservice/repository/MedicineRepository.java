@@ -12,6 +12,10 @@ public interface MedicineRepository extends JpaRepository<Medicine, Long> {
 
     List<Medicine> findByActiveIngredientIgnoreCase(String activeIngredient);
 
+    boolean existsByNationalIdIgnoreCase(String nationalId);
+
+    boolean existsByNationalIdIgnoreCaseAndIdNot(String nationalId, Long id);
+
     boolean existsByNameIgnoreCaseAndDosageIgnoreCaseAndFormIgnoreCase(String name, String dosage, String form);
 
     boolean existsByNameIgnoreCaseAndDosageIgnoreCaseAndFormIgnoreCaseAndIdNot(String name, String dosage,

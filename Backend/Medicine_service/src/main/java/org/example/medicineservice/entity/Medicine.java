@@ -47,6 +47,10 @@ public class Medicine {
     @Column(nullable = false, length = 20)
     private MedicineStatus status = MedicineStatus.ACTIVE;
 
+    /** Image du produit (data URL JPEG). */
+    @Column(name = "image_url", columnDefinition = "MEDIUMTEXT")
+    private String imageUrl;
+
     /** Substituts proposés pour ce médicament. */
     @OneToMany(mappedBy = "medicine", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MedicineAlternative> alternatives = new ArrayList<>();
@@ -86,6 +90,9 @@ public class Medicine {
 
     public MedicineStatus getStatus() { return status; }
     public void setStatus(MedicineStatus status) { this.status = status; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
     public List<MedicineAlternative> getAlternatives() { return alternatives; }
 }

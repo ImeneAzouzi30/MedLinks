@@ -1,18 +1,25 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
+import { Medicine } from '../medicine/core/models';
 import { Medicament } from '../modeles';
-
-// Liste fictive en attendant Medicine_service. Seul ce fichier sera à remplacer par GET /api/medicines.
-const MEDICAMENTS: Medicament[] = [
-  { id: 1, nom: 'Paracétamol', forme: 'Comprimé', dosage: '500 mg', unite: 'boîte', surOrdonnance: false, dessin: 'plaquette' },
-  { id: 2, nom: 'Amoxicilline', forme: 'Gélule', dosage: '500 mg', unite: 'boîte', surOrdonnance: true, dessin: 'gelule' },
-  { id: 3, nom: 'Ibuprofène', forme: 'Sirop', dosage: '20 mg/ml', unite: 'flacon', surOrdonnance: false, dessin: 'flacon' },
-  { id: 4, nom: 'Salbutamol', forme: 'Aérosol', dosage: '100 µg', unite: 'flacon', surOrdonnance: true, dessin: 'spray' },
-  { id: 5, nom: 'Oméprazole', forme: 'Gélule', dosage: '20 mg', unite: 'boîte', surOrdonnance: false, dessin: 'gelule' },
-];
 
 @Injectable({ providedIn: 'root' })
 export class MedicamentService {
-  readonly liste = MEDICAMENTS;
+  private readonly donnees = signal<Medicament[]>([]);
+
+  readonly erreur = signal(false);
+
+  constructor() {
+    inject(HttpClient).get<Medicine[]>(`${environment.apiUrl}/api/medicines`).subscribe({
+      next: (l) => this.donnees.set(l.map(versMedicament)),
+      error: () => this.erreur.set(true),
+    });
+  }
+
+  get liste(): Medicament[] {
+    return this.donnees();
+  }
 
   get(id: number): Medicament {
     return (
@@ -49,4 +56,12 @@ export class MedicamentService {
 /** Sans accents ni majuscules, pour comparer. */
 export function simplifier(texte: string): string {
   return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function versMedicament(m: Medicine): Medicament {
+  const forme = simplifier(m.form);
+  const flacon = /sirop|solution|aerosol|spray|flacon/.test(forme);
+  const dessin = /aerosol|spray/.test(forme) ? 'spray' : flacon ? 'flacon' : /comprime/.test(forme) ? 'plaquette' : 'gelule';
+  return { id: m.id, nom: m.name, forme: m.form, dosage: m.dosage, unite: flacon ? 'flacon' : 'boîte',
+    surOrdonnance: m.prescriptionRequired, dessin, image: m.imageUrl };
 }

@@ -22,7 +22,8 @@ public final class MedicineMapper {
 
     public static void updateEntity(Medicine medicine, MedicineRequest request) {
         medicine.setName(request.name().trim());
-        medicine.setNationalId(request.nationalId());
+        medicine.setNationalId(request.nationalId() == null || request.nationalId().isBlank()
+                ? null : request.nationalId().trim());
         medicine.setActiveIngredient(request.activeIngredient().trim());
         medicine.setDosage(request.dosage().trim());
         medicine.setForm(request.form().trim());
@@ -31,11 +32,12 @@ public final class MedicineMapper {
         medicine.setPrescriptionRequired(Boolean.TRUE.equals(request.prescriptionRequired()));
         medicine.setDescription(request.description());
         medicine.setStatus(request.status() != null ? request.status() : MedicineStatus.ACTIVE);
+        medicine.setImageUrl(request.imageUrl());
     }
 
     public static MedicineResponse toResponse(Medicine m) {
         return new MedicineResponse(m.getId(), m.getName(), m.getNationalId(), m.getActiveIngredient(), m.getDosage(), m.getForm(),
-                m.getLaboratory(), m.getCategory(), m.isPrescriptionRequired(), m.getDescription(), m.getStatus());
+                m.getLaboratory(), m.getCategory(), m.isPrescriptionRequired(), m.getDescription(), m.getStatus(), m.getImageUrl());
     }
 
     public static AlternativeResponse toResponse(MedicineAlternative a) {

@@ -61,7 +61,7 @@ import { ReservationService } from '../services/reservation.service';
       } @else {
         <h2>Votre panier est vide</h2>
         <p class="gris">Choisissez une pharmacie, puis ajoutez les médicaments que vous voulez y retirer.</p>
-        <a class="btn" routerLink="/recherche">Trouver un médicament</a>
+        <a class="btn" routerLink="/medicaments">Trouver un médicament</a>
       }
     </div>
   `,

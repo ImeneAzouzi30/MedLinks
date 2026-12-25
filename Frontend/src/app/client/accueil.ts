@@ -5,7 +5,6 @@ import { Badge } from '../partage/badge';
 import { Dessin } from '../partage/dessin';
 import { Icone } from '../partage/icone';
 import { SceneGelule } from '../partage/scene-gelule';
-import { Ticket } from '../partage/ticket';
 import { charger } from '../services/chargement';
 import { badgeLieu } from '../services/formats';
 import { MedicamentService } from '../services/medicament.service';
@@ -14,7 +13,7 @@ import { FormulaireRecherche } from './formulaire-recherche';
 
 @Component({
   selector: 'app-accueil',
-  imports: [Avis, Badge, Dessin, FormulaireRecherche, Icone, RouterLink, SceneGelule, Ticket],
+  imports: [Avis, Badge, Dessin, FormulaireRecherche, Icone, RouterLink, SceneGelule],
   template: `
     <section class="heros">
       <div class="cadre">
@@ -66,21 +65,15 @@ import { FormulaireRecherche } from './formulaire-recherche';
           @for (m of medicaments.liste; track m.id) {
             <li>
               <a routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">
-                <app-dessin [forme]="m.dessin" />
+                @if (m.image) { <img [src]="m.image" [alt]="m.nom" width="72" height="72" style="object-fit:contain;border-radius:14px" /> } @else { <app-dessin [forme]="m.dessin" /> }
                 <span><strong>{{ m.nom }}</strong><span class="gris">{{ m.forme }}, {{ m.dosage }}</span></span>
               </a>
             </li>
+          } @empty {
+            <li>{{ medicaments.erreur() ? 'Le service des médicaments est indisponible.' : 'Aucun médicament enregistré pour le moment.' }}</li>
           }
         </ul>
       </div>
-    </section>
-
-    <section class="cadre rubrique centre">
-      <div class="intro">
-        <h2>Votre code suffit</h2>
-        <p>La pharmacie met les boîtes de côté et le pharmacien confirme dans les 3&nbsp;heures d’ouverture. Présentez ensuite ce code.</p>
-      </div>
-      <app-ticket class="contenu" code="R-55D5PXBM" medicament="Ibuprofène 20 mg/ml" detail="1 flacon" etat="Exemple de réservation confirmée" />
     </section>
   `,
   styles: `
@@ -92,7 +85,6 @@ import { FormulaireRecherche } from './formulaire-recherche';
     .recherche p { margin: 20px 0 28px; font-size: 20px; color: var(--nuit); }
     app-formulaire-recherche { display: block; padding: 22px; border-radius: 34px; background: var(--pate); box-shadow: var(--relief); }
     .rubrique { padding-block: 76px; display: flex; flex-wrap: wrap; gap: 28px 64px; }
-    .centre { align-items: center; }
     .brume { background: #d3ecf7; }
     .intro { flex: 1 1 280px; }
     .intro h2 { margin: 0; font-size: 36px; line-height: 1.1; }
