@@ -6,7 +6,6 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,7 +15,7 @@ import java.util.List;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI medicineOpenApi(@Value("${server.port:8092}") String port) {
+    public OpenAPI medicineOpenApi() {
         SecurityScheme bearer = new SecurityScheme()
                 .type(SecurityScheme.Type.HTTP)
                 .scheme("bearer")
@@ -29,6 +28,6 @@ public class OpenApiConfig {
                         .title("Medicine Service API (MS2)")
                         .version("1.0.0")
                         .description("Référentiel des médicaments et de leurs médicaments de substitution."))
-                .servers(List.of(new Server().url("http://localhost:" + port).description("Local")));
+                .servers(List.of(new Server().url("/")));
     }
 }

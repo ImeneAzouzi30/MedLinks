@@ -17,6 +17,7 @@ import org.example.medicineservice.repository.MedicineRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Base64;
 import java.util.List;
 
 @Service
@@ -47,6 +48,19 @@ public class MedicineService {
         return MedicineMapper.toResponse(getMedicine(id));
     }
 
+    public record Photo(String type, byte[] contenu) {
+    }
+
+    @Transactional(readOnly = true)
+    public Photo photo(Long id) {
+        String image = getMedicine(id).getImageUrl();
+        int virgule = image == null ? -1 : image.indexOf(";base64,");
+        if (virgule < 0 || !image.startsWith("data:image/")) {
+            throw new ResourceNotFoundException("Ce médicament n'a pas de photo");
+        }
+        return new Photo(image.substring(5, virgule), Base64.getDecoder().decode(image.substring(virgule + 8)));
+    }
+
     @Transactional(readOnly = true)
     public List<MedicineResponse> search(String name, String activeIngredient) {
         List<Medicine> result;
@@ -55,7 +69,7 @@ public class MedicineService {
         } else if (activeIngredient != null && !activeIngredient.isBlank()) {
             result = medicineRepository.findByActiveIngredientIgnoreCase(activeIngredient.trim());
         } else {
-            throw new BadRequestException("Provide 'name' or 'activeIngredient' to search");
+            throw new BadRequestException("Indiquez un nom ou un principe actif");
         }
         return result.stream().map(MedicineMapper::toResponse).toList();
     }
@@ -113,14 +127,13 @@ public class MedicineService {
 
     public AlternativeResponse addAlternative(Long medicineId, AlternativeRequest request) {
         if (medicineId.equals(request.alternativeId())) {
-            throw new BadRequestException("A medicine cannot be its own alternative");
+            throw new BadRequestException("Un médicament ne peut pas être son propre substitut");
         }
         Medicine medicine = getMedicine(medicineId);
         Medicine alternative = getMedicine(request.alternativeId());
 
         if (alternativeRepository.existsByMedicineIdAndAlternativeId(medicineId, request.alternativeId())) {
-            throw new ConflictException("Medicine " + request.alternativeId()
-                    + " is already an alternative of medicine " + medicineId);
+            throw new ConflictException("Ce substitut est déjà enregistré");
         }
         MedicineAlternative saved = alternativeRepository.save(
                 new MedicineAlternative(medicine, alternative, request.reason()));
@@ -131,8 +144,7 @@ public class MedicineService {
     public void removeAlternative(Long medicineId, Long alternativeId) {
         getMedicine(medicineId);
         MedicineAlternative link = alternativeRepository.findByMedicineIdAndAlternativeId(medicineId, alternativeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Medicine " + alternativeId
-                        + " is not an alternative of medicine " + medicineId));
+                .orElseThrow(() -> new ResourceNotFoundException("Ce médicament ne fait pas partie des substituts"));
         alternativeRepository.delete(link);
     }
 
@@ -142,6 +154,6 @@ public class MedicineService {
 
     private Medicine getMedicine(Long id) {
         return medicineRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Medicine", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Médicament introuvable : " + id));
     }
 }

@@ -32,12 +32,19 @@ public final class MedicineMapper {
         medicine.setPrescriptionRequired(Boolean.TRUE.equals(request.prescriptionRequired()));
         medicine.setDescription(request.description());
         medicine.setStatus(request.status() != null ? request.status() : MedicineStatus.ACTIVE);
-        medicine.setImageUrl(request.imageUrl());
+        if (request.imageUrl() != null) medicine.setImageUrl(request.imageUrl());
     }
 
     public static MedicineResponse toResponse(Medicine m) {
         return new MedicineResponse(m.getId(), m.getName(), m.getNationalId(), m.getActiveIngredient(), m.getDosage(), m.getForm(),
-                m.getLaboratory(), m.getCategory(), m.isPrescriptionRequired(), m.getDescription(), m.getStatus(), m.getImageUrl());
+                m.getLaboratory(), m.getCategory(), m.isPrescriptionRequired(), m.getDescription(), m.getStatus(), adresseImage(m));
+    }
+
+    /** Adresse de la photo plutôt que la photo : la liste reste légère. v change avec la photo, le navigateur peut la garder. */
+    private static String adresseImage(Medicine m) {
+        String image = m.getImageUrl();
+        if (image == null || !image.startsWith("data:")) return image;
+        return "/api/medicines/" + m.getId() + "/image?v=" + Integer.toHexString(image.hashCode());
     }
 
     public static AlternativeResponse toResponse(MedicineAlternative a) {

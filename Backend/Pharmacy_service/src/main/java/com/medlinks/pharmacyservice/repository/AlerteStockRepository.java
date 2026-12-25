@@ -11,6 +11,8 @@ public interface AlerteStockRepository extends JpaRepository<AlerteStock, Long> 
     Optional<AlerteStock> findFirstByUserIdAndMedicamentIdAndDateDisponibleIsNull(Long userId, Long medicamentId);
     List<AlerteStock> findByMedicamentIdAndDateDisponibleIsNull(Long medicamentId);
 
+    void deleteByMedicamentId(Long medicamentId);
+
     @Query("select new com.medlinks.pharmacyservice.dto.DemandeStockResponse(a.medicamentId, count(a)) from AlerteStock a "
             + "where a.dateDisponible is null group by a.medicamentId order by count(a) desc, a.medicamentId")
     List<DemandeStockResponse> compterDemandes();

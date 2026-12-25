@@ -164,7 +164,8 @@ export class MedicineForm implements OnInit {
     const v = this.form.getRawValue();
     const body: MedicineRequest = {
       ...v,
-      imageUrl: this.photo(),
+      // sans nouvelle photo, le serveur garde l’ancienne
+      imageUrl: this.photo()!.startsWith('data:') ? this.photo() : null,
       nationalId: v.nationalId || null,
       laboratory: v.laboratory || null,
       category: v.category || null,

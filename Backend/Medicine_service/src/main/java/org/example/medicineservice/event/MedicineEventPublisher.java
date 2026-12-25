@@ -6,6 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 
@@ -36,11 +38,25 @@ public class MedicineEventPublisher {
     private void publish(String type, String routingKey, Medicine m) {
         MedicineEvent event = new MedicineEvent(type, m.getId(), m.getName(), m.getActiveIngredient(),
                 Instant.now().toString());
+        // après la fin de la transaction : on n'annonce que ce qui est vraiment enregistré
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    envoyer(routingKey, event);
+                }
+            });
+        } else {
+            envoyer(routingKey, event);
+        }
+    }
+
+    private void envoyer(String routingKey, MedicineEvent event) {
         try {
             rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, routingKey, event);
-            log.info("Event {} published for medicine {}", type, m.getId());
+            log.info("Event {} published for medicine {}", event.type(), event.medicineId());
         } catch (Exception ex) {
-            log.warn("Could not publish {} for medicine {}: {}", type, m.getId(), ex.getMessage());
+            log.warn("Could not publish {} for medicine {}: {}", event.type(), event.medicineId(), ex.getMessage());
         }
     }
 }

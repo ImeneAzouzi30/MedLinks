@@ -1,29 +1,46 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../environments/environment';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { MedicineService } from '../medicine/core/medicine.service';
 import { Medicine } from '../medicine/core/models';
 import { Medicament } from '../modeles';
 
 @Injectable({ providedIn: 'root' })
 export class MedicamentService {
-  private readonly donnees = signal<Medicament[]>([]);
+  private readonly api = inject(MedicineService);
+  private readonly tous = signal<Medicament[]>([]);
+  private readonly arretes = signal(new Set<number>());
 
   readonly erreur = signal(false);
+  /** Le catalogue a répondu, ou échoué. */
+  readonly pret = signal(false);
+  private readonly actifs = computed(() => this.tous().filter((m) => !this.arretes().has(m.id)));
 
   constructor() {
-    inject(HttpClient).get<Medicine[]>(`${environment.apiUrl}/api/medicines`).subscribe({
-      next: (l) => this.donnees.set(l.map(versMedicament)),
-      error: () => this.erreur.set(true),
+    effect((nettoyer) => {
+      this.api.version();
+      const lecture = this.api.findAll().subscribe({
+        next: (l) => {
+          this.tous.set(l.map(versMedicament));
+          this.arretes.set(new Set(l.filter((m) => m.status === 'DISCONTINUED').map((m) => m.id)));
+          this.erreur.set(false);
+          this.pret.set(true);
+        },
+        error: () => {
+          this.erreur.set(true);
+          this.pret.set(true);
+        },
+      });
+      nettoyer(() => lecture.unsubscribe());
     });
   }
 
+  /** Médicaments à proposer ; les arrêtés gardent leur nom dans les anciennes réservations. */
   get liste(): Medicament[] {
-    return this.donnees();
+    return this.actifs();
   }
 
   get(id: number): Medicament {
     return (
-      this.liste.find((m) => m.id === id) ?? {
+      this.tous().find((m) => m.id === id) ?? {
         id, nom: `Médicament n° ${id}`, forme: '', dosage: '', unite: 'boîte', surOrdonnance: false, dessin: 'gelule',
       }
     );

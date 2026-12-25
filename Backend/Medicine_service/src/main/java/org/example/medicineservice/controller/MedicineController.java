@@ -9,11 +9,14 @@ import jakarta.validation.Valid;
 import org.example.medicineservice.dto.MedicineRequest;
 import org.example.medicineservice.dto.MedicineResponse;
 import org.example.medicineservice.service.MedicineService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 
 @RestController
@@ -52,6 +55,16 @@ public class MedicineController {
     @ApiResponse(responseCode = "404", description = "Médicament introuvable")
     public MedicineResponse findById(@Parameter(example = "1") @PathVariable Long id) {
         return medicineService.findById(id);
+    }
+
+    @GetMapping("/{id}/image")
+    @Operation(summary = "Photo d'un médicament")
+    @ApiResponse(responseCode = "200", description = "Photo")
+    @ApiResponse(responseCode = "404", description = "Médicament ou photo introuvable")
+    public ResponseEntity<byte[]> image(@Parameter(example = "1") @PathVariable Long id) {
+        MedicineService.Photo photo = medicineService.photo(id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo.type()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic()).body(photo.contenu());
     }
 
     @PostMapping

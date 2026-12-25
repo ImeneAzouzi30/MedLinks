@@ -46,10 +46,10 @@ import { CatalogBase } from '../core/catalog.base';
           @for (m of rows(); track m.id) {
             <tr>
               <td>@if (m.imageUrl) { <img [src]="m.imageUrl" alt="" width="48" height="48" style="object-fit:contain;float:left;margin-right:10px"> }<a [routerLink]="['/administrateur/medicaments', m.id]"><b>{{ m.name }} {{ m.dosage }}</b></a><small>{{ m.activeIngredient }}, {{ m.form }}</small></td>
-              <td>{{ m.laboratory || '—' }}</td>
-              <td>{{ m.category || '—' }}</td>
-              <td>{{ m.prescriptionRequired ? 'Requise' : 'Non' }}</td>
-              <td><span class="tag" [class.green]="m.status === 'ACTIVE'" [class.red]="m.status !== 'ACTIVE'">{{ m.status === 'ACTIVE' ? 'Actif' : 'Arrêté' }}</span></td>
+              <td data-titre="Laboratoire">{{ m.laboratory || '—' }}</td>
+              <td data-titre="Catégorie">{{ m.category || '—' }}</td>
+              <td data-titre="Ordonnance">{{ m.prescriptionRequired ? 'Requise' : 'Non' }}</td>
+              <td data-titre="État"><span class="tag" [class.green]="m.status === 'ACTIVE'" [class.red]="m.status !== 'ACTIVE'">{{ m.status === 'ACTIVE' ? 'Actif' : 'Arrêté' }}</span></td>
               <td class="nowrap"><button class="link" (click)="open(m)">Modifier</button> <button class="link red" (click)="remove(m)">Supprimer</button></td>
             </tr>
           } @empty { <tr><td colspan="6">Aucun médicament trouvé.</td></tr> }

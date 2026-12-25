@@ -66,7 +66,7 @@ export abstract class DetailBase {
   remove(m: Medicine) {
     this.ui.ask({
       title: `Supprimer ${m.name} ?`,
-      text: 'Ses liens de substitution seront aussi supprimés. Cette action est définitive.',
+      text: 'Il quittera aussi le stock des pharmacies et les listes de substituts. Pour garder l’historique, choisissez plutôt le statut « Arrêté ».',
       action: () => this.api.delete(m.id).subscribe({
         next: () => { this.ui.success('Médicament supprimé'); this.router.navigate([this.base + '/medicaments']); },
         error: e => this.ui.error(errorMessage(e)),

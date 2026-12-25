@@ -1,6 +1,6 @@
 -- Données de démonstration (pharmacies et pharmaciens fictifs) pour essayer le frontend.
 -- À exécuter une seule fois dans pharmacy_db, après un premier démarrage de Pharmacy_service.
--- Les numéros de médicaments 1 à 5 sont ceux de Frontend/src/app/services/medicament.service.ts.
+-- Les stocks ne sont pas remplis : ils dépendent des médicaments enregistrés dans medicine-service.
 SET NAMES utf8mb4;
 
 INSERT INTO pharmacie (nom, adresse, ville, telephone, latitude, longitude, type_pharmacie, garde_active, garde_expire_le, statut, motif_rejet, proprietaire_id,
@@ -19,18 +19,3 @@ INSERT INTO pharmacie (nom, adresse, ville, telephone, latitude, longitude, type
   'Khelifi', 'Omar', 'pharmacien9006@example.com', '20 000 006', 'DEMO-9006', NOW(), NULL, b'1'),
 ('Pharmacie du Port',      'Quai Tarik Ibn Ziad',           'Bizerte',  '72 000 006', 37.2744,  9.8739, 'JOUR', b'0', NULL, 'REJETEE',    'Adresse incomplète', 9007,
   'Bouzid', 'Hela', 'pharmacien9007@example.com', '20 000 007', 'DEMO-9007', NOW(), NOW(), b'1');
-
-INSERT INTO stock (pharmacie_id, medicament_id, quantite, seuil_critique, date_miseajour)
-SELECT p.id, s.medicament_id, s.quantite, s.seuil, NOW()
-FROM pharmacie p
-JOIN (
-  SELECT 9001 AS proprietaire, 1 AS medicament_id, 48 AS quantite, 10 AS seuil
-  UNION ALL SELECT 9001, 2, 23, 8
-  UNION ALL SELECT 9001, 3, 2, 5
-  UNION ALL SELECT 9001, 4, 0, 4
-  UNION ALL SELECT 9002, 1, 15, 5
-  UNION ALL SELECT 9002, 3, 12, 5
-  UNION ALL SELECT 9003, 1, 30, 10
-  UNION ALL SELECT 9003, 5, 9, 5
-  UNION ALL SELECT 9004, 2, 6, 5
-) s ON s.proprietaire = p.proprietaire_id;

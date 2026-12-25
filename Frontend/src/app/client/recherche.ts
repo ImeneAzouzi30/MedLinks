@@ -27,7 +27,7 @@ import { FormulaireRecherche } from './formulaire-recherche';
       <app-formulaire-recherche [q]="q() ?? ''" [ville]="ville() ?? ''" />
 
       @if (choix(); as liste) {
-        <h2>{{ liste.length ? 'Lequel cherchez-vous ?' : 'Vérifiez le nom ou choisissez dans la liste' }}</h2>
+        <h2>{{ medicaments.erreur() ? 'Le catalogue ne répond pas. Réessayez dans quelques minutes.' : liste.length ? 'Lequel cherchez-vous ?' : 'Vérifiez le nom ou choisissez dans la liste' }}</h2>
         <ul class="sans-puces choix">
           @for (m of liste.length ? liste : medicaments.liste; track m.id) {
             <li>
@@ -126,10 +126,10 @@ export class Recherche {
   private readonly trouves = computed(() => this.medicaments.chercher(this.q() ?? ''));
   protected readonly medicament = computed(() => (this.trouves().length === 1 ? this.trouves()[0] : undefined));
   /** Nom inconnu (liste vide) ou ambigu : le client doit choisir. */
-  protected readonly choix = computed(() => (this.q() && !this.medicament() ? this.trouves() : undefined));
+  protected readonly choix = computed(() => (this.q() && this.medicaments.pret() && !this.medicament() ? this.trouves() : undefined));
 
   protected readonly resultats = charger<Lieu[]>((): Observable<Lieu[]> | undefined => {
-    if (this.choix()) return undefined;
+    if (this.choix() || (this.q() && !this.medicaments.pret())) return undefined;
     const m = this.medicament();
     const ville = this.ville();
     if (m) return this.service.disponibilites(m.id, ville);

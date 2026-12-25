@@ -8,6 +8,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 import java.util.Collection;
@@ -23,7 +24,7 @@ public class SecurityConfig {
         // Keycloak range les rôles dans realm_access.roles
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             Map<String, Object> access = jwt.getClaimAsMap("realm_access");
-            Collection<?> roles = access == null ? List.of() : (Collection<?>) access.get("roles");
+            if (access == null || !(access.get("roles") instanceof Collection<?> roles)) return List.of();
             return roles.stream()
                     .<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r))
                     .toList();
@@ -36,7 +37,11 @@ public class SecurityConfig {
                                 "/actuator/health", "/actuator/info", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/medicines/**").permitAll()
                         .anyRequest().hasRole("ADMIN"))
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)));
+                .oauth2ResourceServer(o -> o
+                        // la lecture est publique : un jeton expiré ne doit pas la faire échouer
+                        .bearerTokenResolver(q -> HttpMethod.GET.matches(q.getMethod())
+                                ? null : new DefaultBearerTokenResolver().resolve(q))
+                        .jwt(j -> j.jwtAuthenticationConverter(converter)));
         return http.build();
     }
 }

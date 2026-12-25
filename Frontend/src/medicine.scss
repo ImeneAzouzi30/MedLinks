@@ -57,7 +57,16 @@ a { color: inherit; text-decoration: none; }
 .thumb { width: 68px; height: 68px; flex: none; display: grid; place-items: center; padding: 7px; border-radius: 20px; background: linear-gradient(145deg, #fff, #d2eff9); box-shadow: 0 6px 16px #0a4a7a1f; color: var(--blue); app-pack { width: 100%; height: 100%; }
   &.big { width: 96px; height: 96px; padding: 14px; margin-bottom: 14px; border-radius: 28px; } }
 
-.table { overflow-x: auto; }
+/* pas la place pour toutes les colonnes : chaque ligne devient une fiche */
+.table { container-type: inline-size; }
+@container (max-width: 640px) {
+  table, tbody, tr { display: block; }
+  thead { display: none; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--line); &:last-child { border-bottom: 0; } }
+  td { display: block; padding: 4px 0; border: 0; overflow-wrap: anywhere; }
+  td[data-titre]::before { content: attr(data-titre); display: inline-block; width: 110px; font-weight: 700; color: var(--muted); }
+  .link { min-height: 44px; margin-right: 12px; }
+}
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 12.5px; color: var(--muted); }
 th, td { padding: 13px 10px; border-bottom: 1px solid var(--line); }
@@ -86,9 +95,9 @@ dl { display: grid; grid-template-columns: 170px 1fr; gap: 14px; margin: 0; dt {
 .add-alt { display: grid; gap: 10px; margin-top: 18px; .btn { justify-self: start; } }
 
 /* Fenêtres */
-.overlay { position: fixed; inset: 0; background: #04045e80; z-index: 10; }
-.modal { position: fixed; z-index: 11; top: 50%; left: 50%; translate: -50% -50%; width: min(420px, 92%); padding: 26px; border-radius: 26px; background: #fff; box-shadow: 0 30px 80px #04045e66; }
-.drawer { position: fixed; inset: 12px 12px 12px auto; width: min(540px, 100% - 24px); z-index: 11; display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 80px #04045e66; animation: slide .22s ease-out;
+.overlay { position: fixed; inset: 0; background: #04045e80; z-index: 30; }
+.modal { position: fixed; z-index: 31; top: 50%; left: 50%; translate: -50% -50%; width: min(420px, 92%); padding: 26px; border-radius: 26px; background: #fff; box-shadow: 0 30px 80px #04045e66; }
+.drawer { position: fixed; inset: 12px 12px 12px auto; width: min(540px, 100% - 24px); z-index: 31; display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 80px #04045e66; animation: slide .22s ease-out;
   header { display: flex; justify-content: space-between; align-items: start; padding: 22px 24px; background: var(--soft); h2 { margin: 0; } }
   form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; } }
@@ -97,7 +106,7 @@ dl { display: grid; grid-template-columns: 170px 1fr; gap: 14px; margin: 0; dt {
   .check { display: flex; align-items: center; gap: 10px; align-self: end; padding-bottom: 10px; span { margin: 0; } input { width: 18px; height: 18px; accent-color: var(--blue); } } }
 .err { color: #a5101f; }
 .end { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: grid; gap: 8px; }
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: grid; gap: 8px; }
 .toast { max-width: 360px; padding: 16px 20px; border-radius: 20px; background: var(--navy); color: #fff; font-weight: 800; box-shadow: 0 16px 36px #04045e55; &.error { background: #a5101f; } }
 @keyframes slide { from { translate: 40px 0; opacity: 0; } }
 
