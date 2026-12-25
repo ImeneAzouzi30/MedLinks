@@ -115,10 +115,13 @@ public class KeycloakService {
             return path.substring(path.lastIndexOf('/') + 1);
         } catch (HttpClientErrorException e) {
             System.out.println("KEYCLOAK CREATION ERREUR : " + e.getStatusCode() + " " + e.getResponseBodyAsString());
-            throw new ResponseStatusException(e.getStatusCode(), e.getStatusCode() == HttpStatus.CONFLICT
-                    ? "Cette adresse e-mail est déjà associée à un compte"
-                    : "Le compte n'a pas pu être créé, vérifiez les informations");
+            throw refus(e, "Le compte n'a pas pu être créé, vérifiez les informations");
         }
+    }
+
+    private ResponseStatusException refus(HttpClientErrorException e, String message) {
+        return new ResponseStatusException(e.getStatusCode(), e.getStatusCode() == HttpStatus.CONFLICT
+                ? "Cette adresse e-mail est déjà associée à un compte" : message);
     }
 
     public void changerMotDePasse(String id, String motDePasse) {
@@ -160,12 +163,20 @@ public class KeycloakService {
         envoyer(requete, List.of(r)).toBodilessEntity();
     }
 
+    // l'e-mail est l'identifiant : le realm doit autoriser sa modification (editUsernameAllowed)
     public void modifier(String id, User u) {
         RestClient.RequestBodySpec requete = http.put()
                 .uri(admin() + "/users/" + id)
                 .header("Authorization", adminToken())
                 .contentType(MediaType.APPLICATION_JSON);
-        envoyer(requete, profil(u)).toBodilessEntity();
+        try {
+            envoyer(requete, profil(u)).toBodilessEntity();
+        } catch (HttpClientErrorException e) {
+            System.out.println("KEYCLOAK MODIFICATION ERREUR : " + e.getStatusCode() + " " + e.getResponseBodyAsString());
+            // 401 et 403 viennent du compte administrateur de Keycloak, pas de la personne connectée
+            if (e.getStatusCode() != HttpStatus.BAD_REQUEST && e.getStatusCode() != HttpStatus.CONFLICT) throw e;
+            throw refus(e, "Keycloak a refusé cette modification, vérifiez les informations");
+        }
     }
 
     public void supprimer(String id) {
