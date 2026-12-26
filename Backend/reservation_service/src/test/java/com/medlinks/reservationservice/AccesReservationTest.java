@@ -95,6 +95,21 @@ class AccesReservationTest {
     }
 
     @Test
+    void unClientNeSupprimeDeSaListeQueSesReservations() throws Exception {
+        when(reservations.findAllById(List.of(1L))).thenAnswer(i -> List.of(reservations.findById(1L).orElseThrow()));
+        when(reservations.findAllById(List.of(1L, 2L))).thenAnswer(i -> List.of(reservations.findById(1L).orElseThrow(), reservations.findById(2L).orElseThrow()));
+        attendre(masquage("1"), null, 401);
+        attendre(masquage("1"), "PATIENT", 204);
+        attendre(masquage("1,2"), "PATIENT", 403);
+        attendre(masquage(""), "PATIENT", 400);
+        verify(service, times(1)).masquer(any());
+    }
+
+    private MockHttpServletRequestBuilder masquage(String ids) {
+        return patch("/api/reservations/masquage").contentType(MediaType.APPLICATION_JSON).content("{\"ids\":[" + ids + "]}");
+    }
+
+    @Test
     void seulLAdministrateurLitLesStatistiques() throws Exception {
         attendre(get("/api/reservations/statistiques"), null, 401);
         attendre(get("/api/reservations/statistiques"), "PATIENT", 403);

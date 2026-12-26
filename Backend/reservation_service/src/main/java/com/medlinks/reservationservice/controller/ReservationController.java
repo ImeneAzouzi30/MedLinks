@@ -78,6 +78,18 @@ public class ReservationController {
         service.annulerPanier(panier);
     }
 
+    @PatchMapping("/masquage")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Supprimer des réservations terminées de la liste du client",
+            description = "Elles sont marquées « masquee » : la pharmacie les garde dans son historique.")
+    @ApiResponse(responseCode = "204", description = "Réservations masquées")
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Une réservation est encore en cours", content = @Content)
+    public void masquer(@Valid @RequestBody MasquageRequest m) {
+        acces.clientDeToutes(m.ids());
+        service.masquer(m.ids());
+    }
+
     @GetMapping
     @Operation(summary = "Réservations d'un client, d'une pharmacie ou par code")
     @ApiResponse(responseCode = "200", description = "Liste, de la plus récente à la plus ancienne")

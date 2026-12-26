@@ -53,6 +53,10 @@ public class Reservation {
     private LocalDateTime dateLimiteRetrait;
     private LocalDateTime dateRetrait;
 
+    // le client l'a supprimée de sa liste ; la pharmacie et l'ordonnance la gardent
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean masquee;
+
     // empêche par exemple une confirmation et une annulation simultanées
     @Version
     private Long version;

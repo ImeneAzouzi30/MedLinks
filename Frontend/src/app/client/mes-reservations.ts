@@ -37,8 +37,8 @@ function lireGardees(): string[] {
   template: `
     <app-bandeau titre="Mes réservations" [sousTitre]="resume()" />
     <div class="cadre page pile">
-      @if (reservations.donnees(); as toutes) {
-        @if (toutes.length) {
+      @if (reservations.donnees()) {
+        @if (groupes().length) {
           <div class="rangee">
             <a class="btn" routerLink="/medicaments"><app-icone nom="plus" />Nouvelle réservation</a>
             @if (aRetirer().length && enAttente().length) {<button class="btn clair" type="button" (click)="allerA(titreAttente())">En attente du pharmacien ({{ enAttente().length }})</button>}
@@ -106,7 +106,10 @@ function lireGardees(): string[] {
         }
         @if (passees().length) {
           <section>
-            <h2 #hautPassees class="titre-section" tabindex="-1">Passées</h2>
+            <div class="rangee entre">
+              <h2 #hautPassees class="titre-section" tabindex="-1">Passées</h2>
+              <button class="btn danger-clair" type="button" (click)="demanderSuppression(passees())"><app-icone nom="corbeille" />Tout supprimer</button>
+            </div>
             <ul class="sans-puces">
               @for (g of passees(); track g.cle) {
                 @let r = g.premiere;
@@ -116,12 +119,13 @@ function lireGardees(): string[] {
                   <div class="delai"><app-badge [nom]="r.statut" /><div>{{ r.statut === 'ANNULEE' && !r.motifRefus ? 'Annulée par vous' : finReservation(r) }}</div></div>
                   <button class="lien" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button>
                   <a class="lien" routerLink="/recherche" [queryParams]="g.lignes.length > 1 ? {} : { q: medicaments.libelle(r.medicamentId) }">{{ r.statut === 'REFUSEE' ? 'Chercher ailleurs' : 'Réserver à nouveau' }}</a>
+                  <button class="btn danger-clair corbeille" type="button" (click)="demanderSuppression([g])" title="Supprimer" [attr.aria-label]="'Supprimer ' + titre(g) + ', ' + g.code"><app-icone nom="corbeille" /></button>
                 </li>
               }
             </ul>
           </section>
         }
-        @if (!toutes.length) {
+        @if (!groupes().length) {
           <section>
             <h2 class="titre-section">Aucune réservation</h2>
             <p class="gris">Cherchez un médicament, puis réservez-le dans la pharmacie de votre choix.</p>
@@ -159,6 +163,16 @@ function lireGardees(): string[] {
           <button class="btn danger" type="button" [disabled]="envoi()" (click)="annuler(g)">Annuler la réservation</button>
         </div>
       </app-fenetre>
+    } @else if (aSupprimer(); as liste) {
+      <app-fenetre [titre]="liste.length > 1 ? 'Supprimer vos ' + liste.length + ' réservations passées ?' : 'Supprimer cette réservation ?'" (ferme)="aSupprimer.set(undefined)">
+        @if (liste.length === 1) {<p>{{ contenu(liste[0]) }}, {{ nomPharmacie(liste[0]) }}.</p>}
+        <p>{{ liste.length > 1 ? 'Elles disparaissent' : 'Elle disparaît' }} de votre liste, sans retour possible. La pharmacie garde son historique.</p>
+        @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
+        <div class="actions-fenetre">
+          <button class="btn clair" type="button" (click)="aSupprimer.set(undefined)">Garder</button>
+          <button class="btn danger" type="button" [disabled]="envoi()" (click)="supprimer(liste)">{{ liste.length > 1 ? 'Tout supprimer' : 'Supprimer' }}</button>
+        </div>
+      </app-fenetre>
     }
   `,
   styles: `
@@ -181,6 +195,9 @@ function lireGardees(): string[] {
     .delai strong { display: block; margin-bottom: 8px; color: var(--nuit); }
     .delai > div { margin-top: 6px; font-size: 15px; overflow-wrap: anywhere; }
     .passee .lien { flex: 0 0 170px; }
+    .corbeille { flex: none; width: 44px; padding: 0; }
+    .entre { margin-bottom: 14px; }
+    .entre .titre-section { margin: 0; }
   `,
 })
 export class MesReservations {
@@ -199,7 +216,7 @@ export class MesReservations {
   private readonly liste = charger(() => this.pharmacies.lister());
   protected readonly lieux = computed(() => new Map(this.liste.donnees()?.map((p) => [p.id, p])));
 
-  private readonly groupes = computed(() => regrouper(this.reservations.donnees() ?? []));
+  protected readonly groupes = computed(() => regrouper((this.reservations.donnees() ?? []).filter((r) => !r.masquee)));
   /** La plus urgente d'abord. */
   protected readonly aRetirer = computed(() =>
     this.groupes()
@@ -233,6 +250,8 @@ export class MesReservations {
   protected readonly lignesVues = computed(() => (this.reservations.donnees() ?? []).filter((r) => r.panier === this.aVoir()));
 
   protected readonly aAnnuler = signal<Groupe | undefined>(undefined);
+  /** Réservations passées à retirer de la liste : une seule, ou toutes. */
+  protected readonly aSupprimer = signal<Groupe[] | undefined>(undefined);
   protected readonly erreur = signal('');
   protected readonly envoi = signal(false);
 
@@ -302,6 +321,26 @@ export class MesReservations {
         this.envoi.set(false);
         this.erreur.set(messageErreur(e));
         this.reservations.relancer();
+      },
+    });
+  }
+
+  protected demanderSuppression(liste: Groupe[]): void {
+    this.erreur.set('');
+    this.aSupprimer.set(liste);
+  }
+
+  protected supprimer(liste: Groupe[]): void {
+    this.envoi.set(true);
+    this.service.masquer(liste.flatMap((g) => g.lignes.map((r) => r.id))).subscribe({
+      next: () => {
+        this.envoi.set(false);
+        this.aSupprimer.set(undefined);
+        this.reservations.relancer();
+      },
+      error: (e: unknown) => {
+        this.envoi.set(false);
+        this.erreur.set(messageErreur(e));
       },
     });
   }

@@ -7,7 +7,6 @@ import { DetailReservation } from '../partage/detail-reservation';
 import { Fenetre } from '../partage/fenetre';
 import { FenetreMotif } from '../partage/fenetre-motif';
 import { Jauge } from '../partage/jauge';
-import { VoirOrdonnance } from '../partage/voir-ordonnance';
 import { messageErreur } from '../services/chargement';
 import { finReservation, jourHeure, tempsRestant } from '../services/formats';
 import { Groupe, regrouper } from '../services/groupes';
@@ -17,64 +16,58 @@ import { ReservationService } from '../services/reservation.service';
 /** Réservations d'une pharmacie, un panier par ligne : confirmation, refus, remise au client et annulation. */
 @Component({
   selector: 'app-table-reservations',
-  imports: [Avis, Badge, DetailReservation, Fenetre, FenetreMotif, Jauge, VoirOrdonnance],
+  imports: [Avis, Badge, DetailReservation, Fenetre, FenetreMotif, Jauge],
   template: `
     @if (erreur() && !aRefuser() && !aRemettre()) {<app-avis titre="Décision non enregistrée" [texte]="erreur()" />}
     <div class="defile">
       <table class="tableau">
         <thead>
-          <tr><th scope="col">Médicament</th><th scope="col">Client</th><th scope="col">Code</th><th scope="col">{{ attente() ? 'Répondre avant' : 'État' }}</th><th scope="col">Action</th></tr>
+          <tr><th scope="col">Client</th><th scope="col">Médicaments</th><th scope="col">{{ attente() ? 'Répondre avant' : 'État' }}</th><th scope="col">Action</th></tr>
         </thead>
         <tbody>
           @for (g of groupes(); track g.cle) {
             <tr>
-              <th scope="row">
-                @for (r of g.lignes; track r.id) {
-                  <div class="ligne">
-                    <div>{{ medicaments.libelle(r.medicamentId) }}<span>{{ medicaments.quantite(r.medicamentId, r.quantite) }}{{ medicaments.get(r.medicamentId).surOrdonnance ? ', sur ordonnance' : '' }}</span></div>
-                    @if (g.statut === 'EN_ATTENTE' && g.lignes.length > 1) {
-                      <button class="lien rouge" type="button" [disabled]="envoi()" (click)="ouvrirRefus(g, r)" [attr.aria-label]="'Refuser seulement ' + medicaments.libelle(r.medicamentId)">Refuser celui-ci</button>
-                    }
-                  </div>
-                }
-                @for (o of ordonnances(g); track o.id) {<app-voir-ordonnance [id]="o.id" [pour]="o.pour" />} @empty {@if (surOrdonnance(g)) {<small>Aucune ordonnance jointe</small>}}
+              <th scope="row" class="client">
+                {{ nomClient(g.premiere) }}<span>{{ g.code }}</span>
               </th>
-              <td class="client" data-titre="Client">{{ nomClient(g.premiere) }}</td>
-              <td class="code" data-titre="Code">{{ g.code }}<br /><button class="lien" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button></td>
+              <td class="medicaments" data-titre="Médicaments">
+                <strong>{{ g.lignes.length }} médicament{{ g.lignes.length > 1 ? 's' : '' }}</strong>
+                <button class="btn clair" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button>
+              </td>
               @if (g.statut === 'EN_ATTENTE') {
                 @let reste = tempsRestant(g.premiere);
                 <td data-titre="Répondre avant">
                   <strong class="heure">{{ jourHeure(g.premiere.dateExpiration) }}</strong>
                   @if (reste) {<app-jauge [valeur]="reste" [ton]="reste < 33 ? 'attention' : ''" [libelle]="'Temps restant : ' + reste + ' %'" />} @else {<small class="retard">En retard, le client attend</small>}
                 </td>
-                <td>
-                  <div class="rangee">
+                <td class="action">
+                  <div class="boutons">
                     <button class="btn" type="button" [disabled]="!pret(g) || envoi()" (click)="envoyer(service.confirmer(g.code))" [attr.aria-label]="'Confirmer ' + g.code">{{ g.lignes.length > 1 ? 'Tout confirmer' : 'Confirmer' }}</button>
-                    <button class="lien rouge" type="button" [disabled]="envoi()" (click)="ouvrirRefus(g)" [attr.aria-label]="'Refuser ' + g.code">{{ g.lignes.length > 1 ? 'Tout refuser' : 'Refuser' }}</button>
+                    <button class="btn danger-clair" type="button" [disabled]="envoi()" (click)="ouvrirRefus(g)" [attr.aria-label]="'Refuser ' + g.code">{{ g.lignes.length > 1 ? 'Tout refuser' : 'Refuser' }}</button>
                   </div>
                   @if (!pret(g)) {<small role="status">Confirmation en cours…</small>}
                 </td>
               } @else {
                 <td data-titre="État"><app-badge [nom]="g.statut" />@if (g.statut === 'CONFIRMEE' && g.premiere.dateLimiteRetrait; as limite) {<small>Date limite : {{ jourHeure(limite) }}</small>}</td>
-                <td class="motif">
+                <td class="action">
                   @if (g.statut === 'CONFIRMEE') {
-                    <div class="rangee">
+                    <div class="boutons">
                       <button class="btn" type="button" [disabled]="envoi()" (click)="ouvrirRemise(g)" [attr.aria-label]="'Remettre ' + g.code + ' au client'">Remis au client</button>
-                      <button class="lien rouge" type="button" [disabled]="envoi()" (click)="ouvrirRefus(g)" [attr.aria-label]="'Annuler ' + g.code">Annuler</button>
+                      <button class="btn danger-clair" type="button" [disabled]="envoi()" (click)="ouvrirRefus(g)" [attr.aria-label]="'Annuler ' + g.code">Annuler</button>
                     </div>
                   } @else {{{ finReservation(g.premiere) }}}
                 </td>
               }
             </tr>
           } @empty {
-            <tr><td colspan="5" class="vide">{{ vide() }}</td></tr>
+            <tr><td colspan="4" class="vide">{{ vide() }}</td></tr>
           }
         </tbody>
       </table>
     </div>
 
     @if (lignesVues().length) {
-      <app-detail-reservation [lignes]="lignesVues()" [client]="nomClient(lignesVues()[0])" (ferme)="aVoir.set(undefined)" />
+      <app-detail-reservation [lignes]="lignesVues()" [client]="nomClient(lignesVues()[0])" [refusable]="!envoi()" (refuser)="refuserLigne($event)" (ferme)="aVoir.set(undefined)" />
     }
     @if (aRemettre(); as g) {
       <app-fenetre [titre]="'Boîtes remises pour ' + g.code + ' ?'" (ferme)="aRemettre.set(undefined)">
@@ -98,17 +91,20 @@ import { ReservationService } from '../services/reservation.service';
     }
   `,
   styles: `
-    .client { font-weight: 700; color: var(--nuit); overflow-wrap: anywhere; }
-    .code { white-space: nowrap; }
-    .heure { display: inline-block; margin-right: 10px; }
-    .rangee { gap: 4px 18px; flex-wrap: nowrap; }
-    .ligne { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; }
-    .ligne + .ligne { margin-top: 8px; }
-    .ligne .lien { flex: none; font-size: 14px; }
-    app-voir-ordonnance { margin-top: 10px; }
+    .client { overflow-wrap: anywhere; }
+    .heure { display: block; margin-bottom: 6px; }
+    .action { width: 176px; }
+    .boutons { display: grid; gap: 8px; }
+    .boutons .btn, .medicaments .btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
+    .medicaments strong { display: block; margin-bottom: 8px; color: var(--nuit); }
     small { display: block; margin-top: 4px; color: var(--gris); }
     .retard { color: var(--rouge); font-weight: 700; }
-    .motif { max-width: 280px; overflow-wrap: anywhere; }
+    .action { overflow-wrap: anywhere; }
+    @container (max-width: 699px) {
+      .action { width: auto; }
+      .medicaments strong { margin: 0; }
+      .boutons { flex: 1 1 100%; }
+    }
     app-avis { margin-bottom: 16px; }
     ul { margin: 0; padding-left: 20px; }
   `,
@@ -151,17 +147,6 @@ export class TableReservations {
     return g.lignes.some((r) => this.medicaments.get(r.medicamentId).surOrdonnance);
   }
 
-  /** Une seule pour le panier le plus souvent ; sinon les médicaments de chacune sont nommés. */
-  protected ordonnances(g: Groupe): { id: string; pour: string }[] {
-    const ids = [...new Set(g.lignes.flatMap((r) => r.ordonnanceId ?? []))];
-    return ids.map((id) => ({
-      id,
-      pour: ids.length > 1
-        ? g.lignes.filter((r) => r.ordonnanceId === id).map((r) => this.medicaments.libelle(r.medicamentId)).join(', ')
-        : '',
-    }));
-  }
-
   protected nomClient(r: Reservation): string {
     return r.nomClient || `Client n° ${r.userId}`;
   }
@@ -177,6 +162,12 @@ export class TableReservations {
   protected ouvrirRefus(groupe: Groupe, ligne?: Reservation): void {
     this.erreur.set('');
     this.aRefuser.set({ groupe, ligne });
+  }
+
+  /** Depuis le détail, qui reste ouvert dessous et montre ensuite la réponse. */
+  protected refuserLigne(ligne: Reservation): void {
+    const groupe = regrouper(this.lignesVues()).find((g) => g.lignes.some((r) => r.id === ligne.id));
+    if (groupe) this.ouvrirRefus(groupe, ligne);
   }
 
   protected ouvrirRemise(g: Groupe): void {

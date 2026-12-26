@@ -42,6 +42,10 @@ public class AccesReservation {
 
     public void clientDe(Long id) { reservations.findById(id).ifPresent(r -> exiger(estClient(r.getUserId()))); }
 
+    public void clientDeToutes(List<Long> ids) {
+        reservations.findAllById(ids).stream().map(Reservation::getUserId).distinct().forEach(this::client);
+    }
+
     public void clientDuPanier(String panier) {
         premiere(panier).forEach(r -> exiger(estClient(r.getUserId())));
     }

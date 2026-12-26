@@ -13,7 +13,7 @@ const IMAGES = ['image/jpeg', 'image/png'];
   selector: 'app-voir-ordonnance',
   imports: [Fenetre, Icone],
   template: `
-    <button class="btn clair" type="button" [class.long]="pour()" [disabled]="lecture()" (click)="ouvrir()"><app-icone nom="document" />{{ lecture() ? 'Ouverture…' : pour() ? 'Ordonnance : ' + pour() : 'Voir l’ordonnance' }}</button>
+    <button class="btn clair" type="button" [disabled]="lecture()" (click)="ouvrir()"><app-icone nom="document" />{{ lecture() ? 'Ouverture…' : 'Voir l’ordonnance' }}</button>
     @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
     @if (ordonnance(); as o) {
       <app-fenetre [titre]="'Ordonnance du Dr ' + o.doctorName" (ferme)="fermer()">
@@ -29,7 +29,6 @@ const IMAGES = ['image/jpeg', 'image/png'];
   styles: `
     :host { display: inline-block; }
     .btn { min-height: 40px; padding-inline: 16px; font-size: 15px; }
-    .long { white-space: normal; }
     p { margin: 0 0 12px; }
     img, iframe { display: block; width: 100%; box-sizing: border-box; border: 1.5px solid var(--contour); border-radius: 18px; background: #fff; }
     img { max-height: 60vh; object-fit: contain; }
@@ -38,8 +37,6 @@ const IMAGES = ['image/jpeg', 'image/png'];
 })
 export class VoirOrdonnance {
   readonly id = input.required<string>();
-  /** Médicaments concernés, quand un panier a plusieurs ordonnances. */
-  readonly pour = input('');
   private readonly service = inject(OrdonnanceService);
   private readonly assainir = inject(DomSanitizer);
   protected readonly ordonnance = signal<Ordonnance | undefined>(undefined);

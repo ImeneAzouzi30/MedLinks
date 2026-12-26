@@ -171,6 +171,16 @@ public class ReservationService {
 
     public void annulerPanier(String panier) { annuler(duPanier(panier)); }
 
+    // le client vide sa liste ; rien n'est effacé, la pharmacie garde son historique
+    public void masquer(List<Long> ids) {
+        List<Reservation> lignes = repo.findAllById(ids);
+        if (lignes.isEmpty()) throw new NotFoundException("Réservation introuvable");
+        if (lignes.stream().anyMatch(r -> EN_COURS.contains(r.getStatut())))
+            throw new ConflictException("Une réservation en cours ne peut pas être supprimée : annulez-la d'abord");
+        lignes.forEach(r -> r.setMasquee(true));
+        repo.saveAll(lignes);
+    }
+
     private List<ReservationResponse> decider(List<Reservation> toutes, DecisionRequest d) {
         List<Reservation> lignes = enAttente(toutes);
         if (!d.confirmee()) {
@@ -393,6 +403,6 @@ public class ReservationService {
         return new ReservationResponse(r.getId(), r.getCode(), r.codePanier(), r.getUserId(), r.getNomClient(), r.getPharmacieId(),
                 r.getMedicamentId(), r.getQuantite(), r.getOrdonnanceId(), r.getStatut(), r.getEtatStock() == EtatStock.BLOQUE,
                 r.getStatut() == StatutReservation.EN_ATTENTE && r.getEtatStock() == EtatStock.DEMANDE, r.getMotifRefus(), r.getDateCreation(), r.getDateExpiration(),
-                r.getDateLimiteRetrait(), r.getDateRetrait());
+                r.getDateLimiteRetrait(), r.getDateRetrait(), r.isMasquee());
     }
 }

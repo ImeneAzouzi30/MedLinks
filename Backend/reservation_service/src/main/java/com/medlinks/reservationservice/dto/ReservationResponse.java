@@ -9,4 +9,5 @@ public record ReservationResponse(
         StatutReservation statut, boolean stockBloque,
         boolean confirmationEnCours, String motifRefus,
         LocalDateTime dateCreation, LocalDateTime dateExpiration,
-        LocalDateTime dateLimiteRetrait, LocalDateTime dateRetrait) {}
+        LocalDateTime dateLimiteRetrait, LocalDateTime dateRetrait,
+        boolean masquee) {}

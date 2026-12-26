@@ -28,6 +28,7 @@ import { VoirOrdonnance } from './voir-ordonnance';
           <li>
             <div><strong>{{ medicaments.libelle(r.medicamentId) }}</strong><span>{{ medicaments.quantite(r.medicamentId, r.quantite) }}{{ medicaments.get(r.medicamentId).surOrdonnance ? ', sur ordonnance' : ', sans ordonnance' }}</span></div>
             <app-badge [nom]="r.statut" />
+            @if (refusable() && enAttente() > 1 && r.statut === 'EN_ATTENTE') {<button class="lien rouge" type="button" (click)="refuser.emit(r)" [attr.aria-label]="'Refuser seulement ' + medicaments.libelle(r.medicamentId)">Refuser celui-ci</button>}
             @if (r.motifRefus) {<p>Motif : {{ r.motifRefus }}</p>}
           </li>
         }
@@ -58,6 +59,9 @@ export class DetailReservation {
   readonly lignes = input.required<Reservation[]>();
   /** Nom du client, affiché au pharmacien. */
   readonly client = input('');
+  /** Le pharmacien peut refuser un médicament en gardant les autres. */
+  readonly refusable = input(false);
+  readonly refuser = output<Reservation>();
   readonly ferme = output<void>();
 
   private readonly pharmacies = inject(PharmacieService);
@@ -65,6 +69,7 @@ export class DetailReservation {
   protected readonly horaires = horaires;
   protected readonly jourHeure = jourHeure;
   protected readonly premiere = computed(() => this.lignes()[0]);
+  protected readonly enAttente = computed(() => this.lignes().filter((r) => r.statut === 'EN_ATTENTE').length);
   private readonly pharmacieId = computed(() => this.premiere().pharmacieId);
   protected readonly pharmacie = charger(() => this.pharmacies.get(this.pharmacieId()));
 

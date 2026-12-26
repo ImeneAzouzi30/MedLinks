@@ -170,6 +170,8 @@ export interface Reservation {
   /** Remplie à la confirmation. */
   dateLimiteRetrait: string | null;
   dateRetrait: string | null;
+  /** Supprimée de la liste du client ; la pharmacie la garde. */
+  masquee: boolean;
 }
 
 export type NomForme = 'gelule' | 'rond' | 'oblong' | 'plaquette' | 'flacon' | 'spray';

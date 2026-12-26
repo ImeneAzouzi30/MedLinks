@@ -431,6 +431,19 @@ class ReservationServiceTest {
     }
 
     @Test
+    void leClientSupprimeSeulementUneReservationTerminee() {
+        creer(1);
+        when(repo.findAllById(List.of(1L))).thenAnswer(i -> List.of(enBase));
+        assertThatThrownBy(() -> a(MIDI).masquer(List.of(1L))).isInstanceOf(ConflictException.class);
+        assertThat(enBase.isMasquee()).isFalse();
+        a(MIDI).annuler(1L);
+        a(MIDI).masquer(List.of(1L));
+        assertThat(a(MIDI).get(1L).masquee()).isTrue();
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.ANNULEE);
+        assertThatThrownBy(() -> a(MIDI).masquer(List.of(99L))).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
     void rechercheSansCritereEstRefusee() {
         assertThatThrownBy(() -> a(MIDI).rechercher(null, null, null, StatutReservation.EN_ATTENTE))
                 .isInstanceOf(IllegalArgumentException.class);

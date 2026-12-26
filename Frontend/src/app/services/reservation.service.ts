@@ -69,6 +69,11 @@ export class ReservationService {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
 
+  /** Retire des réservations terminées de la liste du client. */
+  masquer(ids: number[]): Observable<void> {
+    return this.http.patch<void>(`${this.url}/masquage`, { ids });
+  }
+
   annuler(code: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/panier/${code}`);
   }
