@@ -3,7 +3,6 @@ package com.medlinks.prescription.dto;
 import com.medlinks.prescription.model.PrescriptionItem;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import lombok.AllArgsConstructor;
@@ -27,7 +26,7 @@ public class PrescriptionCreateRequest {
     @PastOrPresent(message = "La date d'émission ne peut pas être dans le futur")
     private LocalDate issueDate;
 
-    @NotEmpty(message = "L'ordonnance doit comporter au moins une ligne de médicament (items)")
+    /** Facultatif : les médicaments sont ceux des réservations auxquelles l'ordonnance est jointe. */
     @Valid
     private List<PrescriptionItem> items;
 }

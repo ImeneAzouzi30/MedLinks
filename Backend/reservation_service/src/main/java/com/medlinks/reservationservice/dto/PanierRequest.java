@@ -8,5 +8,7 @@ import java.util.List;
 public record PanierRequest(
         @NotNull Long userId, @NotNull Long pharmacieId, @NotEmpty @Size(max = 10) List<@Valid @NotNull Ligne> lignes) {
 
-    public record Ligne(@NotNull Long medicamentId, @Min(1) int quantite) {}
+    // ordonnanceId : obligatoire si le médicament est sur ordonnance ; la même peut servir à plusieurs lignes
+    public record Ligne(@NotNull Long medicamentId, @Min(1) int quantite,
+                        @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String ordonnanceId) {}
 }

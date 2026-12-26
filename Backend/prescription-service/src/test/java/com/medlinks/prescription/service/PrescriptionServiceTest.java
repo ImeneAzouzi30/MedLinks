@@ -1,10 +1,12 @@
 package com.medlinks.prescription.service;
 
+import com.medlinks.prescription.client.ReservationClient;
 import com.medlinks.prescription.dto.MedicineDto;
 import com.medlinks.prescription.dto.PrescriptionCreateRequest;
 import com.medlinks.prescription.dto.PrescriptionResponse;
 import com.medlinks.prescription.dto.RejectRequest;
 import com.medlinks.prescription.exception.ConflictException;
+import com.medlinks.prescription.exception.ForbiddenException;
 import com.medlinks.prescription.exception.ResourceNotFoundException;
 import com.medlinks.prescription.messaging.PrescriptionEventPublisher;
 import com.medlinks.prescription.model.Prescription;
@@ -22,6 +24,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,6 +45,9 @@ class PrescriptionServiceTest {
 
     @Mock
     private PrescriptionEventPublisher prescriptionEventPublisher;
+
+    @Mock
+    private ReservationClient reservationClient;
 
     @InjectMocks
     private PrescriptionService prescriptionService;
@@ -149,6 +155,26 @@ class PrescriptionServiceTest {
         assertEquals(ValidationStatus.REJECTED, response.getValidationStatus());
         assertEquals("Illisible", response.getRejectionReason());
         verify(prescriptionEventPublisher, times(1)).publishRejected(any(Prescription.class));
+    }
+
+    @Test
+    void testDeletePrescription_ThrowsConflict_WhenLinkedToReservation() {
+        when(prescriptionRepository.findById("presc-123")).thenReturn(Optional.of(samplePrescription));
+        when(reservationClient.getByPrescription("presc-123")).thenReturn(List.of(Map.of("statut", "RETIREE")));
+
+        assertThrows(ConflictException.class, () -> prescriptionService.deletePrescription("presc-123", 1L));
+        verify(prescriptionRepository, never()).delete(any());
+        verify(fileStorageService, never()).deleteFile(any());
+    }
+
+    @Test
+    void testPharmacist_ReadsOnlyPrescriptionsOfItsReservations() {
+        when(prescriptionRepository.findById("presc-123")).thenReturn(Optional.of(samplePrescription));
+        when(reservationClient.getByPrescription("presc-123")).thenReturn(List.of());
+        assertThrows(ForbiddenException.class, () -> prescriptionService.getPrescriptionDocument("presc-123", 2L, "PHARMACIST"));
+
+        when(reservationClient.getByPrescription("presc-123")).thenReturn(List.of(Map.of("statut", "EN_ATTENTE")));
+        assertEquals("presc-123", prescriptionService.getPrescriptionById("presc-123", 2L, "PHARMACIST").getId());
     }
 
     @Test

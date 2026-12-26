@@ -19,9 +19,7 @@ export function messageDecision(n: DecisionPharmacie): Message {
 export function messagePharmacie(n: NotificationReservation, m: MedicamentService): Message {
   const [ton, titre, suite] = ({
     NOUVELLE: ['info', 'Nouvelle réservation', 'Vérifiez le stock, puis confirmez ou refusez.'],
-    ANNULEE: n.motif
-      ? (['info', 'Demande annulée', `${n.motif}. Vous n’avez rien à faire.`] as const)
-      : (['info', 'Réservation annulée par le client', 'Si des boîtes étaient mises de côté, elles reviennent en stock.'] as const),
+    ANNULEE: ['info', 'Réservation annulée par le client', 'Si des boîtes étaient mises de côté, elles reviennent en stock.'],
     EXPIREE: ['alerte', 'Réservation expirée sans réponse', 'Les boîtes reviennent en stock.'],
     NON_RETIREE: ['info', 'Réservation non retirée', 'Le client n’est pas venu. Les boîtes reviennent en stock.'],
     CONFIRMEE: ['succes', 'Réservation confirmée', ''],

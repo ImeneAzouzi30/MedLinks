@@ -9,6 +9,7 @@ import java.util.*;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
     Optional<Reservation> findByCode(String code);
+    List<Reservation> findByOrdonnanceId(String ordonnanceId);
     List<Reservation> findByStatutAndDateLimiteRetraitLessThanEqual(StatutReservation statut, LocalDateTime date);
     List<Reservation> findByStatutAndDateLimiteRetraitIsNull(StatutReservation statut);
     List<Reservation> findByEtatStockIn(Collection<EtatStock> etats);

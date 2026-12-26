@@ -1,11 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../auth.service';
+import { Reservation } from '../modeles';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
 import { Bandeau } from '../partage/bandeau';
 import { Dessin } from '../partage/dessin';
+import { DetailReservation } from '../partage/detail-reservation';
 import { Fenetre } from '../partage/fenetre';
 import { Icone } from '../partage/icone';
 import { Jauge } from '../partage/jauge';
@@ -17,15 +20,30 @@ import { MedicamentService } from '../services/medicament.service';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
 
+const CLE_GARDEES = 'medlinks-demandes-gardees';
+
+function lireGardees(): string[] {
+  try {
+    const l: unknown = JSON.parse(localStorage.getItem(CLE_GARDEES) ?? '[]');
+    return Array.isArray(l) ? l.filter((c) => typeof c === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 @Component({
   selector: 'app-mes-reservations',
-  imports: [Attente, Avis, Badge, Bandeau, Dessin, Fenetre, Icone, Jauge, RouterLink, Ticket],
+  imports: [Attente, Avis, Badge, Bandeau, DetailReservation, Dessin, Fenetre, Icone, Jauge, RouterLink, Ticket],
   template: `
     <app-bandeau titre="Mes réservations" [sousTitre]="resume()" />
     <div class="cadre page pile">
       @if (reservations.donnees(); as toutes) {
         @if (toutes.length) {
-          <a class="btn nouvelle" routerLink="/medicaments"><app-icone nom="plus" />Nouvelle réservation</a>
+          <div class="rangee">
+            <a class="btn" routerLink="/medicaments"><app-icone nom="plus" />Nouvelle réservation</a>
+            @if (aRetirer().length && enAttente().length) {<button class="btn clair" type="button" (click)="allerA(titreAttente())">En attente du pharmacien ({{ enAttente().length }})</button>}
+            @if ((aRetirer().length || enAttente().length) && passees().length) {<button class="btn clair" type="button" (click)="allerA(titrePassees())">Passées ({{ passees().length }})</button>}
+          </div>
         }
         @if (aRetirer().length) {
           <section>
@@ -49,6 +67,8 @@ import { ReservationService } from '../services/reservation.service';
                   @if (lieux().get(g.pharmacieId); as p) {
                     <a class="btn nuit" target="_blank" rel="noopener" [href]="itineraire(p)" [attr.aria-label]="'Itinéraire vers ' + p.nom + ' dans Google Maps'"><app-icone nom="route" />Itinéraire</a>
                   }
+                  <button class="btn clair" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button>
+                  @if (autresDemandes(g); as autres) {@if (autres.length) {<button class="btn sombre" type="button" (click)="ouvrirAutres(g)">Annuler mes autres demandes</button>}}
                   <button class="btn sombre" type="button" (click)="demanderAnnulation(g)" [attr.aria-label]="'Annuler ' + g.code">Annuler</button>
                 </app-ticket>
               }
@@ -57,8 +77,8 @@ import { ReservationService } from '../services/reservation.service';
         }
         @if (enAttente().length) {
           <section>
-            <h2 class="titre-section">En attente du pharmacien</h2>
-            <p class="gris regle">Vous pouvez demander le même médicament à plusieurs pharmacies. La première qui confirme garde votre demande, les autres sont annulées toutes seules.</p>
+            <h2 #hautAttente class="titre-section" tabindex="-1">En attente du pharmacien</h2>
+            <p class="gris regle">Vous pouvez demander le même médicament à plusieurs pharmacies. Quand l’une accepte, nous vous proposons d’annuler les autres.</p>
             <ul class="sans-puces tickets">
               @for (g of enAttente(); track g.cle) {
                 @let r = g.premiere;
@@ -76,7 +96,7 @@ import { ReservationService } from '../services/reservation.service';
                     <div>Code {{ g.code }}</div>
                   </div>
                   <div class="rangee">
-                    @if (g.lignes.length === 1) {<a class="btn clair" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(r.medicamentId) }"><app-icone nom="plus" />Autre pharmacie</a>}
+                    <button class="btn clair" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button>
                     <button class="btn danger-clair" type="button" (click)="demanderAnnulation(g)">Annuler la réservation</button>
                   </div>
                 </li>
@@ -86,7 +106,7 @@ import { ReservationService } from '../services/reservation.service';
         }
         @if (passees().length) {
           <section>
-            <h2 class="titre-section">Passées</h2>
+            <h2 #hautPassees class="titre-section" tabindex="-1">Passées</h2>
             <ul class="sans-puces">
               @for (g of passees(); track g.cle) {
                 @let r = g.premiere;
@@ -94,6 +114,7 @@ import { ReservationService } from '../services/reservation.service';
                   <a [routerLink]="['/medicaments', r.medicamentId]" tabindex="-1" aria-hidden="true"><app-dessin [forme]="medicaments.get(r.medicamentId).dessin" [image]="medicaments.get(r.medicamentId).image" /></a>
                   <div class="produit"><strong>@if (g.lignes.length > 1) { {{ titre(g) }} } @else {<a class="fiche" [routerLink]="['/medicaments', r.medicamentId]">{{ titre(g) }}</a>}</strong><div class="gris">{{ detail(g) }}</div>@if (g.lignes.length > 1) {<div class="gris">@for (l of g.lignes; track l.id) {<a class="fiche" [routerLink]="['/medicaments', l.medicamentId]">{{ medicaments.libelle(l.medicamentId) }}, {{ medicaments.quantite(l.medicamentId, l.quantite) }}</a>{{ $last ? "" : " · " }} }</div>}</div>
                   <div class="delai"><app-badge [nom]="r.statut" /><div>{{ r.statut === 'ANNULEE' && !r.motifRefus ? 'Annulée par vous' : finReservation(r) }}</div></div>
+                  <button class="lien" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button>
                   <a class="lien" routerLink="/recherche" [queryParams]="g.lignes.length > 1 ? {} : { q: medicaments.libelle(r.medicamentId) }">{{ r.statut === 'REFUSEE' ? 'Chercher ailleurs' : 'Réserver à nouveau' }}</a>
                 </li>
               }
@@ -116,7 +137,20 @@ import { ReservationService } from '../services/reservation.service';
       }
     </div>
 
-    @if (aAnnuler(); as g) {
+    @if (lignesVues().length) {
+      <app-detail-reservation [lignes]="lignesVues()" (ferme)="aVoir.set(undefined)" />
+    } @else if (aProposer(); as p) {
+      <app-fenetre [titre]="nomPharmacie(p.groupe) + ' a accepté votre demande'" (ferme)="garder(p.groupe)">
+        <p>Annuler vos autres demandes pour {{ p.noms }} ?</p>
+        <ul>@for (r of p.autres; track r.id) {<li>{{ lieux().get(r.pharmacieId)?.nom ?? 'Pharmacie n° ' + r.pharmacieId }} : {{ medicaments.libelle(r.medicamentId) }}, {{ medicaments.quantite(r.medicamentId, r.quantite) }}</li>}</ul>
+        <p class="gris">Si vous les gardez, une autre pharmacie peut aussi accepter et mettre des boîtes de côté.</p>
+        @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
+        <div class="actions-fenetre">
+          <button class="btn clair" type="button" [disabled]="envoi()" (click)="garder(p.groupe)">Non, garder</button>
+          <button class="btn danger" type="button" [disabled]="envoi()" (click)="annulerAutres(p.autres)">Oui, annuler</button>
+        </div>
+      </app-fenetre>
+    } @else if (aAnnuler(); as g) {
       <app-fenetre titre="Annuler cette réservation ?" (ferme)="aAnnuler.set(undefined)">
         <p>{{ contenu(g) }}, {{ lieux().get(g.pharmacieId)?.nom }}. {{ g.lignes.length > 1 ? 'Tout le panier est annulé.' : '' }} La pharmacie sera prévenue.</p>
         @if (erreur()) {<p class="erreur-champ" role="alert">{{ erreur() }}</p>}
@@ -128,10 +162,11 @@ import { ReservationService } from '../services/reservation.service';
     }
   `,
   styles: `
-    .nouvelle { align-self: flex-start; }
+    .titre-section { scroll-margin-top: 24px; }
+    .titre-section:focus { outline: none; }
     .regle { max-width: 760px; margin: -6px 0 16px; line-height: 1.5; }
     .tickets { display: grid; gap: 16px; }
-    .coupons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+    .coupons { display: grid; gap: 16px; }
     app-ticket .btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
     .infos { margin-top: 4px; font-size: 14px; line-height: 1.45; }
     .infos a { color: inherit; font-weight: 700; }
@@ -177,9 +212,39 @@ export class MesReservations {
     this.groupes().length ? `${this.aRetirer().length} ${this.aRetirer().length > 1 ? 'prêtes' : 'prête'}, ${this.enAttente().length} en attente` : '',
   );
 
+  /** Codes acceptés pour lesquels le client a choisi de garder ses autres demandes. */
+  private readonly gardees = signal<string[]>(lireGardees());
+  /** Première réservation acceptée dont un médicament est encore demandé ailleurs. */
+  protected readonly aProposer = computed(() => {
+    for (const groupe of this.aRetirer()) {
+      if (this.gardees().includes(groupe.code)) continue;
+      const autres = this.autresDemandes(groupe);
+      if (autres.length) {
+        const noms = [...new Set(autres.map((r) => this.medicaments.libelle(r.medicamentId)))].join(', ');
+        return { groupe, autres, noms };
+      }
+    }
+    return undefined;
+  });
+
+  /** Panier ouvert dans la fenêtre de détail. */
+  protected readonly aVoir = signal<string | undefined>(undefined);
+  /** Toutes ses lignes, même si le pharmacien n'a pas répondu pareil à chacune. */
+  protected readonly lignesVues = computed(() => (this.reservations.donnees() ?? []).filter((r) => r.panier === this.aVoir()));
+
   protected readonly aAnnuler = signal<Groupe | undefined>(undefined);
   protected readonly erreur = signal('');
   protected readonly envoi = signal(false);
+
+  private readonly mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+  protected readonly titreAttente = viewChild<ElementRef<HTMLElement>>('hautAttente');
+  protected readonly titrePassees = viewChild<ElementRef<HTMLElement>>('hautPassees');
+
+  /** Raccourci vers une partie de la page ; le focus suit pour le clavier et les lecteurs d'écran. */
+  protected allerA(titre: ElementRef<HTMLElement> | undefined): void {
+    titre?.nativeElement.focus({ preventScroll: true });
+    titre?.nativeElement.scrollIntoView({ behavior: this.mouvementReduit.matches ? 'auto' : 'smooth' });
+  }
 
   protected titre(g: Groupe): string {
     return g.lignes.length > 1 ? `${g.lignes.length} médicaments` : this.medicaments.libelle(g.premiere.medicamentId);
@@ -197,6 +262,48 @@ export class MesReservations {
 
   protected surOrdonnance(g: Groupe): boolean {
     return g.lignes.some((r) => this.medicaments.get(r.medicamentId).surOrdonnance);
+  }
+
+  protected nomPharmacie(g: Groupe): string {
+    return this.lieux().get(g.pharmacieId)?.nom ?? 'Une pharmacie';
+  }
+
+  /** Mêmes médicaments, encore en attente dans d'autres pharmacies. */
+  protected autresDemandes(g: Groupe): Reservation[] {
+    const ids = g.lignes.map((r) => r.medicamentId);
+    return (this.reservations.donnees() ?? []).filter(
+      (r) => r.statut === 'EN_ATTENTE' && r.pharmacieId !== g.pharmacieId && ids.includes(r.medicamentId));
+  }
+
+  protected ouvrirAutres(g: Groupe): void {
+    this.erreur.set('');
+    this.gardees.update((l) => l.filter((c) => c !== g.code));
+  }
+
+  protected garder(g: Groupe): void {
+    this.erreur.set('');
+    this.gardees.update((l) => [...l, g.code].slice(-50));
+    try {
+      localStorage.setItem(CLE_GARDEES, JSON.stringify(this.gardees()));
+    } catch {
+      // stockage refusé : la question sera reposée à la prochaine visite
+    }
+  }
+
+  protected annulerAutres(autres: Reservation[]): void {
+    this.envoi.set(true);
+    this.erreur.set('');
+    forkJoin(autres.map((r) => this.service.annulerLigne(r.id))).subscribe({
+      next: () => {
+        this.envoi.set(false);
+        this.reservations.relancer();
+      },
+      error: (e: unknown) => {
+        this.envoi.set(false);
+        this.erreur.set(messageErreur(e));
+        this.reservations.relancer();
+      },
+    });
   }
 
   protected demanderAnnulation(g: Groupe): void {

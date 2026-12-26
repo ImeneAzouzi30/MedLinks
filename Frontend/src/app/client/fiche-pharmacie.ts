@@ -14,6 +14,7 @@ import { Dessin } from '../partage/dessin';
 import { Fenetre } from '../partage/fenetre';
 import { Icone } from '../partage/icone';
 import { allerALaFaute, entierPositif } from '../partage/saisie';
+import { ChoixOrdonnance } from './choix-ordonnance';
 import { MedicineService } from '../medicine/core/medicine.service';
 import { charger, messageErreur } from '../services/chargement';
 import { horaires, itineraire } from '../services/formats';
@@ -25,7 +26,7 @@ import { ReservationService } from '../services/reservation.service';
 /** Fiche d'une pharmacie : ajout au panier, ou réservation d'un seul médicament. */
 @Component({
   selector: 'app-fiche-pharmacie',
-  imports: [Attente, Avis, Badge, Bandeau, Carte, Chute, Dessin, Fenetre, FormsModule, Icone, RouterLink],
+  imports: [Attente, Avis, Badge, Bandeau, Carte, ChoixOrdonnance, Chute, Dessin, Fenetre, FormsModule, Icone, RouterLink],
   template: `
     @if (visible(); as p) {
       <app-bandeau [titre]="p.nom" [sousTitre]="p.adresse + ', ' + p.ville" />
@@ -43,12 +44,7 @@ import { ReservationService } from '../services/reservation.service';
                 <h2>{{ medicaments.libelle(m.id) }}</h2>
               </a>
               <p>{{ m.forme }}, {{ m.surOrdonnance ? 'sur ordonnance' : 'sans ordonnance' }}. <a [routerLink]="['/medicaments', m.id]">Voir la description</a></p>
-              @if (m.surOrdonnance) {
-                <p class="ordonnance">
-                  <strong>Apportez votre ordonnance.</strong> Le pharmacien la demandera au retrait. Vous pouvez aussi la déposer en ligne.
-                  <a class="btn clair" style="margin-top:10px" routerLink="/ordonnances" [queryParams]="{ pharmacyId: p.id, medicineId: m.id, qty: quantite() }"><app-icone nom="document" />Déposer une ordonnance</a>
-                </p>
-              }
+              @if (m.surOrdonnance && !epuise()) {<app-choix-ordonnance [noms]="medicaments.libelle(m.id)" [manque]="ordonnanceManque() && !ordonnance()" [ordonnance]="ordonnance()" (ordonnanceChange)="joindre($event)" />}
             } @else {
               <h2>Réserver un médicament</h2>
             }
@@ -95,7 +91,7 @@ import { ReservationService } from '../services/reservation.service';
                 <a class="btn nuit large" routerLink="/panier">Voir le panier et réserver</a>
               </div>
             }
-            @if (!epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait, et demander aussi à d’autres pharmacies : la première qui confirme garde votre demande.</p>}
+            @if (!epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait, et demander aussi à d’autres pharmacies.</p>}
             @if (!p.ouverte && !epuise()) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
             @if (!epuise() && choisi(); as m) {
               <a class="lien" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">Voir les autres pharmacies</a>
@@ -199,6 +195,8 @@ export class FichePharmacie {
   });
   protected readonly quantite = signal<number | null>(1);
   protected readonly tente = signal(false);
+  protected readonly ordonnance = signal<string | undefined>(undefined);
+  protected readonly ordonnanceManque = signal(false);
   protected readonly maximum = QUANTITE_MAX;
   protected readonly quantiteValide = computed(() => entierPositif(this.quantite(), 1) && this.quantite()! <= QUANTITE_MAX);
 
@@ -251,6 +249,8 @@ export class FichePharmacie {
   protected choisir(id: number): void {
     this.medicamentId.set(id);
     this.quantite.set(this.panier.quantite(this.id(), id) || 1);
+    // celle déjà jointe dans le panier, sinon la dernière choisie sur cette page
+    this.ordonnance.update((o) => this.panier.ordonnance(this.id(), id) ?? o);
     this.erreur.set(undefined);
   }
 
@@ -289,11 +289,18 @@ export class FichePharmacie {
   }
 
   protected mettre(nom: string): void {
-    this.panier.mettre(this.id(), nom, this.medicamentId()!, this.quantite()!);
+    this.panier.mettre(this.id(), nom, this.medicamentId()!, this.quantite()!,
+      this.choisi()?.surOrdonnance ? this.ordonnance() : undefined);
     this.autrePanier.set(undefined);
     this.medicamentId.set(undefined);
     this.quantite.set(1);
     this.tente.set(false);
+  }
+
+  /** Le message « Ordonnance manquante » n'a plus lieu d'être. */
+  protected joindre(id: string | undefined): void {
+    this.ordonnance.set(id);
+    this.erreur.set(undefined);
   }
 
   protected reserver(): void {
@@ -303,8 +310,13 @@ export class FichePharmacie {
       this.router.navigateByUrl(versConnexion(this.router, `/pharmacies/${this.id()}?medicament=${medicamentId}`));
       return;
     }
+    if (this.choisi()?.surOrdonnance && !this.ordonnance()) {
+      this.ordonnanceManque.set(true);
+      this.erreur.set({ titre: 'Ordonnance manquante', texte: `Joignez votre ordonnance pour réserver ${this.medicaments.libelle(medicamentId)}.` });
+      return;
+    }
     this.envoi.set(true);
-    this.reservations.creer(this.id(), [{ medicamentId, quantite: this.quantite()! }]).subscribe({
+    this.reservations.creer(this.id(), [{ medicamentId, quantite: this.quantite()!, ordonnanceId: this.ordonnance() }]).subscribe({
       next: () => this.router.navigate(['/reservations']),
       error: (e: unknown) => {
         this.envoi.set(false);
@@ -315,7 +327,8 @@ export class FichePharmacie {
 
   private expliquer(e: unknown): { titre: string; texte: string } {
     const statut = e instanceof HttpErrorResponse ? e.status : 0;
-    if (statut === 404) {
+    // l'ordonnance aussi peut être introuvable
+    if (statut === 404 && !this.ordonnance()) {
       return { titre: 'Médicament absent', texte: 'Cette pharmacie ne propose pas ce médicament.' };
     }
     return { titre: 'Réservation non envoyée', texte: this.medicaments.nommer(messageErreur(e)) };

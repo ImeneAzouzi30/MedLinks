@@ -59,6 +59,15 @@ export class OrdonnanceService {
     return this.http.get<PageOrdonnance>(this.url, { headers: this.headers(), params: { page, size } });
   }
 
+  lire(id: string): Observable<Ordonnance> {
+    return this.http.get<Ordonnance>(`${this.url}/${id}`, { headers: this.headers() });
+  }
+
+  /** Le fichier déposé : lisible par son client, et par les pharmacies qui ont une réservation avec cette ordonnance. */
+  document(id: string): Observable<Blob> {
+    return this.http.get(`${this.url}/${id}/document`, { headers: this.headers(), responseType: 'blob' });
+  }
+
   enAttente(): Observable<Ordonnance[]> {
     return this.http.get<Ordonnance[]>(`${this.url}/pending`, { headers: this.headers() });
   }
@@ -89,9 +98,5 @@ export class OrdonnanceService {
 
   refuserItem(prescriptionId: string, medicineId: number, reason: string): Observable<Ordonnance> {
     return this.http.patch<Ordonnance>(`${this.url}/${prescriptionId}/items/${medicineId}/reject`, { reason }, { headers: this.headers() });
-  }
-
-  changerPharmacie(prescriptionId: string, medicineId: number, newPharmacyId: number): Observable<Ordonnance> {
-    return this.http.patch<Ordonnance>(`${this.url}/${prescriptionId}/items/${medicineId}/change-pharmacy`, { newPharmacyId }, { headers: this.headers() });
   }
 }

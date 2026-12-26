@@ -67,15 +67,15 @@ import { Rayons } from './rayons';
       <div class="contenu ordo-contenu">
         <div class="ordo-etape">
           <div class="ordo-num">1</div>
-          <div><strong>Déposez votre ordonnance</strong><p>Téléversez le document signé par votre médecin.</p></div>
+          <div><strong>Déposez votre ordonnance</strong><p>Joignez la photo ou le PDF au moment de réserver.</p></div>
         </div>
         <div class="ordo-etape">
           <div class="ordo-num">2</div>
-          <div><strong>Un pharmacien la vérifie</strong><p>Votre pharmacien examine et valide ou refuse l'ordonnance.</p></div>
+          <div><strong>Un pharmacien la vérifie</strong><p>Il la lit, puis accepte ou refuse votre réservation.</p></div>
         </div>
         <div class="ordo-etape">
           <div class="ordo-num">3</div>
-          <div><strong>Retirez vos médicaments</strong><p>Présentez-vous avec votre ordonnance validée.</p></div>
+          <div><strong>Retirez vos médicaments</strong><p>Présentez-vous avec votre code et l’original.</p></div>
         </div>
       </div>
     </section>

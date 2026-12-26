@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 public record ReservationResponse(
         Long id, String code, String panier, Long userId, String nomClient,
-        Long pharmacieId, Long medicamentId, int quantite,
+        Long pharmacieId, Long medicamentId, int quantite, String ordonnanceId,
         StatutReservation statut, boolean stockBloque,
         boolean confirmationEnCours, String motifRefus,
         LocalDateTime dateCreation, LocalDateTime dateExpiration,

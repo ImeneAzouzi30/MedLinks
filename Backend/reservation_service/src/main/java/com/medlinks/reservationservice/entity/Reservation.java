@@ -31,6 +31,10 @@ public class Reservation {
 
     private int quantite;
 
+    // dans le service d'ordonnances ; vide si le médicament n'en demande pas, ou pour une ancienne réservation
+    @Column(length = 64)
+    private String ordonnanceId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(30)")
     private StatutReservation statut = StatutReservation.EN_ATTENTE;

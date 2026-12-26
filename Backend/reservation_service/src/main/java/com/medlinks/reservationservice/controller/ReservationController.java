@@ -90,6 +90,13 @@ public class ReservationController {
         return service.rechercher(userId, pharmacieId, code, statut);
     }
 
+    // le service d'ordonnances s'en sert pour savoir quelle pharmacie peut lire, et ce que le client peut supprimer
+    @GetMapping("/ordonnances/{ordonnanceId}")
+    @Operation(summary = "Réservations liées à une ordonnance", description = "Seulement celles que le compte peut voir.")
+    public List<ReservationResponse> parOrdonnance(@PathVariable String ordonnanceId) {
+        return service.parOrdonnance(ordonnanceId, acces::peutVoir);
+    }
+
     @GetMapping("/statistiques")
     @Operation(summary = "Nombre de réservations et médicaments les plus demandés (administrateur)")
     public StatistiquesResponse statistiques() {

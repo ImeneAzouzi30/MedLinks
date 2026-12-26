@@ -103,6 +103,27 @@ class AccesReservationTest {
     }
 
     @Test
+    void uneOrdonnanceMontreSeulementLesReservationsDuCompte() throws Exception {
+        Reservation chezMoi = new Reservation();
+        chezMoi.setUserId(8L);
+        chezMoi.setPharmacieId(1L);
+        Reservation ailleurs = new Reservation();
+        ailleurs.setUserId(8L);
+        ailleurs.setPharmacieId(2L);
+        when(service.parOrdonnance(eq("o1"), any())).thenAnswer(i -> {
+            java.util.function.Predicate<Reservation> visible = i.getArgument(1);
+            org.assertj.core.api.Assertions.assertThat(visible.test(ailleurs)).isFalse();
+            boolean pharmacien = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()
+                    .getAuthorities().stream().anyMatch(r -> r.getAuthority().equals("ROLE_PHARMACIEN"));
+            org.assertj.core.api.Assertions.assertThat(visible.test(chezMoi)).isEqualTo(pharmacien);
+            return List.of();
+        });
+        attendre(get("/api/reservations/ordonnances/o1"), null, 401);
+        attendre(get("/api/reservations/ordonnances/o1"), "PATIENT", 200);
+        attendre(get("/api/reservations/ordonnances/o1"), "PHARMACIEN", 200);
+    }
+
+    @Test
     void unPharmacienDecidePourSaPharmacieSeulement() throws Exception {
         attendre(get("/api/reservations").param("pharmacieId", "1"), "PHARMACIEN", 200);
         attendre(get("/api/reservations").param("pharmacieId", "2"), "PHARMACIEN", 403);

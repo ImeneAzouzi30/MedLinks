@@ -156,6 +156,8 @@ export interface Reservation {
   pharmacieId: number;
   medicamentId: number;
   quantite: number;
+  /** Absente si le médicament n'en demande pas, ou pour une ancienne réservation. */
+  ordonnanceId?: string | null;
   statut: StatutReservation;
   /** Boîtes mises de côté, une fois la réservation confirmée. */
   stockBloque: boolean;

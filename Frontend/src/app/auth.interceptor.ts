@@ -21,7 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (e instanceof HttpErrorResponse && e.status === 401 && sessionStorage.getItem('token') === token) {
         auth.fermerSession();
         // les pages publiques restent ouvertes
-        if (/^\/(pharmacien|administrateur|reservations|notifications)\b/.test(router.url)) {
+        if (/^\/(pharmacien|administrateur|reservations|ordonnances|notifications)\b/.test(router.url)) {
           router.navigateByUrl(versConnexion(router, router.url));
         }
       }

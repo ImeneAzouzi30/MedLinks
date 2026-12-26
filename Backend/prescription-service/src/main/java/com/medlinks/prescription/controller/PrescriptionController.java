@@ -98,7 +98,7 @@ public class PrescriptionController {
             throw new ForbiddenException("Seul un PHARMACIST peut consulter les ordonnances en attente");
         }
 
-        return ResponseEntity.ok(prescriptionService.getPendingPrescriptions());
+        return ResponseEntity.ok(prescriptionService.getPendingPrescriptions(userRole));
     }
 
     @Operation(summary = "Télécharger le document d'une ordonnance (PATIENT propriétaire ou PHARMACIST)")
@@ -178,6 +178,7 @@ public class PrescriptionController {
             throw new ForbiddenException("Seul un PHARMACIST peut valider une ordonnance");
         }
 
+        prescriptionService.checkPharmacist(id, userRole);
         PrescriptionResponse response = prescriptionService.validatePrescription(id, userId);
         return ResponseEntity.ok(response);
     }
@@ -195,6 +196,7 @@ public class PrescriptionController {
             throw new ForbiddenException("Seul un PHARMACIST peut refuser une ordonnance");
         }
 
+        prescriptionService.checkPharmacist(id, userRole);
         PrescriptionResponse response = prescriptionService.rejectPrescription(id, userId, request);
         return ResponseEntity.ok(response);
     }
@@ -211,6 +213,7 @@ public class PrescriptionController {
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut valider un médicament");
         }
+        prescriptionService.checkPharmacist(id, userRole);
         return ResponseEntity.ok(prescriptionService.validateItem(id, medicineId, userId));
     }
 
@@ -227,6 +230,7 @@ public class PrescriptionController {
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut refuser un médicament");
         }
+        prescriptionService.checkPharmacist(id, userRole);
         return ResponseEntity.ok(prescriptionService.rejectItem(id, medicineId, userId, request));
     }
 

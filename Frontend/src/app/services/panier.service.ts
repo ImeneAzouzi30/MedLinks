@@ -8,6 +8,8 @@ const CLE = 'medlinks-panier';
 export interface LignePanier {
   medicamentId: number;
   quantite: number;
+  /** Ordonnance choisie avec le médicament, s'il en demande une. */
+  ordonnanceId?: string;
 }
 
 /** Un panier appartient à une seule pharmacie. */
@@ -41,10 +43,11 @@ export class PanierService {
   }
 
   /** Ajoute un médicament ou change sa quantité. Le panier d'une autre pharmacie est remplacé : demander avant. */
-  mettre(pharmacieId: number, pharmacieNom: string, medicamentId: number, quantite: number): void {
+  mettre(pharmacieId: number, pharmacieNom: string, medicamentId: number, quantite: number, ordonnanceId?: string): void {
     this.contenu.update((c) => {
       const lignes = c?.pharmacieId === pharmacieId ? c.lignes : [];
-      const ligne = { medicamentId, quantite };
+      // changer la quantité garde l'ordonnance déjà jointe
+      const ligne = { medicamentId, quantite, ordonnanceId: ordonnanceId ?? lignes.find((l) => l.medicamentId === medicamentId)?.ordonnanceId };
       return {
         pharmacieId, pharmacieNom,
         lignes: lignes.some((l) => l.medicamentId === medicamentId)
@@ -52,6 +55,17 @@ export class PanierService {
           : [...lignes, ligne],
       };
     });
+  }
+
+  ordonnance(pharmacieId: number, medicamentId: number): string | undefined {
+    const c = this.contenu();
+    return c?.pharmacieId === pharmacieId ? c.lignes.find((l) => l.medicamentId === medicamentId)?.ordonnanceId : undefined;
+  }
+
+  /** Joint une ordonnance à ces médicaments ; sans identifiant, la retire. */
+  joindre(medicaments: number[], ordonnanceId?: string): void {
+    this.contenu.update((c) =>
+      c && { ...c, lignes: c.lignes.map((l) => (medicaments.includes(l.medicamentId) ? { ...l, ordonnanceId } : l)) });
   }
 
   retirer(medicamentId: number): void {
@@ -71,7 +85,8 @@ function lire(): ContenuPanier | undefined {
     const c = JSON.parse(localStorage.getItem(CLE) ?? 'null') as ContenuPanier | null;
     const entier = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
     const valide = c && entier(c.pharmacieId) && typeof c.pharmacieNom === 'string' && Array.isArray(c.lignes) && c.lignes.length
-      && c.lignes.every((l) => entier(l?.medicamentId) && entier(l.quantite) && l.quantite <= QUANTITE_MAX);
+      && c.lignes.every((l) => entier(l?.medicamentId) && entier(l.quantite) && l.quantite <= QUANTITE_MAX
+        && (l.ordonnanceId === undefined || typeof l.ordonnanceId === 'string'));
     return valide ? c : undefined;
   } catch {
     return undefined;

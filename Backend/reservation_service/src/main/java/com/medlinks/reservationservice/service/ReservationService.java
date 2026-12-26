@@ -14,6 +14,7 @@ import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 // pas de @Transactional : chaque save() est validé avant l'envoi du message correspondant,
@@ -27,11 +28,10 @@ public class ReservationService {
     private static final List<StatutReservation> EN_COURS =
             List.of(StatutReservation.EN_ATTENTE, StatutReservation.CONFIRMEE);
 
-    private static final String AUTRE_PHARMACIE = "Une autre pharmacie a confirmé en premier";
-
     private final ReservationRepository repo;
     private final PharmacieClient pharmacies;
     private final CompteClient comptes;
+    private final OrdonnanceClient ordonnances;
     private final ReservationPublisher publisher;
     private final NotificationService notifications;
     private final Clock horloge;
@@ -39,13 +39,14 @@ public class ReservationService {
     private final Duration retrait;
     private final int quantiteMax;
 
-    public ReservationService(ReservationRepository repo, PharmacieClient pharmacies, CompteClient comptes,
+    public ReservationService(ReservationRepository repo, PharmacieClient pharmacies, CompteClient comptes, OrdonnanceClient ordonnances,
                               ReservationPublisher publisher, NotificationService notifications, Clock horloge, @Value("${reservation.duree}") Duration duree,
                               @Value("${reservation.retrait}") Duration retrait,
                               @Value("${reservation.quantite-max}") int quantiteMax) {
         this.repo = repo;
         this.pharmacies = pharmacies;
         this.comptes = comptes;
+        this.ordonnances = ordonnances;
         this.publisher = publisher;
         this.notifications = notifications;
         this.horloge = horloge;
@@ -56,7 +57,7 @@ public class ReservationService {
 
     public ReservationResponse creer(ReservationRequest r) {
         return creerPanier(new PanierRequest(r.userId(), r.pharmacieId(),
-                List.of(new PanierRequest.Ligne(r.medicamentId(), r.quantite())))).get(0);
+                List.of(new PanierRequest.Ligne(r.medicamentId(), r.quantite(), r.ordonnanceId())))).get(0);
     }
 
     // tous les médicaments sont réservés, ou aucun
@@ -75,6 +76,7 @@ public class ReservationService {
         for (PanierRequest.Ligne l : p.lignes())
             if (pharmacies.stock(p.pharmacieId(), l.medicamentId()).quantite() < l.quantite())
                 throw new ConflictException("Stock insuffisant pour le médicament n° " + l.medicamentId());
+        Set<Long> surOrdonnance = surOrdonnance(p);
         LocalDateTime expiration = pharmacies.echeance(p.pharmacieId(), duree);
         String nomClient = comptes.nom(p.userId());
         List<Reservation> lignes;
@@ -88,13 +90,24 @@ public class ReservationService {
                     throw new ConflictException("Vous avez déjà une demande en cours dans cette pharmacie pour le médicament n° "
                             + r.getMedicamentId());
             }
-            lignes = repo.saveAll(preparer(p, nomClient, expiration));
+            lignes = repo.saveAll(preparer(p, surOrdonnance, nomClient, expiration));
         }
         notifications.prevenirPharmacie(lignes, TypeNotification.NOUVELLE);
         return reponses(lignes);
     }
 
-    private List<Reservation> preparer(PanierRequest p, String nomClient, LocalDateTime expiration) {
+    /** Médicaments du panier qui demandent une ordonnance ; refusés si elle manque ou n'est pas à ce client. */
+    private Set<Long> surOrdonnance(PanierRequest p) {
+        List<PanierRequest.Ligne> concernees = p.lignes().stream().filter(l -> ordonnances.requise(l.medicamentId())).toList();
+        for (PanierRequest.Ligne l : concernees)
+            if (l.ordonnanceId() == null)
+                throw new ConflictException("Joignez votre ordonnance pour le médicament n° " + l.medicamentId());
+        concernees.stream().map(PanierRequest.Ligne::ordonnanceId).distinct()
+                .forEach(id -> ordonnances.verifier(id, p.userId()));
+        return concernees.stream().map(PanierRequest.Ligne::medicamentId).collect(Collectors.toSet());
+    }
+
+    private List<Reservation> preparer(PanierRequest p, Set<Long> surOrdonnance, String nomClient, LocalDateTime expiration) {
         LocalDateTime maintenant = LocalDateTime.now(horloge);
         List<Reservation> lignes = new ArrayList<>();
         for (PanierRequest.Ligne l : p.lignes()) {
@@ -106,6 +119,7 @@ public class ReservationService {
             v.setPharmacieId(p.pharmacieId());
             v.setMedicamentId(l.medicamentId());
             v.setQuantite(l.quantite());
+            if (surOrdonnance.contains(l.medicamentId())) v.setOrdonnanceId(l.ordonnanceId());
             v.setDateCreation(maintenant);
             v.setDateExpiration(expiration);
             lignes.add(v);
@@ -119,6 +133,10 @@ public class ReservationService {
         if (userId == null && pharmacieId == null && code == null)
             throw new IllegalArgumentException("Indiquez userId, pharmacieId ou code");
         return repo.rechercher(userId, pharmacieId, code, statut).stream().map(this::toResponse).toList();
+    }
+
+    public List<ReservationResponse> parOrdonnance(String ordonnanceId, Predicate<Reservation> visible) {
+        return repo.findByOrdonnanceId(ordonnanceId).stream().filter(visible).map(this::toResponse).toList();
     }
 
     public StatistiquesResponse statistiques() {
@@ -175,27 +193,17 @@ public class ReservationService {
         lignes.forEach(r -> r.setDateLimiteRetrait(limite));
         // stock déjà bloqué : demande faite avant ce fonctionnement
         if (aBloquer.isEmpty()) return reponses(confirmer(lignes));
-        // deux pharmacies peuvent confirmer au même instant : la première l'emporte
-        synchronized (this) {
-            if (ailleurs(lignes).stream().anyMatch(this::acceptee))
-                throw new ConflictException("Une autre pharmacie a déjà accepté la demande de ce client");
-            aBloquer.forEach(r -> r.setEtatStock(EtatStock.DEMANDE));
-            lignes = repo.saveAll(lignes);
-        }
+        aBloquer.forEach(r -> r.setEtatStock(EtatStock.DEMANDE));
+        lignes = repo.saveAll(lignes);
         lignes.stream().filter(r -> r.getEtatStock() == EtatStock.DEMANDE).forEach(publisher::publier);
         return reponses(lignes);
     }
 
     // les boîtes sont mises de côté : le client peut venir
-    private synchronized List<Reservation> confirmer(List<Reservation> lignes) {
+    private List<Reservation> confirmer(List<Reservation> lignes) {
         lignes.forEach(r -> r.setStatut(StatutReservation.CONFIRMEE));
         List<Reservation> confirmees = repo.saveAll(lignes);
         notifications.prevenirClient(confirmees, TypeNotification.CONFIRMEE);
-        // le client a ses boîtes : les autres pharmacies n'ont plus à répondre
-        parPanier(ailleurs(confirmees).stream().filter(r -> !acceptee(r)).toList(), autres -> {
-            autres.forEach(r -> r.setMotifRefus(AUTRE_PHARMACIE));
-            notifications.prevenirPharmacie(terminer(autres, StatutReservation.ANNULEE), TypeNotification.ANNULEE);
-        });
         return confirmees;
     }
 
@@ -203,14 +211,6 @@ public class ReservationService {
     // (l'état du stock ne suffit pas : les demandes d'avant décembre 2026 bloquaient déjà les boîtes)
     private boolean acceptee(Reservation r) {
         return r.getStatut() == StatutReservation.CONFIRMEE || r.getDateLimiteRetrait() != null;
-    }
-
-    // mêmes médicaments demandés par ce client à d'autres pharmacies
-    private List<Reservation> ailleurs(List<Reservation> lignes) {
-        Reservation une = lignes.get(0);
-        return repo.findByUserIdAndMedicamentIdInAndStatutIn(une.getUserId(),
-                        lignes.stream().map(Reservation::getMedicamentId).toList(), EN_COURS).stream()
-                .filter(r -> !r.getPharmacieId().equals(une.getPharmacieId())).toList();
     }
 
     private List<ReservationResponse> remettre(List<Reservation> toutes) {
@@ -391,7 +391,7 @@ public class ReservationService {
 
     private ReservationResponse toResponse(Reservation r) {
         return new ReservationResponse(r.getId(), r.getCode(), r.codePanier(), r.getUserId(), r.getNomClient(), r.getPharmacieId(),
-                r.getMedicamentId(), r.getQuantite(), r.getStatut(), r.getEtatStock() == EtatStock.BLOQUE,
+                r.getMedicamentId(), r.getQuantite(), r.getOrdonnanceId(), r.getStatut(), r.getEtatStock() == EtatStock.BLOQUE,
                 r.getStatut() == StatutReservation.EN_ATTENTE && r.getEtatStock() == EtatStock.DEMANDE, r.getMotifRefus(), r.getDateCreation(), r.getDateExpiration(),
                 r.getDateLimiteRetrait(), r.getDateRetrait());
     }

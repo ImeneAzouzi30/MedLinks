@@ -64,6 +64,11 @@ export class ReservationService {
     return this.http.patch<NotificationReservation>(`${this.url}/notifications/${id}/lue`, {});
   }
 
+  /** Un seul médicament, le reste du panier est gardé. */
+  annulerLigne(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
   annuler(code: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/panier/${code}`);
   }

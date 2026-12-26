@@ -37,6 +37,9 @@ public class AccesReservation {
         reservations.findById(id).ifPresent(r -> exiger(estClient(r.getUserId()) || estPharmacie(r.getPharmacieId())));
     }
 
+    /** Le client de la réservation, sa pharmacie ou l'administrateur. */
+    public boolean peutVoir(Reservation r) { return estClient(r.getUserId()) || estPharmacie(r.getPharmacieId()); }
+
     public void clientDe(Long id) { reservations.findById(id).ifPresent(r -> exiger(estClient(r.getUserId()))); }
 
     public void clientDuPanier(String panier) {

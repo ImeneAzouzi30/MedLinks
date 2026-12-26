@@ -1,9 +1,11 @@
 package com.medlinks.prescription.service;
 
+import com.medlinks.prescription.client.ReservationClient;
 import com.medlinks.prescription.dto.*;
 import com.medlinks.prescription.exception.ConflictException;
 import com.medlinks.prescription.exception.ForbiddenException;
 import com.medlinks.prescription.exception.ResourceNotFoundException;
+import com.medlinks.prescription.exception.ServiceUnavailableException;
 import com.medlinks.prescription.messaging.PrescriptionEventPublisher;
 import com.medlinks.prescription.model.Prescription;
 import com.medlinks.prescription.model.PrescriptionItem;
@@ -11,6 +13,7 @@ import com.medlinks.prescription.model.ValidationStatus;
 import com.medlinks.prescription.repository.PrescriptionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import feign.FeignException;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,6 +33,7 @@ public class PrescriptionService {
     private final FileStorageService fileStorageService;
     private final MedicineVerificationService medicineVerificationService;
     private final PrescriptionEventPublisher prescriptionEventPublisher;
+    private final ReservationClient reservationClient;
 
     public PrescriptionResponse createPrescription(Long patientId, PrescriptionCreateRequest request, MultipartFile file) {
         verifyAllMedicinesExist(request.getItems());
@@ -39,7 +43,7 @@ public class PrescriptionService {
                 .patientId(patientId)
                 .doctorName(request.getDoctorName())
                 .issueDate(request.getIssueDate())
-                .items(request.getItems())
+                .items(request.getItems() != null ? request.getItems() : List.of())
                 .documentPath(storedFilePath)
                 .validationStatus(ValidationStatus.PENDING)
                 .createdAt(LocalDateTime.now())
@@ -65,8 +69,9 @@ public class PrescriptionService {
             } else {
                 page = prescriptionRepository.findByPatientId(userId, pageable);
             }
+        } else if (!"ADMIN".equalsIgnoreCase(userRole)) {
+            throw new ForbiddenException("Un pharmacien ouvre les ordonnances depuis ses réservations");
         } else {
-            // PHARMACIST ou ADMIN
             if (status != null) {
                 page = prescriptionRepository.findByValidationStatus(status, pageable);
             } else {
@@ -76,9 +81,10 @@ public class PrescriptionService {
         return page.map(this::mapToResponse);
     }
 
-    public List<PrescriptionResponse> getPendingPrescriptions() {
+    public List<PrescriptionResponse> getPendingPrescriptions(String userRole) {
         return prescriptionRepository.findByValidationStatusOrderByCreatedAtAsc(ValidationStatus.PENDING)
                 .stream()
+                .filter(p -> "ADMIN".equalsIgnoreCase(userRole) || isLinkedToReservation(p.getId()))
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -110,6 +116,8 @@ public class PrescriptionService {
             throw new ConflictException("Seules les ordonnances avec le statut PENDING peuvent être modifiées");
         }
 
+        // le pharmacien doit lire le document avec lequel la réservation a été faite
+        checkNotLinked(id);
         verifyAllMedicinesExist(request.getItems());
 
         prescription.setDoctorName(request.getDoctorName());
@@ -138,6 +146,7 @@ public class PrescriptionService {
             throw new ConflictException("Seules les ordonnances avec le statut PENDING peuvent être supprimées");
         }
 
+        checkNotLinked(id);
         fileStorageService.deleteFile(prescription.getDocumentPath());
         prescriptionRepository.delete(prescription);
         log.info("Ordonnance supprimée avec succès. ID: {}", id);
@@ -296,8 +305,31 @@ public class PrescriptionService {
             if (!userId.equals(prescription.getPatientId())) {
                 throw new ForbiddenException("Accès interdit : cette ordonnance appartient à un autre patient");
             }
-        } else if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
+        } else if ("PHARMACIST".equalsIgnoreCase(userRole)) {
+            checkPharmacist(prescription.getId(), userRole);
+        } else if (!"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Rôle insuffisant pour accéder à cette ordonnance");
+        }
+    }
+
+    /** Un pharmacien n'agit que sur les ordonnances jointes aux réservations de sa pharmacie. */
+    public void checkPharmacist(String prescriptionId, String userRole) {
+        if (!"ADMIN".equalsIgnoreCase(userRole) && !isLinkedToReservation(prescriptionId)) {
+            throw new ForbiddenException("Cette ordonnance n'est liée à aucune réservation de votre pharmacie");
+        }
+    }
+
+    private void checkNotLinked(String prescriptionId) {
+        if (isLinkedToReservation(prescriptionId)) {
+            throw new ConflictException("Cette ordonnance est attachée à une réservation : elle ne peut plus être modifiée ni supprimée");
+        }
+    }
+
+    private boolean isLinkedToReservation(String prescriptionId) {
+        try {
+            return !reservationClient.getByPrescription(prescriptionId).isEmpty();
+        } catch (FeignException ex) {
+            throw new ServiceUnavailableException("Le service des réservations est indisponible, réessayez plus tard", ex);
         }
     }
 

@@ -3,9 +3,11 @@ import { Observable } from 'rxjs';
 import { Reservation } from '../modeles';
 import { Avis } from '../partage/avis';
 import { Badge } from '../partage/badge';
+import { DetailReservation } from '../partage/detail-reservation';
 import { Fenetre } from '../partage/fenetre';
 import { FenetreMotif } from '../partage/fenetre-motif';
 import { Jauge } from '../partage/jauge';
+import { VoirOrdonnance } from '../partage/voir-ordonnance';
 import { messageErreur } from '../services/chargement';
 import { finReservation, jourHeure, tempsRestant } from '../services/formats';
 import { Groupe, regrouper } from '../services/groupes';
@@ -15,7 +17,7 @@ import { ReservationService } from '../services/reservation.service';
 /** Réservations d'une pharmacie, un panier par ligne : confirmation, refus, remise au client et annulation. */
 @Component({
   selector: 'app-table-reservations',
-  imports: [Avis, Badge, Fenetre, FenetreMotif, Jauge],
+  imports: [Avis, Badge, DetailReservation, Fenetre, FenetreMotif, Jauge, VoirOrdonnance],
   template: `
     @if (erreur() && !aRefuser() && !aRemettre()) {<app-avis titre="Décision non enregistrée" [texte]="erreur()" />}
     <div class="defile">
@@ -35,9 +37,10 @@ import { ReservationService } from '../services/reservation.service';
                     }
                   </div>
                 }
+                @for (o of ordonnances(g); track o.id) {<app-voir-ordonnance [id]="o.id" [pour]="o.pour" />} @empty {@if (surOrdonnance(g)) {<small>Aucune ordonnance jointe</small>}}
               </th>
               <td class="client" data-titre="Client">{{ nomClient(g.premiere) }}</td>
-              <td class="code" data-titre="Code">{{ g.code }}</td>
+              <td class="code" data-titre="Code">{{ g.code }}<br /><button class="lien" type="button" (click)="aVoir.set(g.premiere.panier)" [attr.aria-label]="'Voir la réservation ' + g.code">Voir la réservation</button></td>
               @if (g.statut === 'EN_ATTENTE') {
                 @let reste = tempsRestant(g.premiere);
                 <td data-titre="Répondre avant">
@@ -70,6 +73,9 @@ import { ReservationService } from '../services/reservation.service';
       </table>
     </div>
 
+    @if (lignesVues().length) {
+      <app-detail-reservation [lignes]="lignesVues()" [client]="nomClient(lignesVues()[0])" (ferme)="aVoir.set(undefined)" />
+    }
     @if (aRemettre(); as g) {
       <app-fenetre [titre]="'Boîtes remises pour ' + g.code + ' ?'" (ferme)="aRemettre.set(undefined)">
         <p>Client : <strong>{{ nomClient(g.premiere) }}</strong></p>
@@ -99,6 +105,7 @@ import { ReservationService } from '../services/reservation.service';
     .ligne { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; }
     .ligne + .ligne { margin-top: 8px; }
     .ligne .lien { flex: none; font-size: 14px; }
+    app-voir-ordonnance { margin-top: 10px; }
     small { display: block; margin-top: 4px; color: var(--gris); }
     .retard { color: var(--rouge); font-weight: 700; }
     .motif { max-width: 280px; overflow-wrap: anywhere; }
@@ -108,6 +115,8 @@ import { ReservationService } from '../services/reservation.service';
 })
 export class TableReservations {
   readonly reservations = input.required<Reservation[]>();
+  /** Liste complète, quand `reservations` est filtrée : le détail montre tout le panier. */
+  readonly toutes = input<Reservation[]>();
   readonly vide = input('Aucune réservation.');
   readonly change = output<void>();
 
@@ -118,6 +127,11 @@ export class TableReservations {
   protected readonly tempsRestant = tempsRestant;
   protected readonly groupes = computed(() => regrouper(this.reservations()));
   protected readonly attente = computed(() => this.reservations().every((r) => r.statut === 'EN_ATTENTE'));
+  /** Panier ouvert dans la fenêtre de détail. */
+  protected readonly aVoir = signal<string | undefined>(undefined);
+  /** Toutes ses lignes, même si le pharmacien n'a pas répondu pareil à chacune. */
+  protected readonly lignesVues = computed(() => (this.toutes() ?? this.reservations()).filter((r) => r.panier === this.aVoir()));
+
   /** À refuser si elle est en attente, à annuler si elle est confirmée ; `ligne` pour un seul médicament. */
   protected readonly aRefuser = signal<{ groupe: Groupe; ligne?: Reservation } | undefined>(undefined);
   protected readonly aRemettre = signal<Groupe | undefined>(undefined);
@@ -135,6 +149,17 @@ export class TableReservations {
 
   protected surOrdonnance(g: Groupe): boolean {
     return g.lignes.some((r) => this.medicaments.get(r.medicamentId).surOrdonnance);
+  }
+
+  /** Une seule pour le panier le plus souvent ; sinon les médicaments de chacune sont nommés. */
+  protected ordonnances(g: Groupe): { id: string; pour: string }[] {
+    const ids = [...new Set(g.lignes.flatMap((r) => r.ordonnanceId ?? []))];
+    return ids.map((id) => ({
+      id,
+      pour: ids.length > 1
+        ? g.lignes.filter((r) => r.ordonnanceId === id).map((r) => this.medicaments.libelle(r.medicamentId)).join(', ')
+        : '',
+    }));
   }
 
   protected nomClient(r: Reservation): string {

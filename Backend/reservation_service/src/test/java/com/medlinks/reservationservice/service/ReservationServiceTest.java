@@ -22,6 +22,7 @@ class ReservationServiceTest {
     private final ReservationRepository repo = mock(ReservationRepository.class);
     private final PharmacieClient pharmacies = mock(PharmacieClient.class);
     private final CompteClient comptes = mock(CompteClient.class);
+    private final OrdonnanceClient ordonnances = mock(OrdonnanceClient.class);
     private final ReservationPublisher publisher = mock(ReservationPublisher.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private Reservation enBase;
@@ -45,12 +46,12 @@ class ReservationServiceTest {
     }
 
     private ReservationService a(LocalDateTime maintenant) {
-        return new ReservationService(repo, pharmacies, comptes, publisher, notifications,
+        return new ReservationService(repo, pharmacies, comptes, ordonnances, publisher, notifications,
                 Clock.fixed(maintenant.atZone(TUNIS).toInstant(), TUNIS), Duration.ofHours(3), Duration.ofHours(3), 5);
     }
 
     private ReservationResponse creer(int quantite) {
-        return a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, quantite));
+        return a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, quantite, null));
     }
 
     private void reponse(String type) {
@@ -288,7 +289,7 @@ class ReservationServiceTest {
     private List<ReservationResponse> creerPanier() {
         when(pharmacies.stock(5L, 43L)).thenReturn(new PharmacieClient.Stock(43L, 9));
         return a(MIDI).creerPanier(new PanierRequest(7L, 5L,
-                List.of(new PanierRequest.Ligne(42L, 1), new PanierRequest.Ligne(43L, 2))));
+                List.of(new PanierRequest.Ligne(42L, 1, null), new PanierRequest.Ligne(43L, 2, null))));
     }
 
     private void repondre(int ligne, String type) { repondre(panier.get(ligne), type); }
@@ -349,7 +350,7 @@ class ReservationServiceTest {
     void limitesDeReservation() {
         when(pharmacies.stock(5L, 42L)).thenReturn(new PharmacieClient.Stock(42L, 500));
         assertThatThrownBy(() -> creer(6)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("limitée à 5");
-        PanierRequest.Ligne l = new PanierRequest.Ligne(42L, 1);
+        PanierRequest.Ligne l = new PanierRequest.Ligne(42L, 1, null);
         assertThatThrownBy(() -> a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(l, l))))
                 .isInstanceOf(IllegalArgumentException.class);
         demande(5L);
@@ -370,52 +371,63 @@ class ReservationServiceTest {
     }
 
     @Test
-    void laPremierePharmacieQuiConfirmeAnnuleLesAutresDemandes() {
+    void uneAcceptationLaisseLesAutresDemandesEnAttente() {
         Reservation autre = demande(6L);
-        creer(1);
-        Reservation gagnante = enBase;
-        accepter();
-        // les boîtes ne sont pas encore mises de côté : l'autre pharmacie reste en réserve
-        assertThat(autre.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
-        clearInvocations(publisher);
-        reponse("StockReserved");
-        assertThat(gagnante.getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
-        assertThat(autre.getStatut()).isEqualTo(StatutReservation.ANNULEE);
-        assertThat(autre.getMotifRefus()).isEqualTo("Une autre pharmacie a confirmé en premier");
-        verify(notifications).prevenirPharmacie(List.of(autre), TypeNotification.ANNULEE);
-        verifyNoInteractions(publisher);
-    }
-
-    @Test
-    void uneAncienneDemandeDejaBloqueeRendSesBoites() {
-        Reservation ancienne = demande(6L);
-        ancienne.setEtatStock(EtatStock.BLOQUE);
         creer(1);
         accepter();
         reponse("StockReserved");
-        assertThat(ancienne.getStatut()).isEqualTo(StatutReservation.ANNULEE);
-        assertThat(ancienne.getEtatStock()).isEqualTo(EtatStock.A_LIBERER);
-        verify(publisher).publier(ancienne);
-    }
-
-    @Test
-    void stockRefuseLaisseSaChanceALAutrePharmacie() {
-        Reservation autre = demande(6L);
-        creer(1);
-        accepter();
-        reponse("StockRefused");
+        assertThat(enBase.getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
+        // c'est le client qui choisit d'annuler les autres
         assertThat(autre.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        verify(notifications, never()).prevenirPharmacie(any(), eq(TypeNotification.ANNULEE));
     }
 
     @Test
-    void laDeuxiemePharmacieNePeutPlusConfirmer() {
-        Reservation autre = demande(6L);
-        creer(1);
-        autre.setDateLimiteRetrait(MIDI.plusHours(3));
-        assertThatThrownBy(this::accepter).isInstanceOf(ConflictException.class).hasMessageContaining("autre pharmacie");
-        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.AUCUN);
-        verifyNoInteractions(publisher);
+    void pasDeNouvelleDemandeQuandUnePharmacieADejaAccepte() {
+        demande(6L).setStatut(StatutReservation.CONFIRMEE);
         assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class).hasMessageContaining("déjà accepté");
+    }
+
+    @Test
+    void unMedicamentSurOrdonnanceDemandeUneOrdonnance() {
+        when(ordonnances.requise(42L)).thenReturn(true);
+        assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class)
+                .hasMessage("Joignez votre ordonnance pour le médicament n° 42");
+        doThrow(new NotFoundException("Ordonnance introuvable")).when(ordonnances).verifier("autre", 7L);
+        assertThatThrownBy(() -> a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, 1, "autre"))).isInstanceOf(NotFoundException.class);
+        verify(repo, never()).saveAll(any());
+        assertThat(a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, 1, "o1")).ordonnanceId()).isEqualTo("o1");
+    }
+
+    @Test
+    void chaqueMedicamentDuPanierGardeSonOrdonnance() {
+        when(pharmacies.stock(5L, 43L)).thenReturn(new PharmacieClient.Stock(43L, 9));
+        when(pharmacies.stock(5L, 44L)).thenReturn(new PharmacieClient.Stock(44L, 9));
+        when(pharmacies.stock(5L, 45L)).thenReturn(new PharmacieClient.Stock(45L, 9));
+        for (long id : List.of(43L, 44L, 45L)) when(ordonnances.requise(id)).thenReturn(true);
+        List<ReservationResponse> r = a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(
+                new PanierRequest.Ligne(42L, 1, null), new PanierRequest.Ligne(43L, 2, "o1"),
+                new PanierRequest.Ligne(44L, 1, "o1"), new PanierRequest.Ligne(45L, 1, "o2"))));
+        assertThat(r).extracting(ReservationResponse::ordonnanceId).containsExactly(null, "o1", "o1", "o2");
+        // la même ordonnance n'est vérifiée qu'une fois
+        verify(ordonnances, times(1)).verifier("o1", 7L);
+        verify(ordonnances, times(1)).verifier("o2", 7L);
+    }
+
+    @Test
+    void uneOrdonnanceManquanteBloqueToutLePanier() {
+        when(pharmacies.stock(5L, 43L)).thenReturn(new PharmacieClient.Stock(43L, 9));
+        when(ordonnances.requise(anyLong())).thenReturn(true);
+        assertThatThrownBy(() -> a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(
+                new PanierRequest.Ligne(42L, 1, "o1"), new PanierRequest.Ligne(43L, 2, null)))))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("n° 43");
+        verify(repo, never()).saveAll(any());
+    }
+
+    @Test
+    void sansOrdonnanceDemandeeLeServiceDesOrdonnancesNEstPasAppele() {
+        assertThat(creer(1).ordonnanceId()).isNull();
+        verify(ordonnances, never()).verifier(any(), any());
     }
 
     @Test

@@ -26,7 +26,7 @@ import { TableReservations } from './table-reservations';
       <app-entete-page [titre]="titre()" sousTitre="Les boîtes sont mises de côté quand vous confirmez" />
       <div class="pile">
         @if (enAttente(); as liste) {
-          <app-table-reservations [reservations]="liste" vide="Aucune réservation en attente." (change)="reservations.relancer()" />
+          <app-table-reservations [reservations]="liste" [toutes]="reservations.donnees()" vide="Aucune réservation en attente." (change)="reservations.relancer()" />
         } @else if (reservations.erreur()) {
           <app-avis titre="Réservations indisponibles" [texte]="reservations.erreur()">
             <button class="btn danger" type="button" (click)="reservations.relancer()">Réessayer</button>
@@ -39,7 +39,7 @@ import { TableReservations } from './table-reservations';
             <section>
               <h2>À remettre aux clients</h2>
               <p class="gris">Gardez ces boîtes jusqu’à la date limite, puis cliquez sur « Remis au client » quand le client passe. S’il ne vient pas, elles reviennent en stock automatiquement.</p>
-              <app-table-reservations [reservations]="liste" (change)="reservations.relancer()" />
+              <app-table-reservations [reservations]="liste" [toutes]="reservations.donnees()" (change)="reservations.relancer()" />
             </section>
           }
         }

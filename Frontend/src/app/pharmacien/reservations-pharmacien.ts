@@ -31,7 +31,7 @@ type Onglet = StatutReservation | 'TOUTES';
         </form>
       </div>
       @if (visibles(); as liste) {
-        <app-table-reservations [reservations]="liste" [vide]="messageVide()" (change)="reservations.relancer()" />
+        <app-table-reservations [reservations]="liste" [toutes]="reservations.donnees()" [vide]="messageVide()" (change)="reservations.relancer()" />
       } @else if (reservations.erreur()) {
         <app-avis titre="Réservations indisponibles" [texte]="reservations.erreur()">
           <button class="btn danger" type="button" (click)="reservations.relancer()">Réessayer</button>
