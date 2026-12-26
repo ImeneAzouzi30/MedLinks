@@ -56,6 +56,29 @@ import { Rayons } from './rayons';
     </section>
 
     <app-rayons />
+
+    <!-- ===== SECTION ORDONNANCES (MS4) ===== -->
+    <section class="cadre rubrique">
+      <div class="intro">
+        <h2>Ordonnances</h2>
+        <p>Déposez votre ordonnance en ligne et suivez sa validation par votre pharmacien.</p>
+        <a class="btn clair" routerLink="/ordonnances"><app-icone nom="document" />Mes ordonnances</a>
+      </div>
+      <div class="contenu ordo-contenu">
+        <div class="ordo-etape">
+          <div class="ordo-num">1</div>
+          <div><strong>Déposez votre ordonnance</strong><p>Téléversez le document signé par votre médecin.</p></div>
+        </div>
+        <div class="ordo-etape">
+          <div class="ordo-num">2</div>
+          <div><strong>Un pharmacien la vérifie</strong><p>Votre pharmacien examine et valide ou refuse l'ordonnance.</p></div>
+        </div>
+        <div class="ordo-etape">
+          <div class="ordo-num">3</div>
+          <div><strong>Retirez vos médicaments</strong><p>Présentez-vous avec votre ordonnance validée.</p></div>
+        </div>
+      </div>
+    </section>
   `,
   styles: `
     .heros { width: calc(100% - 32px); max-width: 1240px; box-sizing: border-box; margin: 18px auto 0; border-radius: 48px; background: #cfeefa; box-shadow: var(--relief); overflow: hidden; }
@@ -75,6 +98,12 @@ import { Rayons } from './rayons';
     .garde > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
     h3 { margin: 0 0 2px; font-size: 22px; }
     @media (max-width: 600px) { :is(.recherche, app-scene-gelule, .contenu) { flex-basis: 100%; } .rubrique { padding-block: 52px; } }
+    /* Ordonnances section */
+    .ordo-contenu { display: flex; flex-direction: column; gap: 18px; }
+    .ordo-etape { display: flex; align-items: flex-start; gap: 18px; padding: 20px 24px; border-radius: 28px; background: var(--pate); box-shadow: var(--relief); }
+    .ordo-num { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--bleu); color: #fff; font: 700 18px var(--titres); display: flex; align-items: center; justify-content: center; }
+    .ordo-etape strong { display: block; font-size: 17px; margin-bottom: 4px; }
+    .ordo-etape p { margin: 0; color: var(--gris); font-size: 15px; line-height: 1.5; }
   `,
 })
 export class Accueil {

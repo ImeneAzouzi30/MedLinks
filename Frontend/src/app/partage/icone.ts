@@ -14,6 +14,7 @@ const TRACES = {
   panier: 'M3 5h3l2.5 10h9L20 8H7M9.5 18.5a1 1 0 1 0 .01 0M16.5 18.5a1 1 0 1 0 .01 0',
   plus: 'M12 5v14M5 12h14',
   sortie: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  document: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 12h6M9 16h4',
 };
 export type NomIcone = keyof typeof TRACES;
 

@@ -43,7 +43,12 @@ import { ReservationService } from '../services/reservation.service';
                 <h2>{{ medicaments.libelle(m.id) }}</h2>
               </a>
               <p>{{ m.forme }}, {{ m.surOrdonnance ? 'sur ordonnance' : 'sans ordonnance' }}. <a [routerLink]="['/medicaments', m.id]">Voir la description</a></p>
-              @if (m.surOrdonnance) {<p class="ordonnance"><strong>Apportez votre ordonnance.</strong> Le pharmacien la demandera au retrait.</p>}
+              @if (m.surOrdonnance) {
+                <p class="ordonnance">
+                  <strong>Apportez votre ordonnance.</strong> Le pharmacien la demandera au retrait. Vous pouvez aussi la déposer en ligne.
+                  <a class="btn clair" style="margin-top:10px" routerLink="/ordonnances" [queryParams]="{ pharmacyId: p.id, medicineId: m.id, qty: quantite() }"><app-icone nom="document" />Déposer une ordonnance</a>
+                </p>
+              }
             } @else {
               <h2>Réserver un médicament</h2>
             }
