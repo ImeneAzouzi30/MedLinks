@@ -1,0 +1,291 @@
+# =============================================================
+#  MedLinks – docker-compose global
+#  Lance : infra (DBs, RabbitMQ, Keycloak) + tous les services
+#  Usage : docker compose up --build -d
+# =============================================================
+
+services:
+
+  # ─────────────────────────────────────────
+  # INFRASTRUCTURE
+  # ─────────────────────────────────────────
+
+  # --- MySQL (Pharmacy + Reservation + Medicine) ---
+  mysql:
+    image: mysql:8.0
+    container_name: medlinks-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: medlinks
+      MYSQL_PASSWORD: medlinks
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-mysql.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - medlinks-network
+
+  # --- PostgreSQL (User service) ---
+  postgres:
+    image: postgres:16
+    container_name: medlinks-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: medlinks_user
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d medlinks_user"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - medlinks-network
+
+  # --- MongoDB (Prescription service) ---
+  mongodb:
+    image: mongo:7
+    container_name: medlinks-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: prescription_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - medlinks-network
+
+  # --- RabbitMQ ---
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: medlinks-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - medlinks-network
+
+  # --- Keycloak ---
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: medlinks-keycloak
+    restart: unless-stopped
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8180
+    ports:
+      - "8180:8180"
+    networks:
+      - medlinks-network
+
+  # ─────────────────────────────────────────
+  # MICROSERVICES
+  # ─────────────────────────────────────────
+
+  # --- Eureka Discovery Server ---
+  eureka:
+    build: ./eureka
+    container_name: medlinks-eureka
+    restart: unless-stopped
+    ports:
+      - "8762:8762"
+    networks:
+      - medlinks-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8762/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # --- User Service (PostgreSQL) ---
+  user-service:
+    build: ./user_service
+    container_name: medlinks-user
+    restart: unless-stopped
+    ports:
+      - "8089:8089"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/medlinks_user
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8180/realms/projet-web
+      KEYCLOAK_URL: http://keycloak:8180
+      KEYCLOAK_REALM: projet-web
+      KEYCLOAK_CLIENT_ID: gateway
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-secret}
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+  # --- Medicine Service (MySQL) ---
+  medicine-service:
+    build: ./Medicine_service
+    container_name: medlinks-medicine
+    restart: unless-stopped
+    ports:
+      - "8092:8092"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/medicine_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8180/realms/projet-web
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+  # --- Pharmacy Service (MySQL) ---
+  pharmacy-service:
+    build: ./Pharmacy_service
+    container_name: medlinks-pharmacy
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/pharmacy_db?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      EUREKA_URL: http://eureka:8762/eureka/
+      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+  # --- Reservation Service (MySQL) ---
+  reservation-service:
+    build: ./reservation_service
+    container_name: medlinks-reservation
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/reservation_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      EUREKA_URL: http://eureka:8762/eureka/
+      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+  # --- Prescription Service (MongoDB) ---
+  prescription-service:
+    build: ./prescription-service
+    container_name: medlinks-prescription
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/prescription_db
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: guest
+      RABBIT_PASS: guest
+      EUREKA_URL: http://eureka:8762/eureka/
+      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
+      JWK_SET_URI: http://keycloak:8180/realms/projet-web/protocol/openid-connect/certs
+      UPLOAD_DIR: /app/uploads
+      MEDICINE_STUB: "false"
+    volumes:
+      - prescription-uploads:/app/uploads
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+  # --- API Gateway ---
+  api-gateway:
+    build: ./api_gateway
+    container_name: medlinks-gateway
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
+      FRONTEND_URL: http://localhost:4200
+    depends_on:
+      eureka:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+# ─────────────────────────────────────────
+# VOLUMES & NETWORK
+# ─────────────────────────────────────────
+volumes:
+  mysql-data:
+  postgres-data:
+  mongo-data:
+  rabbitmq-data:
+  prescription-uploads:
+
+networks:
+  medlinks-network:
+    driver: bridge

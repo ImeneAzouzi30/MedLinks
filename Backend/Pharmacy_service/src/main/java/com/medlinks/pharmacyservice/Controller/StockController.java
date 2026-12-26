@@ -1,4 +1,4 @@
-package com.medlinks.pharmacyservice.Controller;
+package com.medlinks.pharmacyservice.controller;
 
 import com.medlinks.pharmacyservice.dto.*;
 import com.medlinks.pharmacyservice.service.StockService;
@@ -20,6 +20,11 @@ public class StockController {
     public List<StockResponse> lister(@PathVariable Long pharmacieId,
                                       @RequestParam(required = false) Boolean alerte) {
         return service.lister(pharmacieId, alerte);
+    }
+
+    @GetMapping("/{medicamentId}")
+    public StockResponse get(@PathVariable Long pharmacieId, @PathVariable Long medicamentId) {
+        return service.get(pharmacieId, medicamentId);
     }
 
     @PostMapping

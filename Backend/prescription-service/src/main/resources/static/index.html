@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedLinks — Gestion des Ordonnances (MS4)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ================= PATIENT PORTAL SHELL ================= -->
+  <div id="patient-shell">
+    <!-- White Top Header -->
+    <header class="top-header">
+      <div class="container header-inner">
+        <a href="#" class="brand" onclick="switchView('patient-list'); return false;">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="10" fill="#DFF5FB"/>
+            <path d="M15 9H21V15H27V21H21V27H15V21H9V15H15V9Z" fill="#0077B6"/>
+            <circle cx="27" cy="9" r="4" fill="#03045E"/>
+          </svg>
+          <span>MedLinks</span>
+        </a>
+
+        <form class="header-search" onsubmit="handleSearchSubmit(event)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#52607A" stroke-width="2.2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="globalSearchInput" type="search" placeholder="Rechercher un médecin, un ID ou un médicament…" />
+          <button type="submit" class="btn btn-dark btn-sm">Rechercher</button>
+        </form>
+
+        <div class="header-actions">
+          <div class="user-chip" title="Simulation en-têtes Gateway">
+            <label for="patientUserIdInput">Patient #</label>
+            <input id="patientUserIdInput" type="number" min="1" value="1" />
+          </div>
+          <button type="button" class="btn btn-outline" onclick="switchWorkspace('PHARMACIST')">
+            Espace Pharmacien
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary Blue Navigation Bar -->
+    <nav class="main-nav">
+      <div class="container nav-inner">
+        <div class="nav-links">
+          <button type="button" class="nav-link active" data-patient-tab="patient-create" onclick="switchPatientTab('patient-create')">
+            Déposer une ordonnance
+          </button>
+          <button type="button" class="nav-link" data-patient-tab="patient-list" onclick="switchPatientTab('patient-list')">
+            Mes ordonnances
+          </button>
+          <a class="nav-link" href="/swagger-ui.html" target="_blank" rel="noopener">
+            Swagger API ↗
+          </a>
+        </div>
+        <div class="nav-meta">
+          <span class="api-switch">
+            API :
+            <select id="apiTargetSelect" onchange="changeApiBase(this.value)">
+              <option value="">Direct (:8084)</option>
+              <option value="http://localhost:5000">Gateway (:5000)</option>
+            </select>
+          </span>
+          <span id="healthBadge" class="health-pill">Vérification…</span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Patient Hero + Create Prescription Section -->
+    <section id="patient-create" class="hero-band">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="soft-pill">MS4 · Ordonnances médicales</span>
+          <h1>Déposez votre ordonnance en toute sécurité</h1>
+          <p class="lead">
+            Téléversez votre prescription (PDF, JPEG ou PNG), indiquez les médicaments prescrits et suivez la validation de votre pharmacien en temps réel.
+          </p>
+          <div class="hero-highlights">
+            <div class="highlight-item">
+              <div class="icon-pill">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0077B6" stroke-width="2.2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M12 12v6"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Vérification OpenFeign</strong>
+                <span>Contrôle instantané des médicaments</span>
+              </div>
+            </div>
+            <div class="highlight-item">
+              <div class="icon-pill">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0077B6" stroke-width="2.2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Suivi temps réel</strong>
+                <span>Notifications RabbitMQ & statut en direct</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h2>Nouvelle ordonnance</h2>
+          <p class="muted">En-têtes envoyés : <code>X-User-Role: PATIENT</code></p>
+
+          <div id="createAlert" class="alert-error hidden"></div>
+
+          <form id="createForm" onsubmit="handleCreateSubmit(event)">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="doctorNameInput">Nom du médecin *</label>
+                <input id="doctorNameInput" type="text" placeholder="Dr. Sarah Mansour" required />
+              </div>
+              <div class="form-group">
+                <label for="issueDateInput">Date d'émission *</label>
+                <input id="issueDateInput" type="date" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fileInput">Document d'ordonnance (PDF, JPEG, PNG — max 5 Mo) *</label>
+              <div class="file-drop" id="fileDropZone">
+                <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required />
+                <span id="fileLabelText">Cliquez pour choisir un fichier ou déposez-le ici</span>
+              </div>
+            </div>
+
+            <div class="items-header">
+              <label>Médicaments prescrits *</label>
+              <button type="button" class="btn btn-outline btn-xs" onclick="addMedicineRow('createItemsContainer')">
+                + Ajouter un médicament
+              </button>
+            </div>
+            <div id="createItemsContainer" class="items-list"></div>
+
+            <button type="submit" id="createSubmitBtn" class="btn btn-primary btn-full">
+              Envoyer l'ordonnance
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Patient Prescriptions List Section -->
+    <section id="patient-list" class="pastel-band">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Mes ordonnances</h2>
+            <p class="muted">Consultez vos ordonnances, modifiez ou supprimez celles encore en attente.</p>
+          </div>
+          <div class="filter-pills" id="patientFilterPills">
+            <button type="button" class="pill active" data-status="" onclick="setPatientFilter('')">Toutes</button>
+            <button type="button" class="pill" data-status="PENDING" onclick="setPatientFilter('PENDING')">En attente</button>
+            <button type="button" class="pill" data-status="VALIDATED" onclick="setPatientFilter('VALIDATED')">Validées</button>
+            <button type="button" class="pill" data-status="REJECTED" onclick="setPatientFilter('REJECTED')">Rejetées</button>
+          </div>
+        </div>
+
+        <div id="patientListAlert" class="alert-error hidden"></div>
+        <div id="patientCardsContainer" class="cards-grid"></div>
+
+        <div class="pagination-bar" id="patientPagination">
+          <button type="button" class="btn btn-outline btn-sm" id="patientPrevBtn" onclick="changePatientPage(-1)">← Précédent</button>
+          <span id="patientPageInfo" class="muted">Page 1 / 1</span>
+          <button type="button" class="btn btn-outline btn-sm" id="patientNextBtn" onclick="changePatientPage(1)">Suivant →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <div class="brand footer-brand">
+            <span>MedLinks</span>
+          </div>
+          <p class="footer-meta">Plateforme de gestion et validation des ordonnances médicales (MS4 · MongoDB · OpenFeign · RabbitMQ).</p>
+        </div>
+        <div>
+          <h4>Patients</h4>
+          <ul>
+            <li><a href="#patient-create" onclick="switchPatientTab('patient-create')">Déposer une ordonnance</a></li>
+            <li><a href="#patient-list" onclick="switchPatientTab('patient-list')">Mes ordonnances</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Professionnels & Outils</h4>
+          <ul>
+            <li><a href="#" onclick="switchWorkspace('PHARMACIST'); return false;">Tableau de bord Pharmacien</a></li>
+            <li><a href="/swagger-ui.html" target="_blank" rel="noopener">Documentation Swagger UI</a></li>
+            <li><a href="/actuator/health" target="_blank" rel="noopener">Santé du service (Actuator)</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <span>MedLinks · Projet étudiant — Tâche MS4 Ordonnances</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================= PHARMACIST DASHBOARD SHELL ================= -->
+  <div id="pharmacist-shell" class="dashboard-layout hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="10" fill="#90E0EF"/>
+            <path d="M15 9H21V15H27V21H21V27H15V21H9V15H15V9Z" fill="#03045E"/>
+          </svg>
+          <span>MedLinks Pro</span>
+        </div>
+        <span class="sidebar-role">Espace Pharmacien</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="sidebar-item active" data-pharma-tab="pending" onclick="switchPharmaTab('pending')">
+          Ordonnances en attente
+          <span id="pendingCountChip" class="sidebar-badge">0</span>
+        </button>
+        <button type="button" class="sidebar-item" data-pharma-tab="all" onclick="switchPharmaTab('all')">
+          Toutes les ordonnances
+        </button>
+        <a class="sidebar-item" href="/swagger-ui.html" target="_blank" rel="noopener">
+          Swagger UI ↗
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-field">
+          <label for="pharmaUserIdInput">ID Pharmacien (X-User-Id)</label>
+          <input id="pharmaUserIdInput" type="number" min="1" value="2" />
+        </div>
+        <button type="button" class="btn btn-sky btn-full" onclick="switchWorkspace('PATIENT')">
+          ← Retour Portail Patient
+        </button>
+      </div>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div>
+          <h1 id="pharmaPageTitle">File d'attente de validation</h1>
+          <p class="muted" id="pharmaPageSubtitle">Ordonnances en statut PENDING triées par date de dépôt.</p>
+        </div>
+        <div class="dashboard-controls">
+          <div id="pharmaFilterPills" class="filter-pills hidden">
+            <button type="button" class="pill active" data-status="" onclick="setPharmaFilter('')">Toutes</button>
+            <button type="button" class="pill" data-status="PENDING" onclick="setPharmaFilter('PENDING')">En attente</button>
+            <button type="button" class="pill" data-status="VALIDATED" onclick="setPharmaFilter('VALIDATED')">Validées</button>
+            <button type="button" class="pill" data-status="REJECTED" onclick="setPharmaFilter('REJECTED')">Rejetées</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadPharmaPrescriptions()">
+            Actualiser
+          </button>
+        </div>
+      </div>
+
+      <div id="pharmaAlert" class="alert-error hidden"></div>
+
+      <div class="table-wrap">
+        <table class="t">
+          <thead>
+            <tr>
+              <th>ID Ordonnance</th>
+              <th>Patient</th>
+              <th>Médecin</th>
+              <th>Date émission</th>
+              <th>Médicaments</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="pharmaTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar hidden" id="pharmaPagination">
+        <button type="button" class="btn btn-outline btn-sm" id="pharmaPrevBtn" onclick="changePharmaPage(-1)">← Précédent</button>
+        <span id="pharmaPageInfo" class="muted">Page 1 / 1</span>
+        <button type="button" class="btn btn-outline btn-sm" id="pharmaNextBtn" onclick="changePharmaPage(1)">Suivant →</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <!-- Reject Modal -->
+  <div id="rejectModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Refuser l'ordonnance</h3>
+      <p class="muted">Indiquez le motif du refus qui sera transmis au patient et publié sur RabbitMQ.</p>
+      <form onsubmit="submitReject(event)">
+        <input type="hidden" id="rejectPrescriptionId" />
+        <div class="form-group">
+          <label for="rejectReasonInput">Motif du refus *</label>
+          <input id="rejectReasonInput" type="text" placeholder="Ex: Ordonnance illisible ou signature manquante" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('rejectModal')">Annuler</button>
+          <button type="submit" class="btn btn-danger">Refuser l'ordonnance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <h3>Modifier l'ordonnance</h3>
+      <p class="muted">Modification autorisée uniquement lorsque le statut est <strong>En attente</strong>.</p>
+      <div id="editAlert" class="alert-error hidden"></div>
+      <form onsubmit="submitEdit(event)">
+        <input type="hidden" id="editPrescriptionId" />
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="editDoctorNameInput">Nom du médecin *</label>
+            <input id="editDoctorNameInput" type="text" required />
+          </div>
+          <div class="form-group">
+            <label for="editIssueDateInput">Date d'émission *</label>
+            <input id="editIssueDateInput" type="date" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editFileInput">Remplacer le document (optionnel)</label>
+          <input id="editFileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+        </div>
+        <div class="items-header">
+          <label>Médicaments prescrits *</label>
+          <button type="button" class="btn btn-outline btn-xs" onclick="addMedicineRow('editItemsContainer')">
+            + Ajouter un médicament
+          </button>
+        </div>
+        <div id="editItemsContainer" class="items-list"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Detail & Document Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header-row">
+        <h3>Détails de l'ordonnance</h3>
+        <button type="button" class="btn btn-outline btn-xs" onclick="closeModal('detailModal')">Fermer</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

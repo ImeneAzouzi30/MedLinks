@@ -1,0 +1,49 @@
+services:
+
+  prescription-service:
+    build: .
+    container_name: medlinks-prescription
+    ports:
+      - "8086:8086"
+    environment:
+      MONGO_URI: mongodb://prescription-mongo:27017/prescription_db
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBIT_PASS: ${RABBITMQ_PASSWORD:-guest}
+      EUREKA_URL: http://host.docker.internal:8762/eureka/
+      KEYCLOAK_ISSUER_URI: http://host.docker.internal:8180/realms/projet-web
+      UPLOAD_DIR: /app/uploads
+      MEDICINE_STUB: "false"
+    volumes:
+      - prescription-uploads:/app/uploads
+    depends_on:
+      prescription-mongo:
+        condition: service_healthy
+    networks:
+      - medlinks-network
+
+  prescription-mongo:
+    image: mongo:7
+    container_name: prescription-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: prescription_db
+    volumes:
+      - prescription-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - medlinks-network
+
+volumes:
+  prescription-mongo-data:
+  prescription-uploads:
+
+networks:
+  medlinks-network:
+    driver: bridge

@@ -1,0 +1,106 @@
+package com.medlinks.reservationservice;
+
+import com.medlinks.reservationservice.entity.*;
+import com.medlinks.reservationservice.repository.*;
+import com.medlinks.reservationservice.service.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import java.util.List;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = {"spring.rabbitmq.listener.simple.auto-startup=false", "reservation.tache.intervalle=1h",
+        "eureka.client.register-with-eureka=false"})
+@AutoConfigureMockMvc
+class AccesReservationTest {
+    @Autowired private MockMvc mvc;
+    @MockitoBean private ReservationRepository reservations;
+    @MockitoBean private NotificationRepository notifications;
+    @MockitoBean private ReservationService service;
+    @MockitoBean private NotificationService notificationService;
+    @MockitoBean private PharmacieClient pharmacies;
+    @MockitoBean private CompteClient comptes;
+
+    // le jeton est celui du compte 7 ; A est sa réservation, B celle du compte 8 ;
+    // la pharmacie 1 est au compte 7, la pharmacie 2 au compte 8
+    @BeforeEach
+    void preparer() {
+        when(comptes.estLeCompte(any(), eq(7L))).thenReturn(true);
+        when(pharmacies.proprietaire(1L)).thenReturn(7L);
+        when(pharmacies.proprietaire(2L)).thenReturn(8L);
+        reservation(1L, "A", 7L, 2L);
+        reservation(2L, "B", 8L, 1L);
+        Notification n = new Notification();
+        n.setDestinataire(Destinataire.CLIENT);
+        n.setDestinataireId(8L);
+        when(notifications.findById(5L)).thenReturn(Optional.of(n));
+    }
+
+    private void reservation(long id, String code, long userId, long pharmacieId) {
+        Reservation r = new Reservation();
+        r.setCode(code);
+        r.setUserId(userId);
+        r.setPharmacieId(pharmacieId);
+        when(reservations.findById(id)).thenReturn(Optional.of(r));
+        when(reservations.duPanier(code)).thenReturn(List.of(r));
+    }
+
+    private RequestPostProcessor role(String role) { return jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role)); }
+
+    private void attendre(MockHttpServletRequestBuilder demande, String role, int statut) throws Exception {
+        mvc.perform(role == null ? demande : demande.with(role(role))).andExpect(status().is(statut));
+    }
+
+    private MockHttpServletRequestBuilder panier(long userId) {
+        return post("/api/reservations/panier").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":" + userId + ",\"pharmacieId\":1,\"lignes\":[{\"medicamentId\":1,\"quantite\":1}]}");
+    }
+
+    @Test
+    void sansJetonRien() throws Exception {
+        attendre(get("/api/reservations").param("userId", "7"), null, 401);
+        attendre(panier(7), null, 401);
+        attendre(delete("/api/reservations/panier/A"), null, 401);
+        attendre(get("/api/reservations/notifications").param("userId", "7"), null, 401);
+        verifyNoInteractions(service, notificationService);
+    }
+
+    @Test
+    void unClientNeVoitEtNAnnuleQueSesReservations() throws Exception {
+        attendre(get("/api/reservations").param("userId", "7"), "PATIENT", 200);
+        attendre(get("/api/reservations").param("userId", "8"), "PATIENT", 403);
+        attendre(get("/api/reservations").param("code", "B"), "PATIENT", 403);
+        attendre(get("/api/reservations/1"), "PATIENT", 200);
+        attendre(get("/api/reservations/2"), "PATIENT", 403);
+        attendre(panier(7), "PATIENT", 201);
+        attendre(panier(8), "PATIENT", 403);
+        attendre(delete("/api/reservations/panier/A"), "PATIENT", 204);
+        attendre(delete("/api/reservations/panier/B"), "PATIENT", 403);
+        attendre(delete("/api/reservations/2"), "PATIENT", 403);
+        attendre(patch("/api/reservations/notifications/5/lue"), "PATIENT", 403);
+    }
+
+    @Test
+    void unPharmacienDecidePourSaPharmacieSeulement() throws Exception {
+        attendre(get("/api/reservations").param("pharmacieId", "1"), "PHARMACIEN", 200);
+        attendre(get("/api/reservations").param("pharmacieId", "2"), "PHARMACIEN", 403);
+        attendre(patch("/api/reservations/panier/B/remise"), "PHARMACIEN", 200);
+        attendre(patch("/api/reservations/panier/A/remise"), "PHARMACIEN", 403);
+        attendre(patch("/api/reservations/1/remise"), "PHARMACIEN", 403);
+        attendre(patch("/api/reservations/panier/B/remise"), "PATIENT", 403);
+    }
+}
