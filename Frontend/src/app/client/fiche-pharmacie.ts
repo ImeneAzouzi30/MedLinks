@@ -95,7 +95,7 @@ import { ReservationService } from '../services/reservation.service';
                 <a class="btn nuit large" routerLink="/panier">Voir le panier et réserver</a>
               </div>
             }
-            @if (!epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait.</p>}
+            @if (!epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait, et demander aussi à d’autres pharmacies : la première qui confirme garde votre demande.</p>}
             @if (!p.ouverte && !epuise()) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
             @if (!epuise() && choisi(); as m) {
               <a class="lien" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">Voir les autres pharmacies</a>

@@ -27,6 +27,8 @@ public class ReservationService {
     private static final List<StatutReservation> EN_COURS =
             List.of(StatutReservation.EN_ATTENTE, StatutReservation.CONFIRMEE);
 
+    private static final String AUTRE_PHARMACIE = "Une autre pharmacie a confirmé en premier";
+
     private final ReservationRepository repo;
     private final PharmacieClient pharmacies;
     private final CompteClient comptes;
@@ -78,11 +80,14 @@ public class ReservationService {
         List<Reservation> lignes;
         // un double clic ne doit pas passer deux fois le contrôle (suffit pour une seule instance du service)
         synchronized (this) {
-            repo.findByUserIdAndMedicamentIdInAndStatutIn(p.userId(), medicaments, EN_COURS).stream().findFirst()
-                    .ifPresent(r -> {
-                        throw new ConflictException("Vous avez déjà une réservation en cours pour le médicament n° "
-                                + r.getMedicamentId());
-                    });
+            for (Reservation r : repo.findByUserIdAndMedicamentIdInAndStatutIn(p.userId(), medicaments, EN_COURS)) {
+                if (acceptee(r))
+                    throw new ConflictException("Une pharmacie a déjà accepté votre demande pour le médicament n° "
+                            + r.getMedicamentId());
+                if (r.getPharmacieId().equals(p.pharmacieId()))
+                    throw new ConflictException("Vous avez déjà une demande en cours dans cette pharmacie pour le médicament n° "
+                            + r.getMedicamentId());
+            }
             lignes = repo.saveAll(preparer(p, nomClient, expiration));
         }
         notifications.prevenirPharmacie(lignes, TypeNotification.NOUVELLE);
@@ -170,18 +175,42 @@ public class ReservationService {
         lignes.forEach(r -> r.setDateLimiteRetrait(limite));
         // stock déjà bloqué : demande faite avant ce fonctionnement
         if (aBloquer.isEmpty()) return reponses(confirmer(lignes));
-        aBloquer.forEach(r -> r.setEtatStock(EtatStock.DEMANDE));
-        lignes = repo.saveAll(lignes);
+        // deux pharmacies peuvent confirmer au même instant : la première l'emporte
+        synchronized (this) {
+            if (ailleurs(lignes).stream().anyMatch(this::acceptee))
+                throw new ConflictException("Une autre pharmacie a déjà accepté la demande de ce client");
+            aBloquer.forEach(r -> r.setEtatStock(EtatStock.DEMANDE));
+            lignes = repo.saveAll(lignes);
+        }
         lignes.stream().filter(r -> r.getEtatStock() == EtatStock.DEMANDE).forEach(publisher::publier);
         return reponses(lignes);
     }
 
     // les boîtes sont mises de côté : le client peut venir
-    private List<Reservation> confirmer(List<Reservation> lignes) {
+    private synchronized List<Reservation> confirmer(List<Reservation> lignes) {
         lignes.forEach(r -> r.setStatut(StatutReservation.CONFIRMEE));
         List<Reservation> confirmees = repo.saveAll(lignes);
         notifications.prevenirClient(confirmees, TypeNotification.CONFIRMEE);
+        // le client a ses boîtes : les autres pharmacies n'ont plus à répondre
+        parPanier(ailleurs(confirmees).stream().filter(r -> !acceptee(r)).toList(), autres -> {
+            autres.forEach(r -> r.setMotifRefus(AUTRE_PHARMACIE));
+            notifications.prevenirPharmacie(terminer(autres, StatutReservation.ANNULEE), TypeNotification.ANNULEE);
+        });
         return confirmees;
+    }
+
+    // confirmée, ou en train de l'être : la date limite est posée dès que le pharmacien accepte
+    // (l'état du stock ne suffit pas : les demandes d'avant décembre 2026 bloquaient déjà les boîtes)
+    private boolean acceptee(Reservation r) {
+        return r.getStatut() == StatutReservation.CONFIRMEE || r.getDateLimiteRetrait() != null;
+    }
+
+    // mêmes médicaments demandés par ce client à d'autres pharmacies
+    private List<Reservation> ailleurs(List<Reservation> lignes) {
+        Reservation une = lignes.get(0);
+        return repo.findByUserIdAndMedicamentIdInAndStatutIn(une.getUserId(),
+                        lignes.stream().map(Reservation::getMedicamentId).toList(), EN_COURS).stream()
+                .filter(r -> !r.getPharmacieId().equals(une.getPharmacieId())).toList();
     }
 
     private List<ReservationResponse> remettre(List<Reservation> toutes) {

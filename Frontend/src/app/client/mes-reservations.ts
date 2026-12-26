@@ -58,6 +58,7 @@ import { ReservationService } from '../services/reservation.service';
         @if (enAttente().length) {
           <section>
             <h2 class="titre-section">En attente du pharmacien</h2>
+            <p class="gris regle">Vous pouvez demander le même médicament à plusieurs pharmacies. La première qui confirme garde votre demande, les autres sont annulées toutes seules.</p>
             <ul class="sans-puces tickets">
               @for (g of enAttente(); track g.cle) {
                 @let r = g.premiere;
@@ -70,11 +71,14 @@ import { ReservationService } from '../services/reservation.service';
                       <app-jauge ton="longue" [valeur]="reste" [libelle]="'Temps restant : ' + reste + ' %'" />
                     } @else {
                       <strong>Le pharmacien n’a pas encore répondu</strong>
-                      <div>Appelez-le, ou annulez pour réserver ailleurs.</div>
+                      <div>Appelez-le, ou demandez aussi à une autre pharmacie.</div>
                     }
                     <div>Code {{ g.code }}</div>
                   </div>
-                  <button class="btn danger-clair" type="button" (click)="demanderAnnulation(g)">Annuler la réservation</button>
+                  <div class="rangee">
+                    @if (g.lignes.length === 1) {<a class="btn clair" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(r.medicamentId) }"><app-icone nom="plus" />Autre pharmacie</a>}
+                    <button class="btn danger-clair" type="button" (click)="demanderAnnulation(g)">Annuler la réservation</button>
+                  </div>
                 </li>
               }
             </ul>
@@ -125,6 +129,7 @@ import { ReservationService } from '../services/reservation.service';
   `,
   styles: `
     .nouvelle { align-self: flex-start; }
+    .regle { max-width: 760px; margin: -6px 0 16px; line-height: 1.5; }
     .tickets { display: grid; gap: 16px; }
     .coupons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 16px; }
     app-ticket .btn { min-height: 40px; padding: 0 14px; font-size: 15px; }

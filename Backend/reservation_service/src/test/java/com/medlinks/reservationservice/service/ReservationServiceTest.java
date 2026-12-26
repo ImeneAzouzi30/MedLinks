@@ -352,11 +352,70 @@ class ReservationServiceTest {
         PanierRequest.Ligne l = new PanierRequest.Ligne(42L, 1);
         assertThatThrownBy(() -> a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(l, l))))
                 .isInstanceOf(IllegalArgumentException.class);
-        Reservation deja = new Reservation();
-        deja.setMedicamentId(42L);
-        when(repo.findByUserIdAndMedicamentIdInAndStatutIn(eq(7L), any(), any())).thenReturn(List.of(deja));
-        assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class).hasMessageContaining("déjà une réservation");
+        demande(5L);
+        assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class).hasMessageContaining("dans cette pharmacie");
         verify(repo, never()).saveAll(any());
+    }
+
+    /** Demande déjà faite par le même client, pour le même médicament. */
+    private Reservation demande(Long pharmacieId) {
+        Reservation r = new Reservation();
+        r.setCode("R-" + pharmacieId);
+        r.setUserId(7L);
+        r.setPharmacieId(pharmacieId);
+        r.setMedicamentId(42L);
+        r.setQuantite(1);
+        when(repo.findByUserIdAndMedicamentIdInAndStatutIn(eq(7L), any(), any())).thenReturn(List.of(r));
+        return r;
+    }
+
+    @Test
+    void laPremierePharmacieQuiConfirmeAnnuleLesAutresDemandes() {
+        Reservation autre = demande(6L);
+        creer(1);
+        Reservation gagnante = enBase;
+        accepter();
+        // les boîtes ne sont pas encore mises de côté : l'autre pharmacie reste en réserve
+        assertThat(autre.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        clearInvocations(publisher);
+        reponse("StockReserved");
+        assertThat(gagnante.getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
+        assertThat(autre.getStatut()).isEqualTo(StatutReservation.ANNULEE);
+        assertThat(autre.getMotifRefus()).isEqualTo("Une autre pharmacie a confirmé en premier");
+        verify(notifications).prevenirPharmacie(List.of(autre), TypeNotification.ANNULEE);
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void uneAncienneDemandeDejaBloqueeRendSesBoites() {
+        Reservation ancienne = demande(6L);
+        ancienne.setEtatStock(EtatStock.BLOQUE);
+        creer(1);
+        accepter();
+        reponse("StockReserved");
+        assertThat(ancienne.getStatut()).isEqualTo(StatutReservation.ANNULEE);
+        assertThat(ancienne.getEtatStock()).isEqualTo(EtatStock.A_LIBERER);
+        verify(publisher).publier(ancienne);
+    }
+
+    @Test
+    void stockRefuseLaisseSaChanceALAutrePharmacie() {
+        Reservation autre = demande(6L);
+        creer(1);
+        accepter();
+        reponse("StockRefused");
+        assertThat(autre.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+    }
+
+    @Test
+    void laDeuxiemePharmacieNePeutPlusConfirmer() {
+        Reservation autre = demande(6L);
+        creer(1);
+        autre.setDateLimiteRetrait(MIDI.plusHours(3));
+        assertThatThrownBy(this::accepter).isInstanceOf(ConflictException.class).hasMessageContaining("autre pharmacie");
+        assertThat(enBase.getEtatStock()).isEqualTo(EtatStock.AUCUN);
+        verifyNoInteractions(publisher);
+        assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class).hasMessageContaining("déjà accepté");
     }
 
     @Test
