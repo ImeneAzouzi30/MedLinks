@@ -32,7 +32,7 @@ public class Offre {
     @Version private Long version;
 
     public boolean estDisponible() {
-        return statut == StatutOffre.ACTIVE && quantiteDisponible > 0
+        return fournisseur.estAgree() && statut == StatutOffre.ACTIVE && quantiteDisponible > 0
                 && dateExpiration.isAfter(LocalDate.now());
     }
 

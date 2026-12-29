@@ -24,7 +24,7 @@ export const routes: Routes = [
       { path: 'recherche', title: 'Trouver un médicament | MedLinks', loadComponent: () => import('./client/recherche').then((m) => m.Recherche) },
       { path: 'pharmacies/:id', title: 'Pharmacie | MedLinks', loadComponent: () => import('./client/fiche-pharmacie').then((m) => m.FichePharmacie) },
       { path: 'medicaments', loadChildren: () => import('./medicine/medicine.routes').then((m) => m.routesMedicamentsClient) },
-      { path: 'panier', title: 'Mon panier | MedLinks', canActivate: [gardeSansFournisseur], loadComponent: () => import('./client/panier').then((m) => m.Panier) },
+      { path: 'panier', title: 'Mon panier | MedLinks', canActivate: [gardeConnexion, gardeSansFournisseur], loadComponent: () => import('./client/panier').then((m) => m.Panier) },
       { path: 'reservations', title: 'Mes réservations | MedLinks', canActivate: [gardeConnexion, gardeSansFournisseur], loadComponent: () => import('./client/mes-reservations').then((m) => m.MesReservations) },
       { path: 'ordonnances', title: 'Mes ordonnances | MedLinks', canActivate: [gardeConnexion, gardeSansFournisseur], loadComponent: () => import('./client/ordonnances').then((m) => m.Ordonnances) },
       { path: 'notifications', title: 'Notifications | MedLinks', canActivate: [gardeConnexion], loadComponent: () => import('./client/notifications-client').then((m) => m.NotificationsClient) },

@@ -32,13 +32,13 @@ import { BoiteClient } from './boite-client';
           @if (auth.profil() && !auth.estFournisseur()) {<a routerLink="/ordonnances" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="document" />Ordonnances</a>}
           @if (auth.estFournisseur()) {<a routerLink="/fournisseur" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icone class="petit" nom="boite" />Mes offres</a>}
           @else {<a routerLink="/offres" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="boite" />Offres</a>}
-          @if (!auth.estFournisseur()) {
+          @if (auth.profil() && !auth.estFournisseur()) {
             <a routerLink="/panier" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="panier" />Panier@if (panier.nombre(); as n) {<b>{{ n }}<span class="lecteur"> médicaments</span></b>}</a>
           }
           @if (!auth.estFournisseur()) {
             @if (auth.profil()) {<a routerLink="/reservations" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="liste" /><span class="long">Mes réservations</span><span class="petit">Réservations</span></a>}
           }
-          <a routerLink="/notifications" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="cloche" />Notifications@if (boite.nonLues(); as n) {<b>{{ n }}<span class="lecteur"> non lues</span></b>}</a>
+          @if (auth.profil()) {<a routerLink="/notifications" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="cloche" />Notifications@if (boite.nonLues(); as n) {<b>{{ n }}<span class="lecteur"> non lues</span></b>}</a>}
         </div>
       </nav>
     </header>

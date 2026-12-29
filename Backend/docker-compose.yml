@@ -206,7 +206,6 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/reservation_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DB_USERNAME: root
       DB_PASSWORD: ${DB_PASSWORD}
-      CLE_INTERNE: ${CLE_INTERNE}
     healthcheck:
       <<: *sante
       test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8086"]
@@ -248,12 +247,12 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: ${DB_PASSWORD}
       EUREKA_HOST: eureka
-      CLE_INTERNE: ${CLE_INTERNE}
     healthcheck:
       <<: *sante
       test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8083"]
     depends_on:
       postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       keycloak: { condition: service_healthy }
       eureka: { condition: service_healthy }
 

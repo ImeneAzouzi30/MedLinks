@@ -116,6 +116,13 @@ public class ReservationController {
         return service.rechercher(userId, pharmacieId, code, statut);
     }
 
+    @GetMapping("/admin")
+    @Operation(summary = "Toutes les réservations (administrateur)")
+    public List<ReservationResponse> toutesPourAdministrateur() {
+        acces.administrateur();
+        return service.toutes();
+    }
+
     // le service d'ordonnances s'en sert pour savoir quelle pharmacie peut lire, et ce que le client peut supprimer
     @GetMapping("/ordonnances/{ordonnanceId}")
     @Operation(summary = "Réservations liées à une ordonnance", description = "Seulement celles que le compte peut voir.")

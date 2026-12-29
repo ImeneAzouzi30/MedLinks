@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+    List<Reservation> findAllByOrderByDateCreationDesc();
     Optional<Reservation> findByCode(String code);
     List<Reservation> findByOrdonnanceId(String ordonnanceId);
     List<Reservation> findByStatutAndDateLimiteRetraitLessThanEqual(StatutReservation statut, LocalDateTime date);

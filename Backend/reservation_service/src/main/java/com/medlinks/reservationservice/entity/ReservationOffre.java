@@ -1,5 +1,6 @@
 package com.medlinks.reservationservice.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,6 +26,12 @@ public class ReservationOffre {
     private int quantite;
 
     @Column(nullable = false) private boolean annulee;
+    // réponse de l'approvisionnement : stock insuffisant
+    @Column(nullable = false) private boolean refusee;
+    // identifiant envoyé dans les messages RabbitMQ
+    @JsonIgnore private String reference;
+    // message RabbitMQ pas encore parti
+    @Column(nullable = false) @JsonIgnore private boolean envoiEnAttente;
     @Column(nullable = false) private LocalDateTime dateCreation;
 
     // empêche deux annulations en même temps

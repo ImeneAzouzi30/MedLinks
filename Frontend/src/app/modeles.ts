@@ -82,7 +82,7 @@ export interface NotificationReservation {
 export interface Message {
   cle: string;
   id: number;
-  origine: 'decision' | 'reservation' | 'alerte';
+  origine: 'decision' | 'reservation' | 'alerte' | 'offre';
   ton: 'succes' | 'alerte' | 'info';
   titre: string;
   texte: string;

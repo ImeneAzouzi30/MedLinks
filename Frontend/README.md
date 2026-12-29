@@ -4,7 +4,7 @@ Angular 21, en français. Branché sur Pharmacy_service et reservation_service, 
 
 ## Lancer
 
-Démarrer dans l'ordre : MySQL et RabbitMQ, eureka, api_gateway, Pharmacy_service, reservation_service. Puis :
+Démarrer dans l'ordre : MySQL et RabbitMQ, eureka, api_gateway, Pharmacy_service, reservation_service et approvisionnement_fournisseurs_service. Puis :
 
 ```
 npm install
@@ -28,6 +28,9 @@ Le site s'ouvre sur http://localhost:4200. Pour avoir des pharmacies à afficher
 | `/pharmacien/notifications` | Décisions de l'administrateur et réservations (toasts à l'ouverture de l'espace) |
 | `/administrateur` | Pharmacies à examiner, liste complète |
 | `/administrateur/pharmacies/:id` | Dossier de vérification : pharmacien, pharmacie, pièces, historique, décision |
+| `/administrateur/fournisseurs` | Recherche, validation et désactivation des fournisseurs |
+| `/administrateur/offres` | Consultation et recherche des offres fournisseurs |
+| `/administrateur/reservations` | Historique des réservations en pharmacie et des offres |
 
 ## Provisoire, en attendant les autres services
 

@@ -1,6 +1,9 @@
 package tn.esprit.approvisionnement.service;
 
+import tn.esprit.approvisionnement.config.RabbitMQConfig;
+import tn.esprit.approvisionnement.producer.OffreProducer;
 import feign.FeignException;
+import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,6 +33,7 @@ public class OffreS implements IOffre {
     private final FournisseurRepository fr;
     private final OffreMapper mapper;
     private final MedicineClient medicineClient;
+    private final OffreProducer producer;
 
     // ---------- médicaments ----------
 
@@ -77,7 +81,13 @@ public class OffreS implements IOffre {
         Offre o = mapper.toEntity(dto);
         o.setFournisseur(f);
         o.setMedicamentId(medicamentId);
-        return toDto(or.save(o));
+        Offre enregistree = or.save(o);
+        OffreDto resultat = toDto(enregistree);
+        // communication asynchrone : événement OffrePubliee
+        producer.publierApresCommit(RabbitMQConfig.OFFRE_PUBLIEE, new OffreEvent(
+                "PUBLIEE-" + enregistree.getId(), "OffrePubliee", enregistree.getId(), resultat.getMedicamentNom(),
+                f.getUserId(), f.getNom(), f.getType().name()));
+        return resultat;
     }
 
     @Override
@@ -213,6 +223,9 @@ public class OffreS implements IOffre {
             throw new ForbiddenException("Le service médicament refuse cette action pour votre rôle");
         } catch (FeignException.Conflict e) {
             throw new ConflictException("Ce médicament existe déjà");
+        } catch (DecodeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Réponse illisible du service médicament", e);
         } catch (FeignException e) {
             log.warn("Erreur Feign {} du service médicament", e.status(), e);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,

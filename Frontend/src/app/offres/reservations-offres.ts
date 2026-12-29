@@ -26,9 +26,9 @@ import { OffreService, ReservationOffre } from './offre.service';
               <div class="produit"><strong>{{ r.medicamentNom }}</strong><div class="gris">{{ r.quantite }} unité(s), {{ r.fournisseurNom }}</div></div>
               <div class="infos">
                 <strong>{{ r.prixUnitaire ? (r.prixUnitaire * r.quantite | number: '1.3-3') + ' DT' : 'Don' }}</strong>
-                <div class="gris">{{ r.annulee ? 'Annulée' : 'Réservée' }} le {{ r.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</div>
+                <div class="gris">{{ r.refusee ? 'Refusée (stock insuffisant)' : r.annulee ? 'Annulée' : 'Réservée' }} le {{ r.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</div>
               </div>
-              @if (!r.annulee) {
+              @if (!r.annulee && !r.refusee) {
                 <button class="btn danger-clair" type="button" (click)="demander(r)">Annuler la réservation</button>
               }
             </li>

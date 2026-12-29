@@ -4,8 +4,8 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Message } from '../modeles';
 
-// un seul sur téléphone, pour ne pas couvrir la page
-const VISIBLES = matchMedia('(max-width: 600px)').matches ? 1 : 3;
+// un seul sur téléphone, pour ne pas couvrir la page ; ailleurs, seulement ce qui tient dans la hauteur
+const VISIBLES = matchMedia('(max-width: 600px)').matches ? 1 : Math.max(1, Math.min(3, Math.floor(innerHeight / 260)));
 const DUREE = 8_000;
 
 /**
