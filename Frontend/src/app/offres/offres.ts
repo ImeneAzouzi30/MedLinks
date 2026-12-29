@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, map, Observable } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { GOUVERNORATS } from '../fournisseur/formulaire-fournisseur';
@@ -89,12 +89,13 @@ export class Offres {
     if (this.role() === 'ADMIN') return 'Offres des fournisseurs';
     return this.role()?.includes('PHARMACIE') || this.role() === 'PHARMACIEN' ? 'Offres des laboratoires' : 'Offres solidaires';
   });
-  // un visiteur voit le bouton : il est envoyé vers la connexion
-  protected readonly peutReserver = computed(() => this.role() !== 'ADMIN');
+  // un visiteur consulte seulement
+  protected readonly peutReserver = computed(() => !!this.role() && this.role() !== 'ADMIN');
 
   protected readonly dansEspacePharmacien = this.router.url.startsWith('/pharmacien');
   protected readonly gouvernorats = GOUVERNORATS;
-  protected readonly texte = signal('');
+  // rempli quand on arrive de l'accueil avec « Réserver »
+  protected readonly texte = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
   protected readonly gouvernorat = signal('');
   protected readonly tri = signal<'' | 'croissant' | 'decroissant'>('');
   protected readonly catalogue = charger(() => this.medicaments.findAll());
@@ -152,8 +153,8 @@ export class Offres {
         this.envoi.set(false);
         this.choisie.set(null);
         this.message.set(`Réservation enregistrée : ${q} × ${o.medicamentNom}.`);
-        // la disponibilité a diminué
-        this.offres.relancer();
+        // la quantité diminue par RabbitMQ : relire un instant après
+        setTimeout(() => this.offres.relancer(), 1500);
       },
       error: (e: unknown) => {
         this.envoi.set(false);

@@ -62,7 +62,7 @@ import { Substituts } from './substituts';
                     <div class="rangee entre"><h2>{{ p.nom }}</h2><div class="rangee"><app-badge [nom]="p.ouverte ? 'OUVERTE' : 'FERMEE'" /><app-badge [nom]="badgeLieu(p)" /></div></div>
                     <p class="gris">{{ p.adresse }}, {{ p.ville }}@if (p.telephone) {<br />{{ p.telephone }}}<br />{{ horaires(p) }}@if (ici.position(); as moi) {<br /><strong>À {{ texteDistance(distance(moi, p)) }}</strong> à vol d’oiseau}</p>
                     <div class="rangee">
-                      @if (!auth.estFournisseur() && medicament(); as m) {
+                      @if (auth.profil() && !auth.estFournisseur() && medicament(); as m) {
                         <a class="btn" [routerLink]="['/pharmacies', p.id]" [queryParams]="{ medicament: m.id }" [attr.aria-label]="'Réserver à ' + p.nom">Réserver ici</a>
                       } @else {
                         <a class="btn" [routerLink]="['/pharmacies', p.id]" [attr.aria-label]="'Voir la fiche de ' + p.nom">Voir la fiche</a>

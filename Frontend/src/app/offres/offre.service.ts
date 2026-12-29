@@ -21,6 +21,7 @@ export interface ReservationOffre {
   prixUnitaire: number;
   quantite: number;
   annulee: boolean;
+  refusee: boolean;
   dateCreation: string;
 }
 

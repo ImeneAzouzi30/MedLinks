@@ -48,9 +48,9 @@ import { ReservationService } from '../services/reservation.service';
                 <h2>{{ medicaments.libelle(m.id) }}</h2>
               </a>
               <p>{{ m.forme }}, {{ m.surOrdonnance ? 'sur ordonnance' : 'sans ordonnance' }}. <a [routerLink]="['/medicaments', m.id]">Voir la description</a></p>
-              @if (m.surOrdonnance && !epuise()) {<app-choix-ordonnance [noms]="medicaments.libelle(m.id)" [manque]="ordonnanceManque() && !ordonnance()" [ordonnance]="ordonnance()" (ordonnanceChange)="joindre($event)" />}
+              @if (auth.profil() && m.surOrdonnance && !epuise()) {<app-choix-ordonnance [noms]="medicaments.libelle(m.id)" [manque]="ordonnanceManque() && !ordonnance()" [ordonnance]="ordonnance()" (ordonnanceChange)="joindre($event)" />}
             } @else {
-              <h2>Réserver un médicament</h2>
+              <h2>{{ auth.profil() ? 'Réserver un médicament' : 'Disponibilité' }}</h2>
             }
             <form class="formulaire" (ngSubmit)="ajouter(p.nom)">
               <label class="champ entier">Médicament
@@ -72,6 +72,8 @@ import { ReservationService } from '../services/reservation.service';
                   }
                 </div>
                 <a class="btn large" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(choisi()!.id) }">Chercher dans les autres pharmacies</a>
+              } @else if (!auth.profil()) {
+                <a class="lien entier" routerLink="/connexion" [queryParams]="{ retour: '/pharmacies/' + p.id }">Se connecter</a>
               } @else {
               <label class="champ entier">Nombre de {{ choisi()?.unite ?? 'boîte' }}s
                 <input name="n" type="number" inputmode="numeric" min="1" [max]="maximum" step="1" [ngModel]="quantite()" (ngModelChange)="changerQuantite($event)" [attr.aria-invalid]="tente() && !quantiteValide()" />
@@ -82,7 +84,7 @@ import { ReservationService } from '../services/reservation.service';
               }
               <button class="btn large" [disabled]="envoi()"><app-icone nom="panier" />{{ dejaDansPanier() ? 'Changer la quantité' : 'Ajouter au panier' }}</button>
               @if (!lignes().length) {
-                <button class="btn clair large" type="button" [disabled]="envoi()" (click)="reserver()">{{ !auth.profil() ? 'Se connecter pour réserver' : envoi() ? 'Envoi…' : 'Réserver tout de suite' }}</button>
+                <button class="btn clair large" type="button" [disabled]="envoi()" (click)="reserver()">{{ envoi() ? 'Envoi…' : 'Réserver tout de suite' }}</button>
               }
               }
             </form>
@@ -95,7 +97,7 @@ import { ReservationService } from '../services/reservation.service';
                 <a class="btn nuit large" routerLink="/panier">Voir le panier et réserver</a>
               </div>
             }
-            @if (!epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait, et demander aussi à d’autres pharmacies.</p>}
+            @if (auth.profil() && !epuise()) {<p class="suite">Le pharmacien vérifie votre demande, puis met les boîtes de côté. Après sa confirmation, vous avez 3&nbsp;heures d’ouverture pour venir. Vous pouvez annuler jusqu’au retrait, et demander aussi à d’autres pharmacies.</p>}
             @if (!p.ouverte && !epuise()) {<p class="suite"><strong>Fermée en ce moment.</strong> Le pharmacien verra votre demande à l’ouverture : {{ horaires(p) }}.</p>}
             @if (!epuise() && choisi(); as m) {
               <a class="lien" routerLink="/recherche" [queryParams]="{ q: medicaments.libelle(m.id) }">Voir les autres pharmacies</a>

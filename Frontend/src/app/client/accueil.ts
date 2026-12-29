@@ -10,11 +10,12 @@ import { charger } from '../services/chargement';
 import { badgeLieu } from '../services/formats';
 import { PharmacieService } from '../services/pharmacie.service';
 import { FormulaireRecherche } from './formulaire-recherche';
+import { OffresAccueil } from './offres-accueil';
 import { Rayons } from './rayons';
 
 @Component({
   selector: 'app-accueil',
-  imports: [Attente, Avis, Badge, FormulaireRecherche, Icone, Rayons, RouterLink, SceneGelule],
+  imports: [Attente, Avis, Badge, FormulaireRecherche, Icone, OffresAccueil, Rayons, RouterLink, SceneGelule],
   template: `
     <section class="heros">
       <div class="cadre">
@@ -26,6 +27,8 @@ import { Rayons } from './rayons';
         <app-scene-gelule />
       </div>
     </section>
+
+    <app-offres-accueil />
 
     <section class="cadre rubrique">
       <div class="intro">
