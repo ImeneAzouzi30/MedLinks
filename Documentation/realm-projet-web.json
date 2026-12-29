@@ -1,0 +1,66 @@
+{
+  "realm": "projet-web",
+  "displayName": "MedLinks",
+  "enabled": true,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(8)",
+  "accessTokenLifespan": 14400,
+  "ssoSessionIdleTimeout": 14400,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "PATIENT"
+      },
+      {
+        "name": "PHARMACIEN"
+      },
+      {
+        "name": "RESPONSABLE_PHARMACIE"
+      },
+      {
+        "name": "FOURNISSEUR"
+      },
+      {
+        "name": "ADMIN"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "gateway",
+      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "enabled": true,
+      "publicClient": false,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin@medlinks.tn",
+      "email": "admin@medlinks.tn",
+      "firstName": "Admin",
+      "lastName": "MedLinks",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SITE_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    }
+  ]
+}

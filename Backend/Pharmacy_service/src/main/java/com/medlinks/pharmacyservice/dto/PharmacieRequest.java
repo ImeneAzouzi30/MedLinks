@@ -1,5 +1,6 @@
 package com.medlinks.pharmacyservice.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.medlinks.pharmacyservice.entity.TypePharmacie;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -10,11 +11,13 @@ import jakarta.validation.constraints.Pattern;
 import java.time.DayOfWeek;
 
 public record PharmacieRequest(
-        @NotBlank String nom, @NotBlank String adresse, @NotBlank String ville,
-        @Pattern(regexp = "|" + Telephone.FORMAT, message = Telephone.MESSAGE) String telephone,
-        @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
-        @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
-        @NotNull TypePharmacie typePharmacie,
-        @NotNull Long proprietaireId,
+        @Schema(description = "Nom affiché", example = "Pharmacie El Amal") @NotBlank String nom,
+        @Schema(description = "Rue et numéro", example = "12 rue de Marseille") @NotBlank String adresse,
+        @Schema(description = "Ville", example = "Tunis") @NotBlank String ville,
+        @Schema(description = "Téléphone tunisien, facultatif", example = "71 000 000") @Pattern(regexp = "|" + Telephone.FORMAT, message = Telephone.MESSAGE) String telephone,
+        @Schema(description = "Latitude", example = "36.8008") @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
+        @Schema(description = "Longitude", example = "10.1830") @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
+        @Schema(description = "Pharmacie de jour ou de nuit", example = "JOUR") @NotNull TypePharmacie typePharmacie,
+        @Schema(description = "Compte du pharmacien", example = "7") @NotNull Long proprietaireId,
         @NotNull @Valid PharmacienRequest pharmacien,
-        DayOfWeek jourRepos) {}
+        @Schema(description = "Jour de fermeture, facultatif", example = "SUNDAY") DayOfWeek jourRepos) {}

@@ -50,6 +50,10 @@ public class ReservationController {
 
     @PatchMapping("/panier/{panier}")
     @Operation(summary = "Confirmer ou refuser tout ce qui est en attente dans un panier (pharmacien)")
+    @ApiResponse(responseCode = "200", description = "Décision enregistrée")
+    @ApiResponse(responseCode = "400", description = "Motif de refus manquant", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Le statut ne permet pas cette action", content = @Content)
     public List<ReservationResponse> deciderPanier(@PathVariable String panier, @Valid @RequestBody DecisionRequest d) {
         acces.pharmacieDuPanier(panier);
         return service.deciderPanier(panier, d);
@@ -57,6 +61,9 @@ public class ReservationController {
 
     @PatchMapping("/panier/{panier}/remise")
     @Operation(summary = "Panier remis au client (pharmacien)")
+    @ApiResponse(responseCode = "200", description = "Panier terminé, statut RETIREE")
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Le statut ne permet pas cette action", content = @Content)
     public List<ReservationResponse> remettrePanier(@PathVariable String panier) {
         acces.pharmacieDuPanier(panier);
         return service.remettrePanier(panier);
@@ -64,6 +71,10 @@ public class ReservationController {
 
     @PatchMapping("/panier/{panier}/annulation")
     @Operation(summary = "Annuler un panier confirmé (pharmacien)")
+    @ApiResponse(responseCode = "200", description = "Panier annulé, stock rendu et client prévenu")
+    @ApiResponse(responseCode = "400", description = "Motif manquant", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Le statut ne permet pas cette action", content = @Content)
     public List<ReservationResponse> annulerPanierParPharmacie(@PathVariable String panier,
                                                                @Valid @RequestBody AnnulationRequest a) {
         acces.pharmacieDuPanier(panier);
@@ -73,6 +84,9 @@ public class ReservationController {
     @DeleteMapping("/panier/{panier}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Annuler un panier en attente ou confirmé (client)")
+    @ApiResponse(responseCode = "204", description = "Panier annulé")
+    @ApiResponse(responseCode = "404", description = "Réservation introuvable", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Le statut ne permet pas cette action", content = @Content)
     public void annulerPanier(@PathVariable String panier) {
         acces.clientDuPanier(panier);
         service.annulerPanier(panier);

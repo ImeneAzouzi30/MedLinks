@@ -1,289 +1,305 @@
-# =============================================================
-#  MedLinks – docker-compose global
-#  Lance : infra (DBs, RabbitMQ, Keycloak) + tous les services
-#  Usage : docker compose up --build -d
-# =============================================================
+# MedLinks : lance tout le projet (bases, RabbitMQ, Keycloak, Eureka, Gateway, services et site).
+#   1. copier .env.example en .env et remplir les valeurs
+#   2. docker compose up --build -d
+# Site : http://localhost:4200   Gateway et Swagger : http://localhost:8085/swagger-ui.html
+# Eureka : http://localhost:8762   Keycloak : http://localhost:8180   RabbitMQ : http://localhost:15673
+# Grafana : http://localhost:3000   Prometheus : http://localhost:9090
+name: medlinks
+
+# réglages partagés par tous les services Java
+x-service: &service
+  restart: unless-stopped
+  networks: [medlinks-network]
+
+x-sante: &sante
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 20s
+
+x-commun: &commun
+  JAVA_TOOL_OPTIONS: -Xmx384m
+  EUREKA_URL: http://eureka:8762/eureka/
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
+  # les jetons sont demandés par user-service à cette adresse : c'est aussi celle de l'émetteur
+  KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8180/realms/projet-web
+  RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_USERNAME: medlinks
+  SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
 services:
-
-  # ─────────────────────────────────────────
-  # INFRASTRUCTURE
-  # ─────────────────────────────────────────
-
-  # --- MySQL (Pharmacy + Reservation + Medicine) ---
+  # ---------- Bases, messages et comptes ----------
   mysql:
+    <<: *service
     image: mysql:8.0
-    container_name: medlinks-mysql
-    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_USER: medlinks
-      MYSQL_PASSWORD: medlinks
-    ports:
-      - "3306:3306"
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?copiez .env.example en .env}
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./init-mysql.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/init-mysql.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - medlinks-network
+      <<: *sante
+      # 127.0.0.1 : le serveur provisoire du premier démarrage n'écoute pas en réseau
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
 
-  # --- PostgreSQL (User service) ---
   postgres:
+    <<: *service
     image: postgres:16
-    container_name: medlinks-postgres
-    restart: unless-stopped
     environment:
       POSTGRES_DB: medlinks_user
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./docker/init-postgres.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d medlinks_user"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - medlinks-network
+      <<: *sante
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d medlinks_user"]
 
-  # --- MongoDB (Prescription service) ---
   mongodb:
+    <<: *service
     image: mongo:7
-    container_name: medlinks-mongo
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_DATABASE: prescription_db
-    ports:
-      - "27017:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - medlinks-network
+      <<: *sante
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
 
-  # --- RabbitMQ ---
   rabbitmq:
+    <<: *service
     image: rabbitmq:3-management
-    container_name: medlinks-rabbitmq
-    restart: unless-stopped
+    hostname: rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: medlinks
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "15673:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - medlinks-network
+      <<: *sante
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
 
-  # --- Keycloak ---
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0
-    container_name: medlinks-keycloak
-    restart: unless-stopped
-    command: start-dev
+    <<: *service
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --http-port=8180 --import-realm
     environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
-      KC_HTTP_PORT: 8180
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # remplacés dans le fichier du realm au premier démarrage
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      SITE_ADMIN_PASSWORD: ${SITE_ADMIN_PASSWORD}
     ports:
       - "8180:8180"
-    networks:
-      - medlinks-network
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ../Documentation/realm-projet-web.json:/opt/keycloak/data/import/realm-projet-web.json:ro
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8180 && printf 'GET /realms/projet-web HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep 200"]
 
-  # ─────────────────────────────────────────
-  # MICROSERVICES
-  # ─────────────────────────────────────────
-
-  # --- Eureka Discovery Server ---
+  # ---------- Spring Cloud ----------
   eureka:
+    <<: *service
     build: ./eureka
-    container_name: medlinks-eureka
-    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m
     ports:
       - "8762:8762"
-    networks:
-      - medlinks-network
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8762/actuator/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8762"]
 
-  # --- User Service (PostgreSQL) ---
-  user-service:
-    build: ./user_service
-    container_name: medlinks-user
-    restart: unless-stopped
-    ports:
-      - "8089:8089"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/medlinks_user
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8180/realms/projet-web
-      KEYCLOAK_URL: http://keycloak:8180
-      KEYCLOAK_REALM: projet-web
-      KEYCLOAK_CLIENT_ID: gateway
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-secret}
-      KEYCLOAK_ADMIN_USERNAME: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
-    depends_on:
-      postgres:
-        condition: service_healthy
-      eureka:
-        condition: service_healthy
-    networks:
-      - medlinks-network
-
-  # --- Medicine Service (MySQL) ---
-  medicine-service:
-    build: ./Medicine_service
-    container_name: medlinks-medicine
-    restart: unless-stopped
-    ports:
-      - "8092:8092"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/medicine_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8180/realms/projet-web
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-    depends_on:
-      mysql:
-        condition: service_healthy
-      eureka:
-        condition: service_healthy
-    networks:
-      - medlinks-network
-
-  # --- Pharmacy Service (MySQL) ---
-  pharmacy-service:
-    build: ./Pharmacy_service
-    container_name: medlinks-pharmacy
-    restart: unless-stopped
-    ports:
-      - "8084:8084"
-    environment:
-      DB_URL: jdbc:mysql://mysql:3306/pharmacy_db?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true
-      DB_USERNAME: root
-      DB_PASSWORD: root
-      EUREKA_URL: http://eureka:8762/eureka/
-      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-    depends_on:
-      mysql:
-        condition: service_healthy
-      eureka:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - medlinks-network
-
-  # --- Reservation Service (MySQL) ---
-  reservation-service:
-    build: ./reservation_service
-    container_name: medlinks-reservation
-    restart: unless-stopped
-    ports:
-      - "8086:8086"
-    environment:
-      DB_URL: jdbc:mysql://mysql:3306/reservation_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: root
-      EUREKA_URL: http://eureka:8762/eureka/
-      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-    depends_on:
-      mysql:
-        condition: service_healthy
-      eureka:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - medlinks-network
-
-  # --- Prescription Service (MongoDB) ---
-  prescription-service:
-    build: ./prescription-service
-    container_name: medlinks-prescription
-    restart: unless-stopped
-    ports:
-      - "8087:8087"
-    environment:
-      MONGO_URI: mongodb://mongodb:27017/prescription_db
-      RABBIT_HOST: rabbitmq
-      RABBIT_PORT: 5672
-      RABBIT_USER: guest
-      RABBIT_PASS: guest
-      EUREKA_URL: http://eureka:8762/eureka/
-      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/projet-web
-      JWK_SET_URI: http://keycloak:8180/realms/projet-web/protocol/openid-connect/certs
-      UPLOAD_DIR: /app/uploads
-      MEDICINE_STUB: "false"
-    volumes:
-      - prescription-uploads:/app/uploads
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      eureka:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - medlinks-network
-
-  # --- API Gateway ---
   api-gateway:
+    <<: *service
     build: ./api_gateway
-    container_name: medlinks-gateway
-    restart: unless-stopped
+    environment:
+      <<: *commun
+      FRONTEND_URL: http://localhost:4200
     ports:
       - "8085:8085"
-    environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8762/eureka/
-      FRONTEND_URL: http://localhost:4200
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8085"]
     depends_on:
-      eureka:
-        condition: service_healthy
-    networks:
-      - medlinks-network
+      eureka: { condition: service_healthy }
 
-# ─────────────────────────────────────────
-# VOLUMES & NETWORK
-# ─────────────────────────────────────────
+  # ---------- Microservices : joignables seulement par la Gateway ----------
+  user-service:
+    <<: *service
+    build: ./user_service
+    environment:
+      <<: *commun
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/medlinks_user
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      KEYCLOAK_URL: http://keycloak:8180
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8089"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka: { condition: service_healthy }
+
+  # ajoute une fois le compte admin@medlinks.tn, puis s'arrête
+  creer-admin:
+    image: postgres:16
+    networks: [medlinks-network]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGDATABASE: medlinks_user
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./docker/creer-admin.sh:/creer-admin.sh:ro
+    command: ["sh", "/creer-admin.sh"]
+    depends_on:
+      user-service: { condition: service_healthy }
+
+  medicine-service:
+    <<: *service
+    build: ./Medicine_service
+    environment:
+      <<: *commun
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/medicine_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8092"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka: { condition: service_healthy }
+
+  pharmacy-service:
+    <<: *service
+    build: ./Pharmacy_service
+    environment:
+      <<: *commun
+      DB_URL: jdbc:mysql://mysql:3306/pharmacy_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      PIECES_DIR: /app/pieces
+    volumes:
+      - pharmacy-pieces:/app/pieces
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8084"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka: { condition: service_healthy }
+
+  reservation-service:
+    <<: *service
+    build: ./reservation_service
+    environment:
+      <<: *commun
+      DB_URL: jdbc:mysql://mysql:3306/reservation_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      CLE_INTERNE: ${CLE_INTERNE}
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8086"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka: { condition: service_healthy }
+
+  prescription-service:
+    <<: *service
+    build: ./prescription-service
+    environment:
+      <<: *commun
+      MONGO_URI: mongodb://mongodb:27017/prescription_db
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: medlinks
+      RABBIT_PASS: ${RABBITMQ_PASSWORD}
+      JWK_SET_URI: http://keycloak:8180/realms/projet-web/protocol/openid-connect/certs
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - prescription-uploads:/app/uploads
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8087"]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka: { condition: service_healthy }
+
+  approvisionnement-service:
+    <<: *service
+    build: ./approvisionnement_fournisseurs_service
+    environment:
+      <<: *commun
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      EUREKA_HOST: eureka
+      CLE_INTERNE: ${CLE_INTERNE}
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8083"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka: { condition: service_healthy }
+
+  # ---------- Site ----------
+  frontend:
+    <<: *service
+    build: ../Frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      api-gateway: { condition: service_healthy }
+
+  # ---------- Surveillance ----------
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.1.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    <<: *service
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      # le tableau s'ouvre sans compte, en lecture seule
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/tableaux/medlinks.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./docker/grafana/datasource.yml:/etc/grafana/provisioning/datasources/medlinks.yml:ro
+      - ./docker/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/medlinks.yml:ro
+      - ./docker/grafana/medlinks.json:/etc/grafana/tableaux/medlinks.json:ro
+    depends_on: [prometheus]
+
 volumes:
+  prometheus-data:
   mysql-data:
   postgres-data:
   mongo-data:
   rabbitmq-data:
+  keycloak-data:
+  pharmacy-pieces:
   prescription-uploads:
 
 networks:

@@ -1,0 +1,123 @@
+EXEMPLES A COPIER DANS SWAGGER - microservice PHARMACIE
+========================================================
+Page : http://localhost:8085/swagger-ui.html   (choisir le service en haut a droite)
+
+Les numeros (id) ci-dessous sont ceux d'une base neuve.
+Si une reponse donne un autre id, utilisez le votre.
+
+
+--- 1. CREER LE COMPTE DU PHARMACIEN --------------------
+Service : User     POST /api/users     -> id 2
+
+{
+  "email": "pharmacien@exemple.tn",
+  "motDePasse": "Demo-2026",
+  "prenom": "Amira",
+  "nom": "Ben Salah",
+  "telephone": "20 000 001",
+  "role": "PHARMACIEN"
+}
+
+
+--- 2. SE CONNECTER -------------------------------------
+Service : User     POST /api/auth/login     -> 200
+
+{
+  "email": "pharmacien@exemple.tn",
+  "motDePasse": "Demo-2026"
+}
+
+Copier la valeur de "token" (sans les guillemets).
+Service : Pharmacy -> bouton Authorize -> coller -> Authorize -> Close
+
+
+--- 3. CREER UNE PHARMACIE ------------------------------
+Service : Pharmacy     POST /api/pharmacies     -> 201, statut EN_ATTENTE, id 1
+
+{
+  "nom": "Pharmacie El Amal",
+  "adresse": "12 rue de Marseille",
+  "ville": "Tunis",
+  "telephone": "71 000 000",
+  "latitude": 36.8008,
+  "longitude": 10.1830,
+  "typePharmacie": "JOUR",
+  "proprietaireId": 2,
+  "pharmacien": {
+    "nom": "Ben Salah",
+    "prenom": "Amira",
+    "email": "pharmacien@exemple.tn",
+    "telephone": "20 000 001",
+    "numeroOrdre": "P-1234"
+  },
+  "jourRepos": "SUNDAY"
+}
+
+
+--- 4. LIRE ---------------------------------------------
+GET /api/pharmacies                 -> 200 (sans jeton : lecture publique)
+GET /api/pharmacies/{id}   id = 1   -> 200
+
+
+--- 5. MODIFIER -----------------------------------------
+PUT /api/pharmacies/{id}   id = 1   -> 200
+Reprendre le texte du point 3 en changeant "telephone" en "71 000 999".
+
+
+--- 6. AJOUTER UN MEDICAMENT AU STOCK -------------------
+POST /api/pharmacies/{pharmacieId}/stocks   pharmacieId = 1   -> 201
+
+{
+  "medicamentId": 1,
+  "quantite": 40,
+  "seuilCritique": 10
+}
+
+
+--- 7. CHANGER LA QUANTITE ------------------------------
+PATCH /api/pharmacies/{pharmacieId}/stocks/{medicamentId}   1 et 1   -> 200
+
+{
+  "quantite": 5
+}
+
+"enAlerte" devient true : la quantite est sous le seuil critique.
+
+
+--- 8. SUPPRIMER DU STOCK -------------------------------
+DELETE /api/pharmacies/{pharmacieId}/stocks/{medicamentId}   1 et 1   -> 204
+
+
+=========================================================
+LES ERREURS A MONTRER (format Problem Details)
+=========================================================
+
+400  POST /api/pharmacies avec "nom": ""
+401  Authorize -> Logout, puis refaire le point 3
+403  PATCH /api/pharmacies/1/validate avec le jeton du pharmacien :
+     { "valide": true }
+     (seul un administrateur peut valider)
+404  GET /api/pharmacies/999
+409  refaire le point 3 : ce pharmacien a deja une pharmacie
+503  le service utilisateur est arrete :
+     a. creer un deuxieme compte pharmacien (point 1 avec "autre@exemple.tn") -> id 3
+     b. se connecter avec ce compte et mettre son jeton dans Authorize
+     c. dans un terminal, dossier Backend :  docker compose stop user-service
+     d. refaire le point 3 avec "proprietaireId": 3 et "numeroOrdre": "P-5678"
+        -> 503 "Le service des utilisateurs est indisponible"
+     e. remettre le service :  docker compose start user-service
+     (il faut un nouveau compte : Pharmacie retient les comptes deja verifies)
+
+
+=========================================================
+VALIDER LA PHARMACIE (administrateur)
+=========================================================
+1. Avec le jeton du pharmacien, POST /api/pharmacies/1/pieces deux fois :
+   type AUTORISATION puis DIPLOME, avec un petit fichier PDF.
+2. Se connecter avec admin@medlinks.tn
+   (mot de passe : ligne SITE_ADMIN_PASSWORD du fichier Backend/.env)
+   et mettre ce jeton dans Authorize.
+3. PATCH /api/pharmacies/1/validate     -> 200, statut VALIDEE
+   { "valide": true }
+
+Sans les deux pieces, la reponse est 409 "Dossier incomplet".

@@ -5,6 +5,8 @@ import com.medlinks.reservationservice.exception.ConflictException;
 import com.medlinks.reservationservice.exception.NotFoundException;
 import com.medlinks.reservationservice.repository.ReservationOffreRepository;
 import com.medlinks.reservationservice.service.OffreClient;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -17,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
+@Tag(name = "Offres réservées", description = "Réservation d'une offre de fournisseur")
 @RequestMapping("/api/reservations/offres")
 public class ReservationOffreController {
     private final ReservationOffreRepository reservations;
@@ -33,6 +36,7 @@ public class ReservationOffreController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Réserver une offre de fournisseur")
     public ReservationOffre reserver(@Valid @RequestBody Demande d, JwtAuthenticationToken moi) {
         String jeton = moi.getToken().getTokenValue();
         // la disponibilité diminue ici
@@ -55,12 +59,14 @@ public class ReservationOffreController {
     }
 
     @GetMapping("/miennes")
+    @Operation(summary = "Mes offres réservées, la plus récente en premier")
     public List<ReservationOffre> miennes(JwtAuthenticationToken moi) {
         return reservations.findByCompteOrderByDateCreationDesc(moi.getName());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Annuler une offre réservée")
     public void annuler(@PathVariable Long id, JwtAuthenticationToken moi) {
         ReservationOffre r = reservations.findById(id)
                 .filter(x -> x.getCompte().equals(moi.getName()))

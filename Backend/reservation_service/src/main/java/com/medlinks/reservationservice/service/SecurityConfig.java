@@ -1,5 +1,6 @@
 package com.medlinks.reservationservice.service;
 
+import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,8 +53,10 @@ public class SecurityConfig {
 
     private static void refuser(HttpServletResponse r, int statut, String message) throws IOException {
         r.setStatus(statut);
-        r.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        r.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         r.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        r.getWriter().write("{\"status\":" + statut + ",\"message\":\"" + message + "\"}");
+        r.getWriter().write("""
+                {"type":"about:blank","title":"%s","status":%d,"detail":"%s","message":"%s"}"""
+                .formatted(HttpStatus.valueOf(statut).getReasonPhrase(), statut, message, message));
     }
 }

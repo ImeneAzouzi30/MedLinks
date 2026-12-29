@@ -1,5 +1,9 @@
 package com.medlinks.pharmacyservice.service;
 
+import org.springframework.http.HttpStatus;
+import com.medlinks.pharmacyservice.exception.ServiceIndisponibleException;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +19,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -56,11 +62,29 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((q, r, x) -> refuser(r, 401, "Connectez-vous pour continuer"))
                         .accessDeniedHandler((q, r, x) -> refuser(r, 403, "Votre compte ne permet pas cette action")));
+        http.addFilterBefore(new PanneFilter(), AuthorizationFilter.class);
         return http.build();
     }
 
+    /** Le contrôle d'accès passe avant les contrôleurs : GlobalExceptionHandler ne voit pas ses pannes. */
+    private static class PanneFilter extends OncePerRequestFilter {
+        @Override
+        protected void doFilterInternal(HttpServletRequest q, HttpServletResponse r, FilterChain suite)
+                throws ServletException, IOException {
+            try {
+                suite.doFilter(q, r);
+            } catch (ServiceIndisponibleException e) {
+                refuser(r, 503, e.getMessage());
+            }
+        }
+    }
+
     private static boolean lecturePublique(HttpServletRequest q) {
-        return HttpMethod.GET.matches(q.getMethod()) && !PRIVE.matcher(q.getRequestURI()).find();
+        return lecturePublique(q.getMethod(), q.getRequestURI());
+    }
+
+    static boolean lecturePublique(String methode, String chemin) {
+        return HttpMethod.GET.matches(methode) && !PRIVE.matcher(chemin).find();
     }
 
     // un jeton expiré ne doit pas faire échouer une lecture publique
@@ -83,8 +107,10 @@ public class SecurityConfig {
 
     private static void refuser(HttpServletResponse r, int statut, String message) throws IOException {
         r.setStatus(statut);
-        r.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        r.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         r.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        r.getWriter().write("{\"status\":" + statut + ",\"message\":\"" + message + "\"}");
+        r.getWriter().write("""
+                {"type":"about:blank","title":"%s","status":%d,"detail":"%s","message":"%s"}"""
+                .formatted(HttpStatus.valueOf(statut).getReasonPhrase(), statut, message, message));
     }
 }

@@ -1,29 +1,18 @@
 package com.medlinks.reservationservice.service;
 
 import com.medlinks.reservationservice.exception.*;
-import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
-import org.springframework.cloud.client.ServiceInstance;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import feign.FeignException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.*;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.function.Supplier;
 
-// appels REST vers Pharmacy_service, trouvé par son nom dans Eureka
+// lectures dans Pharmacy_service : 404 devient « introuvable », une panne devient 503
 @Component
+@RequiredArgsConstructor
 public class PharmacieClient {
-    private static final String SERVICE = "pharmacy-service";
-
-    private final LoadBalancerClient annuaire;
-    private final RestClient http;
-
-    public PharmacieClient(LoadBalancerClient annuaire) {
-        this.annuaire = annuaire;
-        SimpleClientHttpRequestFactory delais = new SimpleClientHttpRequestFactory();
-        delais.setConnectTimeout(Duration.ofSeconds(2));
-        delais.setReadTimeout(Duration.ofSeconds(5));
-        this.http = RestClient.builder().requestFactory(delais).build();
-    }
+    private final PharmacyFeign pharmacies;
 
     public record Pharmacie(Long id, String statut, Boolean actif) {}
     public record Proprietaire(Long proprietaireId) {}
@@ -31,32 +20,30 @@ public class PharmacieClient {
     public record Stock(Long medicamentId, int quantite) {}
 
     public Pharmacie pharmacie(Long id) {
-        return get("/api/pharmacies/" + id, Pharmacie.class, "Pharmacie introuvable : " + id);
+        return lire(() -> pharmacies.pharmacie(id), "Pharmacie introuvable : " + id);
     }
 
     // compte du pharmacien, dans user_service
     public Long proprietaire(Long id) {
-        return get("/api/pharmacies/" + id, Proprietaire.class, "Pharmacie introuvable : " + id).proprietaireId();
+        return lire(() -> pharmacies.proprietaire(id), "Pharmacie introuvable : " + id).proprietaireId();
     }
 
     // fin du délai en ne comptant que les heures d'ouverture de la pharmacie
     public LocalDateTime echeance(Long id, Duration duree) {
-        return get("/api/pharmacies/" + id + "/echeance?duree=" + duree, Echeance.class, "Pharmacie introuvable : " + id).date();
+        return lire(() -> pharmacies.echeance(id, duree.toString()), "Pharmacie introuvable : " + id).date();
     }
 
     public Stock stock(Long pharmacieId, Long medicamentId) {
-        return get("/api/pharmacies/" + pharmacieId + "/stocks/" + medicamentId, Stock.class,
+        return lire(() -> pharmacies.stock(pharmacieId, medicamentId),
                 "Cette pharmacie n'a pas le médicament : " + medicamentId);
     }
 
-    private <T> T get(String chemin, Class<T> type, String absent) {
-        ServiceInstance instance = annuaire.choose(SERVICE);
-        if (instance == null) throw indisponible();
+    private <T> T lire(Supplier<T> appel, String absent) {
         try {
-            return http.get().uri(instance.getUri() + chemin).retrieve().body(type);
-        } catch (HttpClientErrorException.NotFound e) {
+            return appel.get();
+        } catch (FeignException.NotFound e) {
             throw new NotFoundException(absent);
-        } catch (RestClientException e) {
+        } catch (FeignException e) {
             throw indisponible();
         }
     }

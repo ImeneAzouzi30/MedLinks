@@ -7,7 +7,7 @@ WORKDIR /app
 COPY pom.xml .
 COPY src ./src
 
-RUN mvn clean package -DskipTests
+RUN --mount=type=cache,id=medlinks-m2,target=/root/.m2,sharing=locked mvn -q clean package -DskipTests
 
 # Etape 2 : Executer l'application
 FROM eclipse-temurin:17-jre

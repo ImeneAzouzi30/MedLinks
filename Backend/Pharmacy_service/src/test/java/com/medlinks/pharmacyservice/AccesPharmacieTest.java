@@ -1,6 +1,7 @@
 package com.medlinks.pharmacyservice;
 
 import com.medlinks.pharmacyservice.entity.Pharmacie;
+import com.medlinks.pharmacyservice.exception.ServiceIndisponibleException;
 import com.medlinks.pharmacyservice.repository.PharmacieRepository;
 import com.medlinks.pharmacyservice.service.CompteClient;
 import com.medlinks.pharmacyservice.service.PharmacieService;
@@ -99,6 +100,23 @@ class AccesPharmacieTest {
         mvc.perform(creation(9).with(role("ADMIN"))).andExpect(status().isBadRequest());
         verify(service, never()).creer(any());
         verify(service, times(1)).rattacher(anyLong(), anyLong());
+    }
+
+    @Test
+    void serviceUtilisateurArreteRepond503() throws Exception {
+        ServiceIndisponibleException panne = new ServiceIndisponibleException("Service arrêté");
+        when(comptes.estLeCompte(any(), anyLong())).thenThrow(panne);
+        doThrow(panne).when(comptes).verifierPharmacien(any(), anyLong());
+        // refusé par le contrôle d'accès, avant le contrôleur
+        mvc.perform(activation(1).with(role("PHARMACIEN"))).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Service arrêté"));
+        // refusé dans le contrôleur
+        mvc.perform(creation(7).with(role("PHARMACIEN"))).andExpect(status().isServiceUnavailable());
+        mvc.perform(creation(7).with(role("ADMIN"))).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Service arrêté"));
+        verifyNoInteractions(service);
+        // le catalogue public reste lisible
+        mvc.perform(get("/api/pharmacies")).andExpect(status().isOk());
     }
 
     @Test

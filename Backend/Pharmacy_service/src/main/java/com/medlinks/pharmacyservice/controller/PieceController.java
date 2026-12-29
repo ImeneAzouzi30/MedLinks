@@ -23,6 +23,8 @@ public class PieceController {
     private final PieceService service;
 
     @GetMapping
+    @Operation(summary = "Pièces déposées par une pharmacie")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucune pièce")
     public List<PieceResponse> lister(@PathVariable Long pharmacieId) { return service.lister(pharmacieId); }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
