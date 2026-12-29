@@ -11,8 +11,8 @@ public class Fournisseur {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(unique = true)
-    private Long userId;                                             // identifiant venant de MS1
+    @Column(name = "keycloak_id", unique = true)
+    private String userId;          // id Keycloak de l'utilisateur connecté
     @Column(nullable = false)
     private String nom;
     @Enumerated(EnumType.STRING)

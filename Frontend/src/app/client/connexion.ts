@@ -1,3 +1,5 @@
+import { AnnonceValidation } from '../fournisseur/annonce-validation';
+import { FournisseurService } from '../fournisseur/fournisseur.service';
 import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -134,6 +136,8 @@ import { messageErreur } from '../services/chargement';
   `,
 })
 export class Connexion {
+  private readonly fournisseurs = inject(FournisseurService);
+  private readonly annonce = inject(AnnonceValidation);
   private auth = inject(AuthService);
   private router = inject(Router);
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -248,12 +252,24 @@ export class Connexion {
       next: (r) => {
         const role = r.utilisateur.role;
         const page = role === 'ADMIN' ? '/administrateur' : role === 'PHARMACIEN' ? '/pharmacien' : '/';
-        this.router.navigateByUrl(this.retour || page);
+        if (role === 'FOURNISSEUR' && !this.retour) this.ouvrirFournisseur();
+        else this.router.navigateByUrl(this.retour || page);
       },
       error: (e) => {
         this.envoi.set(false);
         this.erreur.set(e.status === 401 ? 'E-mail ou mot de passe incorrect.' : 'La connexion ne répond pas. Réessayez dans quelques minutes.');
       },
+    });
+  }
+
+  /** Profil validé : accueil ; absent ou pas encore validé : l'écran fournisseur. */
+  private ouvrirFournisseur(): void {
+    this.fournisseurs.monProfil().subscribe({
+      next: (fiche) => {
+        if (fiche) this.annonce.examiner(fiche);
+        this.router.navigateByUrl(fiche?.statut === 'VALIDE' ? '/' : '/fournisseur');
+      },
+      error: () => this.router.navigateByUrl('/fournisseur'),
     });
   }
 

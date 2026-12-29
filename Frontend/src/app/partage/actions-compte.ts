@@ -84,6 +84,13 @@ import { Fenetre } from './fenetre';
                 </div>
               </div>
             </section>
+            @if (auth.estFournisseur()) {
+              <a class="detail fiche-fournisseur" routerLink="/fournisseur/profil" (click)="fermerProfil()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2v18M12 9h8v12H4M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2" /></svg>
+                <div><strong>Mon profil fournisseur</strong><span>Nom, type, téléphone, gouvernorat</span></div>
+                <b aria-hidden="true">›</b>
+              </a>
+            }
             @if (confirmationProfil()) {
               <p class="confirmation-profil" role="status">{{ confirmationProfil() }}</p>
             }
@@ -124,6 +131,9 @@ import { Fenetre } from './fenetre';
     .detail div { min-width: 0; display: grid; gap: 2px; }
     .detail span { color: var(--gris); font-size: 13px; }
     .detail strong { overflow-wrap: anywhere; color: var(--nuit); font-size: 15px; }
+    .fiche-fournisseur { margin-top: 12px; align-items: center; text-decoration: none; }
+    .fiche-fournisseur:hover { border-color: var(--turquoise); }
+    .fiche-fournisseur b { margin-left: auto; font-size: 26px; color: var(--fonce); }
     .formulaire-profil { display: grid; gap: 14px; padding-top: 8px; }
     .erreur-profil, .confirmation-profil { margin: 0; font-weight: 700; }
     .erreur-profil { color: var(--rouge); }

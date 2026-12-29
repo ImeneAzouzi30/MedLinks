@@ -26,6 +26,8 @@ export class EspacePharmacien {
       { texte: 'Tableau de bord', lien: '/pharmacien', icone: 'grille', exact: true },
       { texte: 'Réservations', lien: '/pharmacien/reservations', icone: 'liste' },
       { texte: 'Stock', lien: '/pharmacien/stock', icone: 'boite' },
+      { texte: 'Offres des laboratoires', lien: '/pharmacien/offres', icone: 'boite', exact: true },
+      { texte: 'Mes réservations d’offres', lien: '/pharmacien/offres-reservees', icone: 'liste' },
       fiche,
       notifications,
     ];

@@ -1,3 +1,4 @@
+import { AuthService } from '../auth.service';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Attente } from '../partage/attente';
@@ -57,6 +58,7 @@ import { Rayons } from './rayons';
 
     <app-rayons />
 
+    @if (!auth.estFournisseur()) {
     <!-- ===== SECTION ORDONNANCES (MS4) ===== -->
     <section class="cadre rubrique">
       <div class="intro">
@@ -79,6 +81,7 @@ import { Rayons } from './rayons';
         </div>
       </div>
     </section>
+    }
   `,
   styles: `
     .heros { width: calc(100% - 32px); max-width: 1240px; box-sizing: border-box; margin: 18px auto 0; border-radius: 48px; background: #cfeefa; box-shadow: var(--relief); overflow: hidden; }
@@ -107,6 +110,7 @@ import { Rayons } from './rayons';
   `,
 })
 export class Accueil {
+  protected readonly auth = inject(AuthService);
   private readonly service = inject(PharmacieService);
   protected readonly badgeLieu = badgeLieu;
   protected readonly pharmacies = charger(() => this.service.lister({ statut: 'VALIDEE', actif: true }));

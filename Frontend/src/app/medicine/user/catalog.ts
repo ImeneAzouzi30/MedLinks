@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../../auth.service';
 import { RouterLink } from '@angular/router';
 import { Attente } from '../../partage/attente';
 import { Icon } from '../shared/icon';
@@ -37,7 +38,9 @@ import { CatalogBase } from '../core/catalog.base';
     <section class="cards">
       @for (m of rows(); track m.id) {
         <app-medicine-card [m]="m">
-          @if (m.status === 'ACTIVE') {
+          @if (m.status === 'ACTIVE' && auth.estFournisseur()) {
+            <a class="btn" [routerLink]="['/medicaments', m.id]">Voir la fiche</a>
+          } @else if (m.status === 'ACTIVE') {
             <a class="btn primary" routerLink="/recherche" [queryParams]="{ q: m.name + ' ' + m.dosage }" [attr.aria-label]="'Réserver ' + m.name + ' : voir les pharmacies'"><app-icon name="cart" /> Réserver</a>
           } @else {
             <a class="btn" [routerLink]="['/medicaments', m.id]">Voir les substituts</a>
@@ -51,4 +54,5 @@ import { CatalogBase } from '../core/catalog.base';
 })
 export class UserCatalog extends CatalogBase {
   protected base = '';
+  protected readonly auth = inject(AuthService);
 }

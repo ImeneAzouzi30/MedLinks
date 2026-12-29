@@ -36,6 +36,8 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
                                 "/actuator/health", "/actuator/info", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/medicines/**").permitAll()
+                        // un fournisseur peut ajouter un médicament absent du catalogue, sans le modifier ni le supprimer
+                        .requestMatchers(HttpMethod.POST, "/api/medicines").hasAnyRole("ADMIN", "FOURNISSEUR")
                         .anyRequest().hasRole("ADMIN"))
                 .oauth2ResourceServer(o -> o
                         // la lecture est publique : un jeton expiré ne doit pas la faire échouer

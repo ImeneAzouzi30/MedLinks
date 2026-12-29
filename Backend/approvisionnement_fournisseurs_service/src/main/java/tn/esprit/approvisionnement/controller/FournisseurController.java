@@ -1,14 +1,17 @@
 package tn.esprit.approvisionnement.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.approvisionnement.dto.FournisseurDto;
 import tn.esprit.approvisionnement.entity.StatutValidation;
 import tn.esprit.approvisionnement.entity.TypeFournisseur;
 import tn.esprit.approvisionnement.service.IFournisseur;
+
 import java.util.List;
 
 @RestController
@@ -17,6 +20,37 @@ import java.util.List;
 @Tag(name = "Fournisseurs")
 public class FournisseurController {
     private final IFournisseur service;
+
+    // ---------- fournisseur connecté : son profil seulement ----------
+
+    @Operation(summary = "FOURNISSEUR : créer mon profil")
+    @PostMapping("/ajout")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FournisseurDto add(@Valid @RequestBody FournisseurDto dto, Authentication auth) {
+        return service.addfournisseur(dto, auth.getName());
+    }
+
+    @Operation(summary = "FOURNISSEUR : voir mon profil")
+    @GetMapping("/me")
+    public FournisseurDto monProfil(Authentication auth) {
+        return service.getByUserId(auth.getName());
+    }
+
+    @Operation(summary = "FOURNISSEUR : modifier mon profil")
+    @PutMapping("/me")
+    public FournisseurDto modifierMonProfil(@Valid @RequestBody FournisseurDto dto,
+                                            Authentication auth) {
+        return service.updatefournisseur(dto, auth.getName());
+    }
+
+    @Operation(summary = "FOURNISSEUR : supprimer mon profil et mes offres")
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void supprimerMonProfil(Authentication auth) {
+        service.deletefournisseur(auth.getName());
+    }
+
+    // ---------- autres rôles : liste et recherches ----------
 
     @GetMapping("/show")
     public List<FournisseurDto> show() {
@@ -42,37 +76,18 @@ public class FournisseurController {
     public List<FournisseurDto> searchByNom(@RequestParam String nom) {
         return service.searchByNom(nom);
     }
-    @GetMapping("/{id}")
-    public FournisseurDto getById(@PathVariable Long id) {
-        return service.getfournisseurbyid(id);
+
+    // ---------- administrateur ----------
+
+    @Operation(summary = "ADMIN : valider un fournisseur par son nom")
+    @PatchMapping("/valider")
+    public FournisseurDto valider(@RequestParam String nom) {
+        return service.validerfournisseur(nom);
     }
 
-    @PostMapping("/ajout")
-    @ResponseStatus(HttpStatus.CREATED)
-    public FournisseurDto add(@Valid @RequestBody FournisseurDto dto,
-                              // TEMPORAIRE : à remplacer par l'id de l'utilisateur connecté
-                              @RequestHeader(value = "X-User-Id", required = false) Long userId) {
-        return service.addfournisseur(dto, userId);
-    }
-
-    @PutMapping("/miseajour/{id}")
-    public FournisseurDto update(@PathVariable Long id, @Valid @RequestBody FournisseurDto dto) {
-        return service.updatefournisseur(id,dto);
-    }
-
-    @PatchMapping("/{id}/validate")
-    public FournisseurDto valider(@PathVariable Long id,
-                                  @RequestParam boolean approuve) {
-        return service.validerfournisseur(id, approuve);
-    }
-
-    @DeleteMapping("/supprimer/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        service.deletefournisseur(id);
-    }
-    @GetMapping("/me")
-    public FournisseurDto monProfil(@RequestHeader("X-User-Id") Long userId) {
-        return service.getByUserId(userId);
+    @Operation(summary = "ADMIN : désactiver (refuser) un fournisseur par son nom")
+    @PatchMapping("/desactiver")
+    public FournisseurDto desactiver(@RequestParam String nom) {
+        return service.desactiverfournisseur(nom);
     }
 }

@@ -15,9 +15,9 @@ import tn.esprit.approvisionnement.mapper.OffreMapper;
 import tn.esprit.approvisionnement.repository.FournisseurRepository;
 import tn.esprit.approvisionnement.repository.OffreRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -33,19 +33,25 @@ public class OffreS implements IOffre {
 
     // ---------- médicaments ----------
 
+    // noms proposés dans la liste déroulante
     @Override
     public List<MedicamentChoix> chercherMedicaments(String nom) {
-        List<MedicineInfo> liste = (nom == null || nom.isBlank())
-                ? appeler(medicineClient::findAll)
-                : appeler(() -> medicineClient.search(nom.trim()));
-        return liste.stream().filter(this::estActif).map(this::choix).toList();
+        List<MedicineInfo> tous = appeler(medicineClient::findAll);
+        Map<Long, String> noms = noms(tous);
+        return tous.stream()
+                .filter(this::estActif)
+                .map(m -> noms.get(m.id()))
+                .filter(n -> contient(n, nom))
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .map(MedicamentChoix::new)
+                .toList();
     }
 
     @Override
-    public MedicamentChoix ajouterMedicament(NouveauMedicamentDto n, Long userId) {
+    public MedicamentChoix ajouterMedicament(NouveauMedicamentDto n, String userId) {
         fournisseurValide(userId);
 
-        boolean existe = appeler(() -> medicineClient.search(n.getNom().trim())).stream()
+        boolean existe = appeler(medicineClient::findAll).stream()
                 .anyMatch(m -> memeTexte(m.name(), n.getNom())
                         && memeTexte(m.dosage(), n.getDosage())
                         && memeTexte(m.form(), n.getForme()));
@@ -56,23 +62,26 @@ public class OffreS implements IOffre {
                 n.getNom().trim(), n.getIdentifiantNational(), n.getPrincipeActif(),
                 n.getDosage().trim(), n.getForme().trim(), n.getLaboratoire(),
                 n.getCategorie(), n.isOrdonnanceObligatoire(), n.getDescription());
-        return choix(appeler(() -> medicineClient.create(creation)));
+        MedicineInfo cree = appeler(() -> medicineClient.create(creation));
+        // renvoie le nom exact à utiliser ensuite pour créer l'offre
+        return new MedicamentChoix(noms(appeler(medicineClient::findAll)).get(cree.id()));
     }
 
-    // ---------- gestion des offres ----------
+    // ---------- gestion par le fournisseur connecté ----------
 
     @Override
-    public OffreDto addoffre(OffreDto dto, Long userId) {
+    public OffreDto addoffre(OffreDto dto, String userId) {
         Fournisseur f = fournisseurValide(userId);
-        verifierMedicament(dto.getMedicamentId());
+        Long medicamentId = trouverMedicament(dto.getMedicamentNom());
 
         Offre o = mapper.toEntity(dto);
         o.setFournisseur(f);
+        o.setMedicamentId(medicamentId);
         return toDto(or.save(o));
     }
 
     @Override
-    public OffreDto updateoffre(Long id, OffreModificationDto dto, Long userId) {
+    public OffreDto updateoffre(Long id, OffreModificationDto dto, String userId) {
         Offre o = monOffre(id, userId);
         if (o.getStatut() == StatutOffre.RETIREE || o.getStatut() == StatutOffre.EXPIREE)
             throw new ConflictException("Offre " + o.getStatut() + " : modification impossible");
@@ -83,7 +92,7 @@ public class OffreS implements IOffre {
     }
 
     @Override
-    public OffreDto changerstatut(Long id, StatutOffre statut, Long userId) {
+    public OffreDto changerstatut(Long id, StatutOffre statut, String userId) {
         Offre o = monOffre(id, userId);
         if (statut != StatutOffre.ACTIVE && statut != StatutOffre.RETIREE)
             throw new IllegalArgumentException("Statuts autorisés : ACTIVE ou RETIREE");
@@ -94,57 +103,57 @@ public class OffreS implements IOffre {
     }
 
     @Override
-    public void deleteoffre(Long id, Long userId) {
+    public void deleteoffre(Long id, String userId) {
         Offre o = monOffre(id, userId);
         if (o.getStatut() == StatutOffre.EPUISEE)
             throw new ConflictException("Offre épuisée : suppression impossible");
         or.delete(o);
     }
 
+    @Override
+    public List<OffreDto> mesoffres(String userId) {
+        return toDtos(or.findByFournisseurId(fournisseurConnecte(userId).getId()));
+    }
+
     // ---------- consultation et recherche ----------
 
     @Override
-    public List<OffreDto> show() {
-        return toDtos(or.findDisponibles());
+    public List<OffreDto> show(boolean tout) {
+        return toDtos(or.findVisibles(tout));
     }
 
     @Override
-    public OffreDto getoffrebyid(Long id) {
-        return toDto(findOrThrow(id));
+    public OffreDto getoffrebyid(Long id, boolean tout) {
+        Offre o = findOrThrow(id);
+        if (!tout && !o.estDisponible())
+            throw new NotFoundException("Offre introuvable : " + id);
+        return toDto(o);
     }
 
     @Override
-    public List<OffreDto> offresdufournisseur(Long fournisseurId) {
-        if (!fr.existsById(fournisseurId))
-            throw new NotFoundException("Fournisseur introuvable : " + fournisseurId);
-        return toDtos(or.findByFournisseurId(fournisseurId));
+    public List<OffreDto> searchByMedicament(String nom, boolean tout) {
+        List<MedicineInfo> tous = appeler(medicineClient::findAll);
+        Map<Long, String> noms = noms(tous);
+        List<Long> ids = tous.stream()
+                .map(MedicineInfo::id)
+                .filter(id -> contient(noms.get(id), nom))
+                .toList();
+        return ids.isEmpty() ? List.of() : toDtos(or.searchByMedicaments(ids, tout));
     }
 
     @Override
-    public List<OffreDto> mesoffres(Long userId) {
-        return offresdufournisseur(fournisseurConnecte(userId).getId());
+    public List<OffreDto> searchByFournisseur(String nom, boolean tout) {
+        return toDtos(or.searchByFournisseur(nom.trim(), tout));
     }
 
     @Override
-    public List<OffreDto> searchByMedicament(String nom) {
-        List<Long> ids = appeler(() -> medicineClient.search(nom.trim()))
-                .stream().map(MedicineInfo::id).toList();
-        return ids.isEmpty() ? List.of() : toDtos(or.searchByMedicaments(ids));
+    public List<OffreDto> searchByType(TypeFournisseur type, boolean tout) {
+        return toDtos(or.searchByType(type, tout));
     }
 
     @Override
-    public List<OffreDto> searchByFournisseur(String nom) {
-        return toDtos(or.searchByFournisseur(nom.trim()));
-    }
-
-    @Override
-    public List<OffreDto> searchByType(TypeFournisseur type) {
-        return toDtos(or.searchByType(type));
-    }
-
-    @Override
-    public List<OffreDto> searchByGouvernorat(String gouvernorat) {
-        return toDtos(or.searchByGouvernorat(gouvernorat.trim()));
+    public List<OffreDto> searchByGouvernorat(String gouvernorat, boolean tout) {
+        return toDtos(or.searchByGouvernorat(gouvernorat.trim(), tout));
     }
 
     // ---------- outils ----------
@@ -155,24 +164,44 @@ public class OffreS implements IOffre {
 
     private List<OffreDto> toDtos(List<Offre> offres) {
         if (offres.isEmpty()) return List.of();
-        Map<Long, MedicineInfo> medicaments = appeler(medicineClient::findAll).stream()
-                .collect(Collectors.toMap(MedicineInfo::id, Function.identity()));
+        Map<Long, String> noms = noms(appeler(medicineClient::findAll));
         return offres.stream().map(o -> {
             OffreDto dto = mapper.toDto(o);
-            MedicineInfo m = medicaments.get(o.getMedicamentId());
-            if (m != null) {
-                dto.setMedicamentNom(m.name());
-                dto.setDosage(m.dosage());
-                dto.setForme(m.form());
-            }
+            dto.setMedicamentNom(noms.get(o.getMedicamentId()));
+            // date dépassée : l'offre est affichée comme expirée
+            if (o.getStatut() == StatutOffre.ACTIVE && !o.getDateExpiration().isAfter(LocalDate.now()))
+                dto.setStatut(StatutOffre.EXPIREE);
             return dto;
         }).toList();
     }
 
-    private void verifierMedicament(Long id) {
-        MedicineInfo m = appeler(() -> medicineClient.findById(id));
-        if (!estActif(m))
-            throw new ConflictException("Médicament non actif");
+    // Nom affiché de chaque médicament. Si plusieurs ont le même nom,
+    // on ajoute le dosage et la forme pour pouvoir les distinguer.
+    private Map<Long, String> noms(List<MedicineInfo> medicaments) {
+        Map<String, Long> occurrences = medicaments.stream()
+                .collect(Collectors.groupingBy(m -> m.name().toLowerCase(), Collectors.counting()));
+        return medicaments.stream().collect(Collectors.toMap(MedicineInfo::id,
+                m -> occurrences.get(m.name().toLowerCase()) == 1
+                        ? m.name()
+                        : m.name() + " " + m.dosage() + " (" + m.form() + ")"));
+    }
+
+    // l'utilisateur donne un nom : l'identifiant reste interne au serveur
+    private Long trouverMedicament(String nom) {
+        List<MedicineInfo> tous = appeler(medicineClient::findAll);
+        Map<Long, String> noms = noms(tous);
+        return tous.stream()
+                .filter(this::estActif)
+                .map(MedicineInfo::id)
+                .filter(id -> noms.get(id).equalsIgnoreCase(nom.trim()))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        "Choisissez un nom de la liste des médicaments, ou ajoutez ce médicament"));
+    }
+
+    private boolean contient(String texte, String recherche) {
+        return recherche == null || recherche.isBlank()
+                || texte.toLowerCase().contains(recherche.trim().toLowerCase());
     }
 
     private <T> T appeler(Supplier<T> appel) {
@@ -180,6 +209,8 @@ public class OffreS implements IOffre {
             return appel.get();
         } catch (FeignException.NotFound e) {
             throw new NotFoundException("Médicament introuvable");
+        } catch (FeignException.Unauthorized | FeignException.Forbidden e) {
+            throw new ForbiddenException("Le service médicament refuse cette action pour votre rôle");
         } catch (FeignException.Conflict e) {
             throw new ConflictException("Ce médicament existe déjà");
         } catch (FeignException e) {
@@ -193,10 +224,6 @@ public class OffreS implements IOffre {
         return m.status() == null || "ACTIVE".equals(m.status());
     }
 
-    private MedicamentChoix choix(MedicineInfo m) {
-        return new MedicamentChoix(m.id(), m.name(), m.dosage(), m.form());
-    }
-
     private boolean memeTexte(String existant, String saisi) {
         return existant != null && existant.equalsIgnoreCase(saisi.trim());
     }
@@ -206,19 +233,19 @@ public class OffreS implements IOffre {
                 .orElseThrow(() -> new NotFoundException("Offre introuvable : " + id));
     }
 
-    private Fournisseur fournisseurConnecte(Long userId) {
+    private Fournisseur fournisseurConnecte(String userId) {
         return fr.findByUserId(userId)
                 .orElseThrow(() -> new NotFoundException("Aucun profil fournisseur"));
     }
 
-    private Fournisseur fournisseurValide(Long userId) {
+    private Fournisseur fournisseurValide(String userId) {
         Fournisseur f = fournisseurConnecte(userId);
         if (!f.estAgree())
             throw new ForbiddenException("Fournisseur non validé");
         return f;
     }
 
-    private Offre monOffre(Long id, Long userId) {
+    private Offre monOffre(Long id, String userId) {
         Offre o = findOrThrow(id);
         if (!o.getFournisseur().getId().equals(fournisseurConnecte(userId).getId()))
             throw new ForbiddenException("Cette offre ne vous appartient pas");

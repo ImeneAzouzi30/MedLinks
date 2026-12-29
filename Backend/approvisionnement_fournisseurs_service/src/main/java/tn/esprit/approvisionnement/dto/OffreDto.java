@@ -1,38 +1,42 @@
 package tn.esprit.approvisionnement.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import tn.esprit.approvisionnement.entity.StatutOffre;
+import tn.esprit.approvisionnement.entity.TypeFournisseur;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-
+@Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
-@Getter @Setter @NoArgsConstructor
 public class OffreDto {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String fournisseurNom;
 
-    @NotNull
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Long medicamentId;          // valeur du choix dans la liste
+    // sert à montrer à chaque rôle les offres qui le concernent
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private TypeFournisseur typeFournisseur;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    // le nom choisi dans la liste : seul lien visible avec le service médicament
+    @NotBlank(message = "Choisissez un médicament")
     private String medicamentNom;
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private String dosage;
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private String forme;
 
     @NotNull @Min(1)
     private Integer quantiteDisponible;
+
     @NotNull @DecimalMin("0.0")
     private BigDecimal prixUnitaire;
+
     @NotNull @Future
     private LocalDate dateExpiration;
 

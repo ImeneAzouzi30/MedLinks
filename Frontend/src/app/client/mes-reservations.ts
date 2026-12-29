@@ -2,6 +2,7 @@ import { Component, computed, ElementRef, inject, signal, viewChild } from '@ang
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../auth.service';
+import { ReservationsOffres } from '../offres/reservations-offres';
 import { Reservation } from '../modeles';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
@@ -33,7 +34,7 @@ function lireGardees(): string[] {
 
 @Component({
   selector: 'app-mes-reservations',
-  imports: [Attente, Avis, Badge, Bandeau, DetailReservation, Dessin, Fenetre, Icone, Jauge, RouterLink, Ticket],
+  imports: [Attente, Avis, Badge, Bandeau, DetailReservation, Dessin, Fenetre, Icone, Jauge, ReservationsOffres, RouterLink, Ticket],
   template: `
     <app-bandeau titre="Mes réservations" [sousTitre]="resume()" />
     <div class="cadre page pile">
@@ -125,7 +126,7 @@ function lireGardees(): string[] {
             </ul>
           </section>
         }
-        @if (!groupes().length) {
+        @if (!groupes().length && !offresReservees.nombre()) {
           <section>
             <h2 class="titre-section">Aucune réservation</h2>
             <p class="gris">Cherchez un médicament, puis réservez-le dans la pharmacie de votre choix.</p>
@@ -139,6 +140,7 @@ function lireGardees(): string[] {
       } @else {
         <app-attente titre="Chargement de vos réservations" />
       }
+      <app-reservations-offres #offresReservees />
     </div>
 
     @if (lignesVues().length) {

@@ -32,7 +32,11 @@ import { ReservationService } from '../services/reservation.service';
       <app-bandeau [titre]="p.nom" [sousTitre]="p.adresse + ', ' + p.ville" />
       <div class="cadre page colonnes">
         <section class="bloc">
-          @if (!p.actif) {
+          @if (auth.estFournisseur()) {
+            <h2>Pharmacie</h2>
+            <p>Les comptes fournisseur ne réservent pas de médicaments.</p>
+            <a class="lien" routerLink="/recherche">Voir les autres pharmacies</a>
+          } @else if (!p.actif) {
             <h2>Réservation fermée</h2>
             <p>Cette pharmacie ne prend pas de réservations pour le moment.</p>
             <a class="lien" routerLink="/recherche">Voir les autres pharmacies</a>

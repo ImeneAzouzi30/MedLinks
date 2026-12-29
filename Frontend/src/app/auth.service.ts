@@ -76,12 +76,16 @@ export class AuthService {
     return this.estConnecte() && sessionStorage.getItem('role') === 'ADMIN';
   }
 
+  estFournisseur(): boolean {
+    return this.estConnecte() && sessionStorage.getItem('role') === 'FOURNISSEUR';
+  }
+
   estPharmacien(): boolean {
     return this.estConnecte() && sessionStorage.getItem('role') === 'PHARMACIEN';
   }
 
   /** Page de travail d'un professionnel ; rien pour un patient. */
-  readonly espace = computed(() => ({ ADMIN: '/administrateur', PHARMACIEN: '/pharmacien' } as Record<string, string>)[this.profil()?.role ?? '']);
+  readonly espace = computed(() => ({ ADMIN: '/administrateur', PHARMACIEN: '/pharmacien', FOURNISSEUR: '/fournisseur' } as Record<string, string>)[this.profil()?.role ?? '']);
 
   /** Demandée par l'utilisateur : le serveur refuse ensuite ce jeton. */
   deconnecter(): void {
