@@ -118,6 +118,14 @@ class AccesReservationTest {
     }
 
     @Test
+    void seuleLAdministrationPeutListerToutesLesReservations() throws Exception {
+        attendre(get("/api/reservations/admin"), null, 401);
+        attendre(get("/api/reservations/admin"), "PATIENT", 403);
+        attendre(get("/api/reservations/admin"), "ADMIN", 200);
+        verify(service).toutes();
+    }
+
+    @Test
     void uneOrdonnanceMontreSeulementLesReservationsDuCompte() throws Exception {
         Reservation chezMoi = new Reservation();
         chezMoi.setUserId(8L);

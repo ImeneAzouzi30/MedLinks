@@ -38,6 +38,19 @@ export class FournisseurService {
     return this.http.post<Fournisseur>(`${this.url}/ajout`, f);
   }
 
+  /** Tous les profils fournisseur, réservés à l'espace administrateur. */
+  listerPourAdministrateur(): Observable<Fournisseur[]> {
+    return this.http.get<Fournisseur[]>(`${this.url}/show`);
+  }
+
+  valider(nom: string): Observable<Fournisseur> {
+    return this.http.patch<Fournisseur>(`${this.url}/valider`, null, { params: { nom } });
+  }
+
+  desactiver(nom: string): Observable<Fournisseur> {
+    return this.http.patch<Fournisseur>(`${this.url}/desactiver`, null, { params: { nom } });
+  }
+
   modifier(f: FournisseurSaisie): Observable<Fournisseur> {
     return this.http.put<Fournisseur>(`${this.url}/me`, f);
   }

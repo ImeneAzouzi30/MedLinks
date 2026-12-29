@@ -1,5 +1,6 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { OffresAccueil } from '../client/offres-accueil';
 import { Reservation } from '../modeles';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
@@ -20,7 +21,8 @@ import { TableReservations } from './table-reservations';
 
 @Component({
   selector: 'app-tableau-pharmacien',
-  imports: [Attente, Avis, Badge, Bilan, EntetePage, InterrupteurGarde, Jauge, RouterLink, SansPharmacie, TableReservations],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Attente, Avis, Badge, Bilan, EntetePage, InterrupteurGarde, Jauge, OffresAccueil, RouterLink, SansPharmacie, TableReservations],
   template: `
     @if (courante.pharmacie(); as p) {
       <app-entete-page [titre]="titre()" sousTitre="Les boîtes sont mises de côté quand vous confirmez" />
@@ -78,6 +80,7 @@ import { TableReservations } from './table-reservations';
           </section>
           @if (p.typePharmacie === 'JOUR') {<app-interrupteur-garde [pharmacie]="p" />}
         </div>
+        <app-offres-accueil />
       </div>
     } @else {
       <app-sans-pharmacie />

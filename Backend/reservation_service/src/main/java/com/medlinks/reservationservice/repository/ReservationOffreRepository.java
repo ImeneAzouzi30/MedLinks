@@ -12,6 +12,7 @@ import java.util.Optional;
 
 public interface ReservationOffreRepository extends JpaRepository<ReservationOffre, Long> {
     List<ReservationOffre> findByCompteOrderByDateCreationDesc(String compte);
+    List<ReservationOffre> findAllByOrderByDateCreationDesc();
 
     Optional<ReservationOffre> findByReference(String reference);
 

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { MedicineService } from '../medicine/core/medicine.service';
@@ -10,6 +10,7 @@ import { charger } from '../services/chargement';
 /** Aperçu des offres sur l'accueil : le backend renvoie celles que le rôle a le droit de voir. */
 @Component({
   selector: 'app-offres-accueil',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Attente, CarteOffre, RouterLink],
   template: `
     <section class="cadre">
@@ -18,7 +19,7 @@ import { charger } from '../services/chargement';
           <h2>{{ textes().titre }}</h2>
           <p>{{ textes().texte }}</p>
         </div>
-        <a class="btn clair" [routerLink]="auth.estFournisseur() ? '/fournisseur' : '/offres'">{{ textes().tout }}</a>
+        <a class="btn clair" [routerLink]="lienOffres()">{{ textes().tout }}</a>
       </div>
 
       @if (offres.donnees()) {
@@ -26,7 +27,7 @@ import { charger } from '../services/chargement';
           @for (o of apercu(); track o.id) {
             <app-carte-offre [offre]="o" [catalogue]="catalogue.donnees() ?? []">
               @if (peutReserver()) {
-                <a class="btn" routerLink="/offres" [queryParams]="{ q: o.medicamentNom }" [attr.aria-label]="'Réserver ' + o.medicamentNom">Réserver</a>
+                <a class="btn" [routerLink]="lienOffres()" [queryParams]="{ q: o.medicamentNom }" [attr.aria-label]="'Réserver ' + o.medicamentNom">Réserver</a>
               }
             </app-carte-offre>
           } @empty {
@@ -62,6 +63,11 @@ export class OffresAccueil {
     if (role === 'PHARMACIEN' || role === 'RESPONSABLE_PHARMACIE')
       return { titre: 'Offres des laboratoires', texte: 'À réserver pour votre pharmacie.', tout };
     return { titre: 'Offres solidaires', texte: 'Des médicaments donnés ou à petit prix.', tout };
+  });
+  protected readonly lienOffres = computed(() => {
+    const role = this.role();
+    if (role === 'PHARMACIEN' || role === 'RESPONSABLE_PHARMACIE') return '/pharmacien/offres';
+    return role === 'FOURNISSEUR' ? '/fournisseur' : '/offres';
   });
   // ni visiteur, ni fournisseur, ni administrateur
   protected readonly peutReserver = computed(() => !!this.role() && this.role() !== 'ADMIN' && this.role() !== 'FOURNISSEUR');

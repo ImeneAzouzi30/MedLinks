@@ -2,11 +2,13 @@ package com.medlinks.reservationservice.controller;
 
 import com.medlinks.reservationservice.client.OffreClient;
 import com.medlinks.reservationservice.dto.OffreInfo;
+import com.medlinks.reservationservice.dto.ReservationOffreAdminResponse;
 import com.medlinks.reservationservice.entity.ReservationOffre;
 import com.medlinks.reservationservice.producer.OffreReservationProducer;
 import com.medlinks.reservationservice.exception.ConflictException;
 import com.medlinks.reservationservice.exception.NotFoundException;
 import com.medlinks.reservationservice.repository.ReservationOffreRepository;
+import com.medlinks.reservationservice.service.AccesReservation;
 import feign.FeignException;
 import feign.codec.DecodeException;
 import com.medlinks.reservationservice.exception.ServiceIndisponibleException;
@@ -30,13 +32,15 @@ public class ReservationOffreController {
     private final OffreClient offres;
     private final OffreReservationProducer producer;
     private final Clock horloge;
+    private final AccesReservation acces;
 
     public ReservationOffreController(ReservationOffreRepository reservations, OffreClient offres,
-                                      OffreReservationProducer producer, Clock horloge) {
+                                      OffreReservationProducer producer, Clock horloge, AccesReservation acces) {
         this.reservations = reservations;
         this.offres = offres;
         this.producer = producer;
         this.horloge = horloge;
+        this.acces = acces;
     }
 
     public record Demande(@NotNull Long offreId, @Min(1) int quantite) {}
@@ -82,6 +86,16 @@ public class ReservationOffreController {
     @GetMapping("/miennes")
     public List<ReservationOffre> miennes(JwtAuthenticationToken moi) {
         return reservations.findByCompteOrderByDateCreationDesc(moi.getName());
+    }
+
+    @GetMapping("/admin")
+    public List<ReservationOffreAdminResponse> toutesPourAdministrateur() {
+        acces.administrateur();
+        return reservations.findAllByOrderByDateCreationDesc().stream()
+                .map(r -> new ReservationOffreAdminResponse(
+                        r.getId(), r.getOffreId(), r.getMedicamentNom(), r.getFournisseurNom(),
+                        r.getPrixUnitaire(), r.getQuantite(), r.isAnnulee(), r.isRefusee(), r.getDateCreation()))
+                .toList();
     }
 
     @DeleteMapping("/{id}")

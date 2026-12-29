@@ -10,7 +10,7 @@ import { LignePanier } from './panier.service';
 export class ReservationService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly url = `${environment.apiUrl}/api/reservations`;
+  private readonly url = `${environment.apiUrl}/reservation-service/api/reservations`;
 
   /** Un ou plusieurs médicaments d'une même pharmacie, sous un seul code. Tout est réservé, ou rien. */
   creer(pharmacieId: number, lignes: LignePanier[]): Observable<Reservation[]> {
@@ -28,6 +28,11 @@ export class ReservationService {
   /** Pour l'administrateur seulement. */
   statistiques(): Observable<StatistiquesReservations> {
     return this.http.get<StatistiquesReservations>(`${this.url}/statistiques`);
+  }
+
+  /** Toute la liste est réservée à l'administrateur. */
+  toutesPourAdministrateur(): Observable<Reservation[]> {
+    return this.http.get<Reservation[]>(`${this.url}/admin`);
   }
 
   /** Confirme tout ce qui est en attente sous ce code. */

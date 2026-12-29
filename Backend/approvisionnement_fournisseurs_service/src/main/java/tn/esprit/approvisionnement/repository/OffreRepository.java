@@ -16,6 +16,7 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Query("""
             select o from Offre o join fetch o.fournisseur f
             where (:tout = true or (o.statut = tn.esprit.approvisionnement.entity.StatutOffre.ACTIVE
+                                    and f.statut = tn.esprit.approvisionnement.entity.StatutValidation.VALIDE
                                     and o.quantiteDisponible > 0
                                     and o.dateExpiration > current_date))
             """)
@@ -25,6 +26,7 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Query("""
             select o from Offre o join fetch o.fournisseur f
             where (:tout = true or (o.statut = tn.esprit.approvisionnement.entity.StatutOffre.ACTIVE
+                                    and f.statut = tn.esprit.approvisionnement.entity.StatutValidation.VALIDE
                                     and o.quantiteDisponible > 0
                                     and o.dateExpiration > current_date))
               and o.medicamentId in :ids
@@ -34,6 +36,7 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Query("""
             select o from Offre o join fetch o.fournisseur f
             where (:tout = true or (o.statut = tn.esprit.approvisionnement.entity.StatutOffre.ACTIVE
+                                    and f.statut = tn.esprit.approvisionnement.entity.StatutValidation.VALIDE
                                     and o.quantiteDisponible > 0
                                     and o.dateExpiration > current_date))
               and lower(f.nom) like lower(concat('%', :nom, '%'))
@@ -43,6 +46,7 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Query("""
             select o from Offre o join fetch o.fournisseur f
             where (:tout = true or (o.statut = tn.esprit.approvisionnement.entity.StatutOffre.ACTIVE
+                                    and f.statut = tn.esprit.approvisionnement.entity.StatutValidation.VALIDE
                                     and o.quantiteDisponible > 0
                                     and o.dateExpiration > current_date))
               and f.type = :type
@@ -52,6 +56,7 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Query("""
             select o from Offre o join fetch o.fournisseur f
             where (:tout = true or (o.statut = tn.esprit.approvisionnement.entity.StatutOffre.ACTIVE
+                                    and f.statut = tn.esprit.approvisionnement.entity.StatutValidation.VALIDE
                                     and o.quantiteDisponible > 0
                                     and o.dateExpiration > current_date))
               and lower(f.gouvernorat) = lower(:gouvernorat)

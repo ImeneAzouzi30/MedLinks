@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { OffreService } from '../offres/offre.service';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { Bilan, Chiffre } from '../partage/bilan';
@@ -16,6 +17,7 @@ import { TablePharmacies } from './table-pharmacies';
 
 @Component({
   selector: 'app-tableau-administrateur',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Attente, Avis, Bilan, EntetePage, RouterLink, TablePharmacies],
   template: `
     <app-entete-page [titre]="titre()" sousTitre="Elles restent invisibles aux clients jusqu’à votre décision" />
@@ -27,13 +29,29 @@ import { TablePharmacies } from './table-pharmacies';
           <app-bilan [chiffres]="general()" />
         </section>
         <section>
-          <h2>Réservations</h2>
+          <div class="rangee entre">
+            <h2>Réservations en pharmacie</h2>
+            <a class="lien" routerLink="/administrateur/reservations">Voir toutes les réservations</a>
+          </div>
           @if (statistiques.erreur()) {
-            <app-avis titre="Chiffres indisponibles" [texte]="statistiques.erreur()">
+            <app-avis titre="Réservations en pharmacie indisponibles" [texte]="statistiques.erreur()">
               <button class="btn danger" type="button" (click)="statistiques.relancer()">Réessayer</button>
             </app-avis>
           } @else {
             <app-bilan [chiffres]="suivi()" />
+          }
+        </section>
+        <section>
+          <div class="rangee entre">
+            <h2>Réservations d’offres fournisseurs</h2>
+            <a class="lien" routerLink="/administrateur/reservations">Voir le détail</a>
+          </div>
+          @if (reservationsOffres.erreur()) {
+            <app-avis titre="Réservations d’offres indisponibles" [texte]="reservationsOffres.erreur()">
+              <button class="btn danger" type="button" (click)="reservationsOffres.relancer()">Réessayer</button>
+            </app-avis>
+          } @else {
+            <app-bilan [chiffres]="suiviOffres()" />
           }
         </section>
         @if (statistiques.donnees(); as s) {
@@ -85,9 +103,11 @@ export class TableauAdministrateur {
   protected readonly pharmacies = charger(() => this.service.lister(), 30_000);
   private readonly http = inject(HttpClient);
   private readonly reservations = inject(ReservationService);
+  private readonly offres = inject(OffreService);
   protected readonly medicaments = inject(MedicamentService);
   private readonly comptes = charger(() => this.http.get<{ role: string }[]>(`${environment.apiUrl}/user/api/users`), 30_000);
   protected readonly statistiques = charger(() => this.reservations.statistiques(), 30_000);
+  protected readonly reservationsOffres = charger(() => this.offres.reservationsPourAdministrateur(), 30_000);
 
   protected readonly general = computed<Chiffre[]>(() => {
     const comptes = this.comptes.donnees();
@@ -109,6 +129,15 @@ export class TableauAdministrateur {
       { nom: 'Annulées', valeur: nombre('ANNULEE') },
       { nom: 'Refusées', valeur: nombre('REFUSEE') },
       { nom: 'Expirées', valeur: nombre('EXPIREE') },
+    ];
+  });
+  protected readonly suiviOffres = computed<Chiffre[]>(() => {
+    const liste = this.reservationsOffres.donnees();
+    return [
+      { nom: 'Au total', valeur: liste?.length },
+      { nom: 'Réservées', valeur: liste?.filter((r) => !r.annulee && !r.refusee).length },
+      { nom: 'Annulées', valeur: liste?.filter((r) => r.annulee).length },
+      { nom: 'Refusées', valeur: liste?.filter((r) => r.refusee).length },
     ];
   });
   protected readonly aValider = computed(() => this.pharmacies.donnees()?.filter((p) => p.statut === 'EN_ATTENTE') ?? []);

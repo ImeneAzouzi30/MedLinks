@@ -63,7 +63,7 @@ const DECOR: Piece[] = [
       .decor { display: none; }
       main { padding: 16px 20px 40px; }
       /* le menu passe en bas, le contenu commence en haut */
-      nav { position: fixed; inset: auto 0 0; z-index: 15; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; border-radius: 24px 24px 0 0; background: var(--nuit); box-shadow: 0 -8px 20px -8px rgb(3 4 94 / 0.5); }
+      nav { position: fixed; inset: auto 0 0; z-index: 15; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); gap: 2px; overflow-x: auto; border-radius: 24px 24px 0 0; background: var(--nuit); box-shadow: 0 -8px 20px -8px rgb(3 4 94 / 0.5); }
       aside nav a { position: relative; flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0 2px; border-radius: 18px; font-size: 11px; line-height: 1.15; text-align: center; }
       nav b { position: absolute; top: 0; right: 8px; margin: 0; min-width: 20px; padding: 0 5px; font-size: 12px; }
     }

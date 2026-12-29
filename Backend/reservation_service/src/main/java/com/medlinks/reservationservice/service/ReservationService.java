@@ -135,6 +135,10 @@ public class ReservationService {
         return repo.rechercher(userId, pharmacieId, code, statut).stream().map(this::toResponse).toList();
     }
 
+    public List<ReservationResponse> toutes() {
+        return repo.findAllByOrderByDateCreationDesc().stream().map(this::toResponse).toList();
+    }
+
     public List<ReservationResponse> parOrdonnance(String ordonnanceId, Predicate<Reservation> visible) {
         return repo.findByOrdonnanceId(ordonnanceId).stream().filter(visible).map(this::toResponse).toList();
     }
