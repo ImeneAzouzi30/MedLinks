@@ -18,8 +18,10 @@ import { charger, messageErreur } from '../services/chargement';
 import { finReservation, horaires, itineraire, jourHeure, tempsRestant } from '../services/formats';
 import { Groupe, regrouper } from '../services/groupes';
 import { MedicamentService } from '../services/medicament.service';
+import { relireSurNotification } from '../services/notifications-directes';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
+import { BoiteClient } from './boite-client';
 
 const CLE_GARDEES = 'medlinks-demandes-gardees';
 
@@ -213,7 +215,7 @@ export class MesReservations {
   protected readonly itineraire = itineraire;
   protected readonly tempsRestant = tempsRestant;
 
-  // relue toutes les 10 s : la décision du pharmacien s'affiche sans recharger la page
+  // relue dès qu'une notification arrive, et toutes les 10 s au cas où la connexion directe serait coupée
   protected readonly reservations = charger(() => (this.auth.profil() ? this.service.duClient() : undefined), 10_000);
   private readonly liste = charger(() => this.pharmacies.lister());
   protected readonly lieux = computed(() => new Map(this.liste.donnees()?.map((p) => [p.id, p])));
@@ -260,6 +262,10 @@ export class MesReservations {
   private readonly mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
   protected readonly titreAttente = viewChild<ElementRef<HTMLElement>>('hautAttente');
   protected readonly titrePassees = viewChild<ElementRef<HTMLElement>>('hautPassees');
+
+  constructor() {
+    relireSurNotification(inject(BoiteClient).recues, () => this.reservations.relancer());
+  }
 
   /** Raccourci vers une partie de la page ; le focus suit pour le clavier et les lecteurs d'écran. */
   protected allerA(titre: ElementRef<HTMLElement> | undefined): void {

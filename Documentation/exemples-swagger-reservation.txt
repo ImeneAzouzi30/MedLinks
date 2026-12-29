@@ -1,0 +1,123 @@
+EXEMPLES A COPIER DANS SWAGGER - microservice RESERVATION
+==========================================================
+Page : http://localhost:8085/swagger-ui.html   (choisir le service en haut a droite)
+
+A faire APRES exemples-swagger-pharmacie.txt : la pharmacie 1 doit etre VALIDEE.
+Les numeros (id) sont ceux d'une base neuve, sans l'essai de l'erreur 503.
+Si une reponse donne un autre id, utilisez le votre.
+
+Trois jetons servent ici : ADMIN, PHARMACIEN et PATIENT.
+Pour changer de jeton : Authorize -> Logout -> coller l'autre -> Authorize.
+
+
+--- 1. CREER LE MEDICAMENT (jeton ADMIN) ----------------
+Service : Medicine     POST /api/medicines     -> 201, id 1
+
+{
+  "name": "Doliprane",
+  "activeIngredient": "Paracetamol",
+  "dosage": "500 mg",
+  "form": "Comprime",
+  "prescriptionRequired": false
+}
+
+
+--- 2. LE METTRE EN STOCK (jeton PHARMACIEN) ------------
+Service : Pharmacy     POST /api/pharmacies/{pharmacieId}/stocks   pharmacieId = 1   -> 201
+
+{
+  "medicamentId": 1,
+  "quantite": 40,
+  "seuilCritique": 10
+}
+
+
+--- 3. CREER LE COMPTE DU PATIENT -----------------------
+Service : User     POST /api/users     -> id 3
+
+{
+  "email": "patient@exemple.tn",
+  "motDePasse": "Demo-2026",
+  "prenom": "Sami",
+  "nom": "Trabelsi",
+  "telephone": "20 000 002",
+  "role": "PATIENT"
+}
+
+
+--- 4. SE CONNECTER -------------------------------------
+Service : User     POST /api/auth/login     -> 200
+
+{
+  "email": "patient@exemple.tn",
+  "motDePasse": "Demo-2026"
+}
+
+
+--- 5. RESERVER (jeton PATIENT) -------------------------
+Service : Reservation     POST /api/reservations     -> 201, statut EN_ATTENTE, id 1
+
+{
+  "userId": 3,
+  "pharmacieId": 1,
+  "medicamentId": 1,
+  "quantite": 2
+}
+
+
+--- 6. LIRE (jeton PATIENT) -----------------------------
+GET /api/reservations        userId = 3   -> 200
+GET /api/reservations/{id}   id = 1       -> 200
+
+
+--- 7. CONFIRMER (jeton PHARMACIEN) ---------------------
+PATCH /api/reservations/{id}   id = 1   -> 200
+
+{
+  "confirmee": true
+}
+
+Relire ensuite la reservation : le statut est CONFIRMEE.
+RabbitMQ a demande a Pharmacie de mettre 2 boites de cote.
+GET /api/pharmacies/1/stocks montre "quantite": 38 et "reservees": 2.
+
+
+--- 8. LIRE LES NOTIFICATIONS (jeton PATIENT) -----------
+GET /api/reservations/notifications   userId = 3   -> 200, type CONFIRMEE
+
+
+--- 9. REMETTRE LES BOITES (jeton PHARMACIEN) -----------
+PATCH /api/reservations/{id}/remise   id = 1   -> 200, statut RETIREE
+
+
+--- 10. ANNULER (jeton PATIENT) -------------------------
+Refaire le point 5 (id 2), puis :
+DELETE /api/reservations/{id}   id = 2   -> 204
+
+
+=========================================================
+LES ERREURS A MONTRER (format Problem Details)
+=========================================================
+
+400  point 5 avec "quantite": 9            (5 boites au plus)
+401  Authorize -> Logout, puis refaire le point 5
+403  point 5 avec "userId": 2              (le compte d'un autre)
+404  point 5 avec "pharmacieId": 999
+409  faire le point 5 deux fois de suite   (demande deja en cours)
+503  dans un terminal, dossier Backend :   docker compose stop pharmacy-service
+     refaire le point 5 -> 503 "Le service des pharmacies est indisponible"
+     remettre le service :                 docker compose start pharmacy-service
+
+
+=========================================================
+MONTRER LES NOTIFICATIONS EN DIRECT (WebSocket)
+=========================================================
+1. Ouvrir http://localhost:4200 dans deux fenetres, cote a cote.
+   Fenetre 1 : patient@exemple.tn       -> page "Mes reservations"
+   Fenetre 2 : pharmacien@exemple.tn    -> page "Reservations"
+2. Le patient reserve le Doliprane : le pharmacien voit la demande tout de suite.
+3. Le pharmacien clique sur Confirmer : le patient voit "Reservation confirmee"
+   et son code, sans recharger la page.
+4. Pour montrer la connexion : F12 -> Reseau (Network) -> WS -> notifications.
+   L'onglet Messages montre le message recu. Ne pas montrer le premier message :
+   il contient le jeton.

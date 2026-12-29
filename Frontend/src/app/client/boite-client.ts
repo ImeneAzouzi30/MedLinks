@@ -5,6 +5,7 @@ import { Message } from '../modeles';
 import { charger } from '../services/chargement';
 import { MedicamentService } from '../services/medicament.service';
 import { messageClient, messageRetour } from '../services/messages';
+import { notificationsDirectes, relireSurNotification } from '../services/notifications-directes';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
 
@@ -17,6 +18,13 @@ export class BoiteClient {
   private readonly medicaments = inject(MedicamentService);
   private readonly suivis = charger(() => (this.auth.profil() ? this.reservations.notifications() : undefined), 15_000);
   private readonly alertes = charger(() => (this.auth.profil() ? this.pharmacies.alertes() : undefined), 15_000);
+
+  private readonly client = computed(() => this.auth.profil()?.id);
+  /** Change à chaque notification reçue en direct. */
+  readonly recues = notificationsDirectes(() => {
+    const userId = this.client();
+    return userId === undefined ? undefined : { userId };
+  });
 
   /** Médicaments attendus, pas encore de retour en stock. */
   readonly enAttente = computed(() => this.alertes.donnees()?.filter((a) => !a.dateDisponible) ?? []);
@@ -33,6 +41,10 @@ export class BoiteClient {
   });
   readonly erreur = computed(() => this.suivis.erreur() || this.alertes.erreur());
   readonly nonLues = computed(() => this.messages()?.filter((m) => !m.lue).length ?? 0);
+
+  constructor() {
+    relireSurNotification(this.recues, () => this.suivis.relancer());
+  }
 
   relire(): void {
     this.suivis.relancer();

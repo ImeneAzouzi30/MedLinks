@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class NotificationService {
     private final NotificationRepository repo;
     private final ReservationRepository reservations;
+    private final NotificationDirecte direct;
     private final Clock horloge;
 
     // une seule notification pour tous les médicaments d'un même panier
@@ -83,7 +84,8 @@ public class NotificationService {
         n.setMotif(r.getMotifRefus());
         n.setDate(LocalDateTime.now(horloge));
         try {
-            repo.save(n);
+            n = repo.save(n);
+            direct.envoyer(destinataire, destinataireId, toResponse(n, false));
         } catch (DataAccessException e) {
             // la réservation est déjà enregistrée : une notification perdue ne doit pas la faire échouer
             log.error("Notification {} non enregistrée pour {}", type, r.getCode(), e);

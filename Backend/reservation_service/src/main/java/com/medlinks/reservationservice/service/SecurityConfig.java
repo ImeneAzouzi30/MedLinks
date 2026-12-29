@@ -28,6 +28,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(r -> r
                         .requestMatchers("/error", "/actuator/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // jeton vérifié par NotificationDirecte, dans le premier message
+                        .requestMatchers("/ws/notifications").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(roles()))
@@ -39,7 +41,7 @@ public class SecurityConfig {
     }
 
     // rôles Keycloak : ADMIN devient ROLE_ADMIN, comme dans user_service
-    private JwtAuthenticationConverter roles() {
+    static JwtAuthenticationConverter roles() {
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
         c.setJwtGrantedAuthoritiesConverter(SecurityConfig::lireRoles);
         return c;

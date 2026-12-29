@@ -5,6 +5,7 @@ import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { EntetePage } from '../partage/entete-page';
 import { charger } from '../services/chargement';
+import { relireSurNotification } from '../services/notifications-directes';
 import { regrouper } from '../services/groupes';
 import { correspond } from '../services/medicament.service';
 import { ReservationService } from '../services/reservation.service';
@@ -86,6 +87,7 @@ export class ReservationsPharmacien {
   private ouverte?: number;
 
   constructor() {
+    relireSurNotification(this.courante.recues, () => this.reservations.relancer());
     effect(() => {
       const id = this.courante.pharmacieId();
       const liste = this.reservations.donnees();

@@ -11,6 +11,7 @@ import { charger } from '../services/chargement';
 import { etatStock, niveauStock } from '../services/formats';
 import { regrouper } from '../services/groupes';
 import { MedicamentService } from '../services/medicament.service';
+import { relireSurNotification } from '../services/notifications-directes';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
 import { InterrupteurGarde } from './interrupteur-garde';
@@ -106,6 +107,10 @@ export class TableauPharmacien {
     const id = this.courante.pharmacieId();
     return id ? this.pharmacies.stocks(id) : undefined;
   }, 30_000);
+
+  constructor() {
+    relireSurNotification(this.courante.recues, () => this.reservations.relancer());
+  }
 
   protected readonly enAttente = computed(() => this.reservations.donnees()?.filter((r) => r.statut === 'EN_ATTENTE'));
   /** Confirmées, pas encore retirées ; la date limite la plus proche d'abord. */

@@ -5,6 +5,7 @@ import { Message } from '../modeles';
 import { charger } from '../services/chargement';
 import { MedicamentService } from '../services/medicament.service';
 import { messageDecision, messagePharmacie } from '../services/messages';
+import { notificationsDirectes, relireSurNotification } from '../services/notifications-directes';
 import { PharmacieService } from '../services/pharmacie.service';
 import { ReservationService } from '../services/reservation.service';
 
@@ -37,6 +38,11 @@ export class PharmacieCourante {
     const id = this.pharmacieId();
     return id ? this.reservations.notifications(id) : undefined;
   }, 15_000);
+  /** Change à chaque notification reçue en direct. */
+  readonly recues = notificationsDirectes(() => {
+    const pharmacieId = this.pharmacieId();
+    return pharmacieId === undefined ? undefined : { pharmacieId };
+  });
   /** Décisions et réservations, la plus récente d'abord ; si un service est arrêté, celles de l'autre restent visibles. */
   readonly messages = computed<Message[] | undefined>(() => {
     const decisions = this.decisions.donnees();
@@ -48,6 +54,10 @@ export class PharmacieCourante {
   });
   readonly erreurMessages = computed(() => this.decisions.erreur() || this.suivis.erreur());
   readonly nonLues = computed(() => this.messages()?.filter((m) => !m.lue).length ?? 0);
+
+  constructor() {
+    relireSurNotification(this.recues, () => this.suivis.relancer());
+  }
 
   relireMessages(): void {
     this.decisions.relancer();

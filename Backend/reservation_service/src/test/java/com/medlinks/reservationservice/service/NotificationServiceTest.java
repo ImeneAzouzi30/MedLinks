@@ -14,7 +14,8 @@ import static org.mockito.Mockito.*;
 class NotificationServiceTest {
     private final NotificationRepository repo = mock(NotificationRepository.class);
     private final ReservationRepository reservations = mock(ReservationRepository.class);
-    private final NotificationService service = new NotificationService(repo, reservations, Clock.systemUTC());
+    private final NotificationDirecte direct = mock(NotificationDirecte.class);
+    private final NotificationService service = new NotificationService(repo, reservations, direct, Clock.systemUTC());
 
     private Notification notification(TypeNotification type, String code) {
         Notification n = new Notification();
