@@ -58,7 +58,7 @@
             ]
           },
           "configurations": {
-            "production": {
+            "production": { "optimization": { "fonts": false },
               "budgets": [
                 {
                   "type": "initial",

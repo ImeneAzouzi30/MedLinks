@@ -66,7 +66,9 @@ import { ComptePharmacie } from './compte-pharmacie';
             @if (decisions.donnees(); as liste) {
               <ul class="sans-puces">
                 @for (n of liste; track n.id) {
+                  @if (n.type !== 'RETRAIT') {
                   <li><app-badge [nom]="n.type === 'REJET' ? 'REJETEE' : 'VALIDEE'" /><span class="gris">{{ jourHeure(n.date) }}</span>@if (n.type === 'REJET') {<span class="motif">{{ n.message }}</span>}</li>
+                  }
                 } @empty {<li class="gris">Aucune décision enregistrée.</li>}
               </ul>
             } @else if (decisions.erreur()) {<p class="erreur-champ">{{ decisions.erreur() }}</p>}

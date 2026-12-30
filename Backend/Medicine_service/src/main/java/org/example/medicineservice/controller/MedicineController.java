@@ -1,6 +1,9 @@
 package org.example.medicineservice.controller;
 
 
+import org.example.medicineservice.dto.RechercheUrgenteResponse;
+import org.example.medicineservice.dto.RetraitRequest;
+import org.example.medicineservice.service.RechercheUrgenteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -25,9 +28,32 @@ import java.util.List;
 public class MedicineController {
 
     private final MedicineService medicineService;
+    private final RechercheUrgenteService rechercheUrgenteService;
 
-    public MedicineController(MedicineService medicineService) {
+    public MedicineController(MedicineService medicineService, RechercheUrgenteService rechercheUrgenteService) {
         this.medicineService = medicineService;
+        this.rechercheUrgenteService = rechercheUrgenteService;
+    }
+
+    @GetMapping("/{id}/recherche-urgente")
+    @Operation(summary = "Recherche urgente : la pharmacie ouverte ou de garde la plus proche")
+    @ApiResponse(responseCode = "200", description = "Pharmacie trouvée, ou pharmacie nulle avec un message")
+    @ApiResponse(responseCode = "404", description = "Médicament introuvable")
+    @ApiResponse(responseCode = "503", description = "Service des pharmacies indisponible")
+    public RechercheUrgenteResponse rechercheUrgente(@Parameter(example = "1") @PathVariable Long id,
+                                                     @Parameter(example = "36.80") @RequestParam double lat,
+                                                     @Parameter(example = "10.18") @RequestParam double lng) {
+        return rechercheUrgenteService.rechercher(id, lat, lng);
+    }
+
+    @PutMapping("/{id}/retirer")
+    @Operation(summary = "Retirer un médicament du marché (administrateur)")
+    @ApiResponse(responseCode = "200", description = "Médicament retiré, événement publié")
+    @ApiResponse(responseCode = "404", description = "Médicament introuvable")
+    @ApiResponse(responseCode = "409", description = "Médicament déjà retiré")
+    public MedicineResponse retirer(@Parameter(example = "1") @PathVariable Long id,
+                                    @Valid @RequestBody RetraitRequest request) {
+        return medicineService.retirer(id, request.motif());
     }
 
     // ------------------------------------------------------------------ Medicine

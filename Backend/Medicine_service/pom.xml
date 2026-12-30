@@ -43,6 +43,12 @@
         </dependency>
 
 
+        <!-- Appel synchrone vers pharmacy-service -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
         <!-- Sécurité : validation des jetons Keycloak -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

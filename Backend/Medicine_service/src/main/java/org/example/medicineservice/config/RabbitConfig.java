@@ -1,5 +1,8 @@
 package org.example.medicineservice.config;
 
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
@@ -20,11 +23,24 @@ public class RabbitConfig {
     public static final String KEY_CREATED = "medicine.created";
     public static final String KEY_UPDATED = "medicine.updated";
     public static final String KEY_DELETED = "medicine.deleted";
+    public static final String KEY_WITHDRAWN = "medicine.withdrawn";
+    public static final String QUEUE_RETRAITS = "medicine.retraits";
 
     /** Exchange de type topic : les autres services s'y abonnent avec leur propre queue ("medicine.*"). */
     @Bean
     public TopicExchange medicineExchange() {
         return new TopicExchange(EXCHANGE, true, false);
+    }
+
+    /** File durable où les retraits attendent d'être consommés. */
+    @Bean
+    public Queue retraitsQueue() {
+        return new Queue(QUEUE_RETRAITS, true);
+    }
+
+    @Bean
+    public Binding retraitsBinding(Queue retraitsQueue, TopicExchange medicineExchange) {
+        return BindingBuilder.bind(retraitsQueue).to(medicineExchange).with(KEY_WITHDRAWN);
     }
 
     /** Messages envoyés en JSON. */

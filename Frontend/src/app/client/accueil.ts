@@ -41,9 +41,10 @@ import { Rayons } from './rayons';
           <ul class="sans-puces">
             @for (p of liste; track p.id) {
               <li class="garde">
-                <div><h3>{{ p.nom }}</h3><span class="gris">{{ p.adresse }}, {{ p.ville }}</span></div>
+                <span class="pastille" aria-hidden="true"><app-icone nom="croix" /></span>
+                <div><h3>{{ p.nom }}</h3><span class="gris lieu"><app-icone nom="lieu" />{{ p.adresse }}, {{ p.ville }}</span></div>
                 <app-badge [nom]="badgeLieu(p)" />
-                <a class="btn clair" [routerLink]="['/pharmacies', p.id]" [attr.aria-label]="'Voir la fiche de ' + p.nom">Voir la fiche</a>
+                <a class="btn" [routerLink]="['/pharmacies', p.id]" [attr.aria-label]="'Voir la fiche de ' + p.nom">Voir la fiche</a>
               </li>
             } @empty {
               <li class="vide">Aucune pharmacie de garde ou de nuit en ce moment.</li>
@@ -101,7 +102,11 @@ import { Rayons } from './rayons';
     .contenu { flex: 2 1 480px; min-width: 0; }
     .garde { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 24px; border-radius: 30px; background: var(--pate); box-shadow: var(--relief); }
     .garde + .garde { margin-top: 16px; }
+    .garde { border-left: 6px solid var(--bleu); transition: transform 0.25s ease; }
+    .garde:hover { transform: translateY(-3px); }
     .garde > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+    .pastille { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--bleu); box-shadow: var(--relief-couleur); color: #fff; }
+    .lieu { display: flex; align-items: center; gap: 6px; }
     h3 { margin: 0 0 2px; font-size: 22px; }
     @media (max-width: 600px) { :is(.recherche, app-scene-gelule, .contenu) { flex-basis: 100%; } .rubrique { padding-block: 52px; } }
     /* Ordonnances section */

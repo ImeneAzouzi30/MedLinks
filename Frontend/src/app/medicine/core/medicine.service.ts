@@ -2,7 +2,7 @@ import { environment } from '../../../environments/environment';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { map, tap } from 'rxjs';
-import { Alternative, Medicine, MedicineRequest } from './models';
+import { Alternative, Medicine, MedicineRequest, RechercheUrgente } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class MedicineService {
@@ -20,6 +20,12 @@ export class MedicineService {
   create(body: MedicineRequest) { return this.http.post<Medicine>(this.url, body).pipe(map(avecPhoto), tap(() => this.change())); }
   update(id: number, body: MedicineRequest) { return this.http.put<Medicine>(`${this.url}/${id}`, body).pipe(map(avecPhoto), tap(() => this.change())); }
   delete(id: number) { return this.http.delete<void>(`${this.url}/${id}`).pipe(tap(() => this.change())); }
+  retirer(id: number, motif: string) {
+    return this.http.put<Medicine>(`${this.url}/${id}/retirer`, { motif }).pipe(map(avecPhoto), tap(() => this.change()));
+  }
+  rechercheUrgente(id: number, lat: number, lng: number) {
+    return this.http.get<RechercheUrgente>(`${this.url}/${id}/recherche-urgente`, { params: { lat, lng } });
+  }
   private change() { this.version.update(n => n + 1); }
 
   alternatives(id: number) { return this.http.get<Alternative[]>(`${this.url}/${id}/alternatives`); }

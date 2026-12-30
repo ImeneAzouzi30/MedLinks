@@ -7,6 +7,13 @@ const PRODUIT = (n: NotificationReservation, m: MedicamentService) =>
     : `${m.libelle(n.medicamentId)}, ${m.quantite(n.medicamentId, n.quantite)}`;
 
 export function messageDecision(n: DecisionPharmacie): Message {
+  if (n.type === 'RETRAIT') {
+    return {
+      cle: `decision-${n.id}`, id: n.id, origine: 'decision', date: n.date, lue: n.lue, ton: 'alerte',
+      titre: 'Médicament retiré du marché', texte: n.message,
+      lien: '/pharmacien/stock', action: 'Voir mon stock',
+    };
+  }
   const rejet = n.type === 'REJET';
   return {
     cle: `decision-${n.id}`, id: n.id, origine: 'decision', date: n.date, lue: n.lue, ton: rejet ? 'alerte' : 'succes',
