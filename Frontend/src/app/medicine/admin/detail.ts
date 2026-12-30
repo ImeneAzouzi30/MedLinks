@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Attente } from '../../partage/attente';
 import { Icon } from '../shared/icon';
@@ -6,6 +6,8 @@ import { MedicineForm } from '../shared/medicine-form';
 import { Pack } from '../shared/pack';
 import { Pills } from '../shared/art';
 import { DetailBase } from '../core/detail.base';
+import { errorMessage } from '../core/medicine.service';
+import { Medicine } from '../core/models';
 
 @Component({
   selector: 'app-admin-detail',
@@ -30,6 +32,17 @@ import { DetailBase } from '../core/detail.base';
         <span class="thumb big"><app-pack [m]="m" /></span>
         <h2>{{ m.prescriptionRequired ? 'Sur ordonnance' : 'Sans ordonnance' }}</h2>
         <p>{{ m.description || 'Aucune description.' }}</p>
+        @if (m.status === 'ACTIVE') {
+          @if (retrait() === m.id) {
+            <label for="motif"><b>Motif du retrait</b></label>
+            <input #motif id="motif" maxlength="255" placeholder="Ex. alerte sanitaire" (input)="erreurRetrait.set('')">
+            @if (erreurRetrait()) { <p class="err" role="alert">{{ erreurRetrait() }}</p> }
+            <button class="btn block solid" [disabled]="envoi()" (click)="retirer(m, motif.value)">{{ envoi() ? 'Retrait en cours…' : 'Confirmer le retrait' }}</button>
+            <button class="btn block" [disabled]="envoi()" (click)="retrait.set(null)">Annuler</button>
+          } @else {
+            <button class="btn block danger" (click)="retrait.set(m.id); erreurRetrait.set('')">Retirer du marché</button>
+          }
+        }
         <button class="btn primary block" (click)="editing.set(true)"><app-icon name="edit" /> Modifier</button>
           <button class="btn block danger" (click)="remove(m)"><app-icon name="trash" /> Supprimer</button>
       </section>
@@ -79,4 +92,29 @@ import { DetailBase } from '../core/detail.base';
 })
 export class AdminDetail extends DetailBase {
   protected base = '/administrateur';
+
+  protected readonly retrait = signal<number | null>(null);
+  protected readonly envoi = signal(false);
+  protected readonly erreurRetrait = signal('');
+
+  protected retirer(m: Medicine, motif: string) {
+    if (!motif.trim()) {
+      this.erreurRetrait.set('Écrivez le motif avant de confirmer.');
+      return;
+    }
+    this.envoi.set(true);
+    this.erreurRetrait.set('');
+    this.api.retirer(m.id, motif.trim()).subscribe({
+      next: (r) => {
+        this.medicine.set(r);
+        this.retrait.set(null);
+        this.envoi.set(false);
+        this.ui.success('Médicament retiré, événement publié.');
+      },
+      error: (e) => {
+        this.envoi.set(false);
+        this.erreurRetrait.set(`${errorMessage(e)} (code ${e.status})`);
+      },
+    });
+  }
 }

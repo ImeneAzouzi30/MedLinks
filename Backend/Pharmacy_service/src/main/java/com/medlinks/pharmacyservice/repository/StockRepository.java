@@ -11,6 +11,7 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
     boolean existsByPharmacieIdAndMedicamentId(Long pharmacieId, Long medicamentId);
     void deleteByPharmacieId(Long pharmacieId);
     void deleteByMedicamentId(Long medicamentId);
+    List<Stock> findByMedicamentId(Long medicamentId);
 
     // verrou : évite que deux modifications simultanées du même stock s'écrasent
     // SQL natif : @Lock génère « for update of », refusé par MariaDB (XAMPP)

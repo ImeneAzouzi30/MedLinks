@@ -51,7 +51,7 @@ export interface Dossier {
 /** Décision de l'administrateur annoncée au pharmacien. */
 export interface DecisionPharmacie {
   id: number;
-  type: 'VALIDATION' | 'REJET';
+  type: 'VALIDATION' | 'REJET' | 'RETRAIT';
   message: string;
   date: string;
   lue: boolean;

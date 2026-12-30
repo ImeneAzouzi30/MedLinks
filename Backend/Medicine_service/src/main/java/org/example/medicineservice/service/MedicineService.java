@@ -5,6 +5,7 @@ import org.example.medicineservice.dto.AlternativeResponse;
 import org.example.medicineservice.dto.MedicineRequest;
 import org.example.medicineservice.dto.MedicineResponse;
 import org.example.medicineservice.entity.Medicine;
+import org.example.medicineservice.entity.MedicineStatus;
 import org.example.medicineservice.entity.MedicineAlternative;
 
 import org.example.medicineservice.event.MedicineEventPublisher;
@@ -114,6 +115,18 @@ public class MedicineService {
         // cascade : supprime aussi ses propres substituts
         medicineRepository.delete(medicine);
         eventPublisher.deleted(medicine);
+    }
+
+    /** Retrait du marché : le médicament reste au catalogue avec le statut DISCONTINUED. */
+    public MedicineResponse retirer(Long id, String motif) {
+        Medicine medicine = getMedicine(id);
+        if (medicine.getStatus() == MedicineStatus.DISCONTINUED) {
+            throw new ConflictException("Ce médicament est déjà retiré");
+        }
+        medicine.setStatus(MedicineStatus.DISCONTINUED);
+        Medicine saved = medicineRepository.saveAndFlush(medicine);
+        eventPublisher.withdrawn(saved, motif.trim());
+        return MedicineMapper.toResponse(saved);
     }
 
     // -------------------------------------------------------------- Alternatives

@@ -21,6 +21,7 @@ export const routes: Routes = [
     loadComponent: () => import('./client/espace-client').then((m) => m.EspaceClient),
     children: [
       { path: '', pathMatch: 'full', title: 'MedLinks', loadComponent: () => import('./client/accueil').then((m) => m.Accueil) },
+      { path: 'urgence', title: 'Recherche urgente | MedLinks', loadComponent: () => import('./client/urgence').then((m) => m.Urgence) },
       { path: 'recherche', title: 'Trouver un médicament | MedLinks', loadComponent: () => import('./client/recherche').then((m) => m.Recherche) },
       { path: 'pharmacies/:id', title: 'Pharmacie | MedLinks', loadComponent: () => import('./client/fiche-pharmacie').then((m) => m.FichePharmacie) },
       { path: 'medicaments', loadChildren: () => import('./medicine/medicine.routes').then((m) => m.routesMedicamentsClient) },
