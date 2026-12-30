@@ -34,13 +34,13 @@ import { Medicine } from '../core/models';
         <p>{{ m.description || 'Aucune description.' }}</p>
         @if (m.status === 'ACTIVE') {
           @if (retrait() === m.id) {
-            <label for="motif"><b>Motif du retrait</b></label>
-            <input #motif id="motif" maxlength="255" placeholder="Ex. alerte sanitaire" (input)="erreurRetrait.set('')">
+            <label for="motif"><b>Motif de l’indisponibilité</b></label>
+            <input #motif id="motif" maxlength="255" placeholder="Ex. arrêt de commercialisation" (input)="erreurRetrait.set('')">
             @if (erreurRetrait()) { <p class="err" role="alert">{{ erreurRetrait() }}</p> }
-            <button class="btn block solid" [disabled]="envoi()" (click)="retirer(m, motif.value)">{{ envoi() ? 'Retrait en cours…' : 'Confirmer le retrait' }}</button>
+            <button class="btn block solid" [disabled]="envoi()" (click)="retirer(m, motif.value)">{{ envoi() ? 'Envoi en cours…' : 'Confirmer' }}</button>
             <button class="btn block" [disabled]="envoi()" (click)="retrait.set(null)">Annuler</button>
           } @else {
-            <button class="btn block danger" (click)="retrait.set(m.id); erreurRetrait.set('')">Retirer du marché</button>
+            <button class="btn block danger" (click)="retrait.set(m.id); erreurRetrait.set('')">Plus disponible en Tunisie</button>
           }
         }
         <button class="btn primary block" (click)="editing.set(true)"><app-icon name="edit" /> Modifier</button>
@@ -109,7 +109,7 @@ export class AdminDetail extends DetailBase {
         this.medicine.set(r);
         this.retrait.set(null);
         this.envoi.set(false);
-        this.ui.success('Médicament retiré, événement publié.');
+        this.ui.success('Médicament déclaré plus disponible en Tunisie.');
       },
       error: (e) => {
         this.envoi.set(false);

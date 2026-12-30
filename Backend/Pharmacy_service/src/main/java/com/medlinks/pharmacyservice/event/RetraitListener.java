@@ -19,7 +19,11 @@ public class RetraitListener {
     @RabbitListener(queues = RetraitRabbitConfig.FILE_RETRAITS)
     public void retire(RetraitEvent e) {
         if (e.medicineId() == null) throw new IllegalArgumentException("Événement de retrait incomplet : " + e);
-        String message = e.name() + " est retiré du marché. Motif : " + e.motif() + ". Ne le délivrez plus.";
+        // un motif sanitaire bloque toujours la vente, sinon le stock restant peut être écoulé
+        String motif = String.valueOf(e.motif()).toLowerCase();
+        boolean danger = motif.contains("alerte") || motif.contains("sanitaire") || motif.contains("danger") || motif.contains("rappel");
+        String consigne = danger ? "Ne le délivrez plus." : "Vous pouvez vendre votre stock restant.";
+        String message = e.name() + " n'est plus disponible en Tunisie. Motif : " + e.motif() + ". " + consigne;
         String texte = message.length() > 255 ? message.substring(0, 255) : message;
         stocks.findByMedicamentId(e.medicineId())
                 .forEach(s -> notifications.notifier(s.getPharmacie().getId(), TypeNotification.RETRAIT, texte));

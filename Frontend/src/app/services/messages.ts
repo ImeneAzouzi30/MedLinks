@@ -10,7 +10,7 @@ export function messageDecision(n: DecisionPharmacie): Message {
   if (n.type === 'RETRAIT') {
     return {
       cle: `decision-${n.id}`, id: n.id, origine: 'decision', date: n.date, lue: n.lue, ton: 'alerte',
-      titre: 'Médicament retiré du marché', texte: n.message,
+      titre: 'Médicament plus disponible en Tunisie', texte: n.message,
       lien: '/pharmacien/stock', action: 'Voir mon stock',
     };
   }
