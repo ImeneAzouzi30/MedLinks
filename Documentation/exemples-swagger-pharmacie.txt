@@ -42,7 +42,6 @@ Service : Pharmacy     POST /api/pharmacies     -> 201, statut EN_ATTENTE, id 1
   "latitude": 36.8008,
   "longitude": 10.1830,
   "typePharmacie": "JOUR",
-  "proprietaireId": 2,
   "pharmacien": {
     "nom": "Ben Salah",
     "prenom": "Amira",
@@ -61,6 +60,7 @@ GET /api/pharmacies/{id}   id = 1   -> 200
 
 --- 5. MODIFIER -----------------------------------------
 PUT /api/pharmacies/{id}   id = 1   -> 200
+Le proprietaire est la personne connectee : il ne se saisit pas.
 Reprendre le texte du point 3 en changeant "telephone" en "71 000 999".
 
 
@@ -103,7 +103,7 @@ LES ERREURS A MONTRER (format Problem Details)
      a. creer un deuxieme compte pharmacien (point 1 avec "autre@exemple.tn") -> id 3
      b. se connecter avec ce compte et mettre son jeton dans Authorize
      c. dans un terminal, dossier Backend :  docker compose stop user-service
-     d. refaire le point 3 avec "proprietaireId": 3 et "numeroOrdre": "P-5678"
+     d. refaire le point 3 avec "numeroOrdre": "P-5678"
         -> 503 "Le service des utilisateurs est indisponible"
      e. remettre le service :  docker compose start user-service
      (il faut un nouveau compte : Pharmacie retient les comptes deja verifies)

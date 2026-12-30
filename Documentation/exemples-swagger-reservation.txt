@@ -58,7 +58,6 @@ Service : User     POST /api/auth/login     -> 200
 Service : Reservation     POST /api/reservations     -> 201, statut EN_ATTENTE, id 1
 
 {
-  "userId": 3,
   "pharmacieId": 1,
   "medicamentId": 1,
   "quantite": 2
@@ -66,7 +65,7 @@ Service : Reservation     POST /api/reservations     -> 201, statut EN_ATTENTE, 
 
 
 --- 6. LIRE (jeton PATIENT) -----------------------------
-GET /api/reservations        userId = 3   -> 200
+GET /api/reservations        (rien a remplir : ce sont les votres)   -> 200
 GET /api/reservations/{id}   id = 1       -> 200
 
 
@@ -83,7 +82,7 @@ GET /api/pharmacies/1/stocks montre "quantite": 38 et "reservees": 2.
 
 
 --- 8. LIRE LES NOTIFICATIONS (jeton PATIENT) -----------
-GET /api/reservations/notifications   userId = 3   -> 200, type CONFIRMEE
+GET /api/reservations/notifications   (rien a remplir)   -> 200, type CONFIRMEE
 
 
 --- 9. REMETTRE LES BOITES (jeton PHARMACIEN) -----------
@@ -95,13 +94,26 @@ Refaire le point 5 (id 2), puis :
 DELETE /api/reservations/{id}   id = 2   -> 204
 
 
+--- 11. AVEC UNE ORDONNANCE ----------------------------
+a. (jeton ADMIN) refaire le point 1 avec "name": "Augmentin" et
+   "prescriptionRequired": true -> id 2, puis le point 2 avec "medicamentId": 2.
+b. (jeton PATIENT) Service : Prescription   POST /api/prescriptions   -> 201
+   doctorName : Ben Ali     issueDate : 2026-12-20     file : une image ou un PDF
+   Copier "id" de la reponse.
+c. (jeton PATIENT) Service : Reservation   POST /api/reservations   -> 201
+   { "pharmacieId": 1, "medicamentId": 2, "quantite": 1, "ordonnanceId": "l id copie" }
+d. (jeton PHARMACIEN) refaire le point 7 avec le numero de cette reservation.
+e. (jeton PATIENT) Service : Prescription   GET /api/prescriptions/{id}   -> 200
+   "validationStatus" est devenu VALIDATED, grace a RabbitMQ.
+
+
 =========================================================
 LES ERREURS A MONTRER (format Problem Details)
 =========================================================
 
 400  point 5 avec "quantite": 9            (5 boites au plus)
 401  Authorize -> Logout, puis refaire le point 5
-403  point 5 avec "userId": 2              (le compte d'un autre)
+403  GET /api/reservations avec userId = 2  (le compte d'un autre)
 404  point 5 avec "pharmacieId": 999
 409  faire le point 5 deux fois de suite   (demande deja en cours)
 503  dans un terminal, dossier Backend :   docker compose stop pharmacy-service

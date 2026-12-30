@@ -1,0 +1,2058 @@
+{
+  "info": {
+    "name": "MedLinks",
+    "description": "Scénario complet par la Gateway. 1) Mettre le mot de passe administrateur dans la variable adminMotDePasse. 2) Lancer toute la collection dans l’ordre avec Run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8085",
+      "type": "string"
+    },
+    {
+      "key": "adminMotDePasse",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "motDePasse",
+      "value": "Demo-2026",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Comptes et connexion",
+      "description": "Keycloak crée les jetons. Les comptes portent un numéro nouveau à chaque lancement.",
+      "item": [
+        {
+          "name": "Connecter l’administrateur",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"essai\", String(Date.now()).slice(-7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"adminJeton\", r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@medlinks.tn\",\n  \"motDePasse\": \"{{adminMotDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Créer le compte : le pharmacien",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"pharmacienId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pharmacien{{essai}}@exemple.tn\",\n  \"motDePasse\": \"{{motDePasse}}\",\n  \"prenom\": \"Demo\",\n  \"nom\": \"le pharmacien\",\n  \"telephone\": \"20 000 000\",\n  \"role\": \"PHARMACIEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/users",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Connecter : le pharmacien",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"pharmacienJeton\", r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pharmacien{{essai}}@exemple.tn\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Créer le compte : le patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"patientId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient{{essai}}@exemple.tn\",\n  \"motDePasse\": \"{{motDePasse}}\",\n  \"prenom\": \"Demo\",\n  \"nom\": \"le patient\",\n  \"telephone\": \"20 000 000\",\n  \"role\": \"PATIENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/users",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Connecter : le patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"patientJeton\", r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient{{essai}}@exemple.tn\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Créer le compte : le fournisseur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"fournisseurId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fournisseur{{essai}}@exemple.tn\",\n  \"motDePasse\": \"{{motDePasse}}\",\n  \"prenom\": \"Demo\",\n  \"nom\": \"le fournisseur\",\n  \"telephone\": \"20 000 000\",\n  \"role\": \"FOURNISSEUR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/users",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Connecter : le fournisseur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"fournisseurJeton\", r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fournisseur{{essai}}@exemple.tn\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/user/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "user",
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Médicament et pharmacie",
+      "item": [
+        {
+          "name": "Ajouter un médicament (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"medicamentId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Doliprane essai {{essai}}\",\n  \"activeIngredient\": \"Paracetamol\",\n  \"dosage\": \"500 mg\",\n  \"form\": \"Comprime\",\n  \"prescriptionRequired\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/medicines",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "medicines"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Chercher le médicament (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/medicines/{{medicamentId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "{{medicamentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ajouter la pharmacie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"pharmacieId\", r.id);",
+                  "pm.test(\"statut EN_ATTENTE\", () => pm.expect(pm.response.json().statut === \"EN_ATTENTE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pharmacie essai {{essai}}\",\n  \"adresse\": \"12 rue de Marseille\",\n  \"ville\": \"Tunis\",\n  \"telephone\": \"71 000 000\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"typePharmacie\": \"JOUR\",\n  \"pharmacien\": {\n    \"nom\": \"Demo\",\n    \"prenom\": \"Pharmacien\",\n    \"email\": \"pharmacien{{essai}}@exemple.tn\",\n    \"telephone\": \"20 000 001\",\n    \"numeroOrdre\": \"P-{{essai}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Déposer la pièce AUTORISATION",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=medlinks"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--medlinks\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"autorisation.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\n%%EOF\n\r\n--medlinks--\r\n"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/{{pharmacieId}}/pieces?type=AUTORISATION",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "pieces"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "AUTORISATION"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Déposer la pièce DIPLOME",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=medlinks"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--medlinks\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"diplome.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\n%%EOF\n\r\n--medlinks--\r\n"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/{{pharmacieId}}/pieces?type=DIPLOME",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "pieces"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "DIPLOME"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Valider la pharmacie (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"statut VALIDEE\", () => pm.expect(pm.response.json().statut === \"VALIDEE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valide\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/{{pharmacieId}}/validate",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "validate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mettre le médicament en stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicamentId\": {{medicamentId}},\n  \"quantite\": 20,\n  \"seuilCritique\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/{{pharmacieId}}/stocks",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "stocks"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Où est-il disponible ? (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"la pharmacie est proposée\", () => pm.expect(pm.response.json().some(x => x.pharmacieId === Number(pm.collectionVariables.get(\"pharmacieId\")))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/disponibilites?medicamentId={{medicamentId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "disponibilites"
+              ],
+              "query": [
+                {
+                  "key": "medicamentId",
+                  "value": "{{medicamentId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Réservation",
+      "description": "OpenFeign pour les vérifications, RabbitMQ pour bloquer le stock.",
+      "item": [
+        {
+          "name": "Réserver (PATIENT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"reservationId\", r.id);",
+                  "pm.test(\"statut EN_ATTENTE\", () => pm.expect(pm.response.json().statut === \"EN_ATTENTE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacieId\": {{pharmacieId}},\n  \"medicamentId\": {{medicamentId}},\n  \"quantite\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Confirmer (PHARMACIEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmee\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/{{reservationId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lire la réservation confirmée",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// laisse à RabbitMQ le temps de livrer le message",
+                  "setTimeout(() => {}, 4000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"statut CONFIRMEE\", () => pm.expect(pm.response.json().statut === \"CONFIRMEE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/{{reservationId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Le stock a baissé de 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"il reste 18 boîtes\", () => pm.expect(pm.response.json().quantite === 18).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/{{pharmacieId}}/stocks/{{medicamentId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "stocks",
+                "{{medicamentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lire les notifications du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"au moins une notification\", () => pm.expect(pm.response.json().length > 0).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/notifications",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "notifications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remettre les boîtes au patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"statut RETIREE\", () => pm.expect(pm.response.json().statut === \"RETIREE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/{{reservationId}}/remise",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}",
+                "remise"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Ordonnance",
+      "description": "Quand la réservation est confirmée, MS5 prévient MS4 par RabbitMQ et l’ordonnance est validée.",
+      "item": [
+        {
+          "name": "Ajouter un médicament sur ordonnance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"ordonnanceMedicamentId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Augmentin essai {{essai}}\",\n  \"activeIngredient\": \"Amoxicilline\",\n  \"dosage\": \"1 g\",\n  \"form\": \"Comprime\",\n  \"prescriptionRequired\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/medicines",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "medicines"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Le mettre en stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicamentId\": {{ordonnanceMedicamentId}},\n  \"quantite\": 10,\n  \"seuilCritique\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/{{pharmacieId}}/stocks",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "stocks"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réserver sans ordonnance : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 attendu\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacieId\": {{pharmacieId}},\n  \"medicamentId\": {{ordonnanceMedicamentId}},\n  \"quantite\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Déposer l’ordonnance",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"aujourdhui\", new Date().toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"ordonnanceId\", r.id);",
+                  "pm.test(\"statut PENDING\", () => pm.expect(pm.response.json().validationStatus === \"PENDING\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=medlinks"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "--medlinks\r\nContent-Disposition: form-data; name=\"file\"; filename=\"ordonnance.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\n%%EOF\n\r\n--medlinks\r\nContent-Disposition: form-data; name=\"doctorName\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nBen Ali\r\n--medlinks\r\nContent-Disposition: form-data; name=\"issueDate\"\r\nContent-Type: text/plain\r\n\r\n{{aujourdhui}}\r\n--medlinks--\r\n"
+            },
+            "url": {
+              "raw": "{{gateway}}/prescription-service/api/prescriptions",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "prescription-service",
+                "api",
+                "prescriptions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réserver avec l’ordonnance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"reservation2Id\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacieId\": {{pharmacieId}},\n  \"medicamentId\": {{ordonnanceMedicamentId}},\n  \"quantite\": 1,\n  \"ordonnanceId\": \"{{ordonnanceId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Confirmer cette réservation (PHARMACIEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmee\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/{{reservation2Id}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservation2Id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "L’ordonnance est validée automatiquement",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// laisse à RabbitMQ le temps de livrer le message",
+                  "setTimeout(() => {}, 5000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"statut VALIDATED\", () => pm.expect(pm.response.json().validationStatus === \"VALIDATED\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/prescription-service/api/prescriptions/{{ordonnanceId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "prescription-service",
+                "api",
+                "prescriptions",
+                "{{ordonnanceId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Fournisseur et offres",
+      "item": [
+        {
+          "name": "Créer le profil du fournisseur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"statut EN_ATTENTE\", () => pm.expect(pm.response.json().statut === \"EN_ATTENTE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fournisseurJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Labo essai {{essai}}\",\n  \"type\": \"LABORATOIRE\",\n  \"telephone\": \"20000000\",\n  \"gouvernorat\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/approvisionnement-service/api/fournisseurs/ajout",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "approvisionnement-service",
+                "api",
+                "fournisseurs",
+                "ajout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Valider le fournisseur (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"statut VALIDE\", () => pm.expect(pm.response.json().statut === \"VALIDE\").to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/approvisionnement-service/api/fournisseurs/valider?nom=Labo essai {{essai}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "approvisionnement-service",
+                "api",
+                "fournisseurs",
+                "valider"
+              ],
+              "query": [
+                {
+                  "key": "nom",
+                  "value": "Labo essai {{essai}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Publier une offre",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"dansUnAn\", new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"offreId\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fournisseurJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicamentNom\": \"Doliprane essai {{essai}}\",\n  \"quantiteDisponible\": 5,\n  \"prixUnitaire\": 3.5,\n  \"dateExpiration\": \"{{dansUnAn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/approvisionnement-service/api/offres",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "approvisionnement-service",
+                "api",
+                "offres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réserver 2 unités (PHARMACIEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 attendu\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offreId\": {{offreId}},\n  \"quantite\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/offres",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "offres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "L’offre a baissé de 2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// laisse à RabbitMQ le temps de livrer le message",
+                  "setTimeout(() => {}, 4000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"il reste 3 unités\", () => pm.expect(pm.response.json().quantiteDisponible === 3).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/approvisionnement-service/api/offres/{{offreId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "approvisionnement-service",
+                "api",
+                "offres",
+                "{{offreId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réservations reçues par le fournisseur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"seulement la sienne\", () => pm.expect(pm.response.json().length === 1 && pm.response.json()[0].quantite === 2).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fournisseurJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/offres/recues",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "offres",
+                "recues"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Le fournisseur est prévenu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 attendu\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"notification OFFRE_RESERVEE\", () => pm.expect(pm.response.json().some(x => x.type === \"OFFRE_RESERVEE\")).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fournisseurJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/approvisionnement-service/api/notifications",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "approvisionnement-service",
+                "api",
+                "notifications"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Erreurs à montrer au jury",
+      "item": [
+        {
+          "name": "Sans jeton : 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 attendu\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/admin",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "admin"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mauvais rôle : 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 attendu\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/admin",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "admin"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Introuvable : 404 (Problem Details)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 attendu\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"format Problem Details\", () => pm.expect(pm.response.headers.get(\"Content-Type\").includes(\"problem+json\")).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{gateway}}/api/pharmacies/999999",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Offre trop petite : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 attendu\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pharmacienJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offreId\": {{offreId}},\n  \"quantite\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations/offres",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "offres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Médicament encore en stock, suppression refusée : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 attendu\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/medicines/{{medicamentId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "{{medicamentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Données invalides : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 attendu\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientJeton}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacieId\": {{pharmacieId}},\n  \"medicamentId\": {{medicamentId}},\n  \"quantite\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/reservations",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
