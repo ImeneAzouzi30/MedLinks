@@ -15,13 +15,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-
+import tn.esprit.user.client.ReservationClient;
 class UserServiceTest {
 
     private final UserRepository repo = mock(UserRepository.class);
     private final KeycloakService keycloak = mock(KeycloakService.class);
-    private final UserService service = new UserService(repo, keycloak);
+    private final ReservationClient reservations = mock(ReservationClient.class);
 
+    private final UserService service =
+            new UserService(repo, keycloak, reservations);
     private User user(Role role) {
         User u = new User();
         u.setEmail("test@exemple.tn");
