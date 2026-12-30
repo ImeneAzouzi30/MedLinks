@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { Attente } from '../partage/attente';
 import { Avis } from '../partage/avis';
 import { CreationPharmacien } from '../partage/creation-pharmacien';
@@ -32,6 +33,10 @@ interface FormulaireModification {
   role: RoleUtilisateur;
 }
 
+interface ReservationUtilisateur {
+  statut: string;
+}
+
 @Component({
   selector: 'app-utilisateurs-administrateur',
   imports: [Attente, Avis, CreationPharmacien, EntetePage, Fenetre, FormsModule],
@@ -42,6 +47,9 @@ interface FormulaireModification {
     @if (creation()) {<app-creation-pharmacien (ferme)="creation.set(false); utilisateurs.relancer()" />}
     @if (erreurAction() && !enModification()) {
       <p class="erreur-action" role="alert">{{ erreurAction() }}</p>
+    }
+    @if (messageAction()) {
+      <p class="reussite" role="status">{{ messageAction() }}</p>
     }
 
     @if (utilisateurs.donnees(); as liste) {
@@ -136,12 +144,25 @@ interface FormulaireModification {
     @if (suppression(); as utilisateur) {
       <app-fenetre [titre]="'Supprimer ' + utilisateur.prenom + ' ' + utilisateur.nom + ' ?'" (ferme)="fermerSuppression()">
         <p>Cette action supprimera définitivement ce compte.</p>
+        @if (verificationReservations(); as verification) {
+          <section class="verification-reservations" aria-live="polite">
+            @if (verification.statut === 'en_cours') {
+              <p role="status">Vérification en cours...</p>
+            } @else if (verification.statut === 'reponse' && verification.nombre === 0) {
+              <p class="verification-reussite" role="status">✓ Aucune réservation en cours. La suppression est autorisée.</p>
+            } @else if (verification.statut === 'reponse') {
+              <p class="verification-erreur" role="alert">✗ {{ verification.nombre }} réservation{{ verification.nombre === 1 ? '' : 's' }} en cours. La suppression est impossible.</p>
+            } @else {
+              <p class="verification-erreur" role="alert">Le service de réservation ne répond pas.</p>
+            }
+          </section>
+        }
         @if (erreurAction()) {
           <p class="erreur-action" role="alert">{{ erreurAction() }}</p>
         }
         <div class="actions-fenetre">
           <button class="btn clair" type="button" (click)="fermerSuppression()" [disabled]="envoi()">Annuler</button>
-          <button class="btn danger" type="button" (click)="supprimer(utilisateur)" [disabled]="envoi()">Supprimer</button>
+          <button class="btn danger" type="button" (click)="supprimer(utilisateur)" [disabled]="envoi() || !verificationReservations() || verificationReservations()?.statut !== 'reponse' || (verificationReservations()?.nombre ?? 0) > 0">Supprimer</button>
         </div>
       </app-fenetre>
     }
@@ -155,6 +176,10 @@ interface FormulaireModification {
     .icone-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .formulaire-utilisateur { display: grid; gap: 14px; }
     .erreur-action { margin: 0 0 16px; color: var(--rouge); font-weight: 700; }
+    .verification-reservations { margin: 16px 0; padding: 16px; border: 1px solid var(--gris); border-radius: 16px; background: var(--pate); }
+    .verification-reservations p { margin: 0; font-weight: 700; }
+    .verification-reussite { color: #0a5637; }
+    .verification-erreur { color: var(--rouge); }
   `,
 })
 export class UtilisateursAdministrateur {
@@ -175,6 +200,15 @@ export class UtilisateursAdministrateur {
   protected readonly suppression = signal<UtilisateurAdministrateur | null>(null);
   protected readonly envoi = signal(false);
   protected readonly erreurAction = signal('');
+  protected readonly messageAction = signal('');
+  protected readonly verificationReservations = signal<{
+    url: string;
+    statut: 'en_cours' | 'reponse' | 'erreur';
+    nombre?: number;
+    erreur?: string;
+  } | null>(null);
+  private verificationAbonnement: Subscription | undefined;
+  private sequenceVerification = 0;
   protected formulaire: FormulaireModification = {
     id: 0,
     prenom: '',
@@ -228,21 +262,30 @@ export class UtilisateursAdministrateur {
   }
 
   protected demanderSuppression(utilisateur: UtilisateurAdministrateur): void {
+    this.annulerVerification();
     this.erreurAction.set('');
+    this.messageAction.set('');
     this.suppression.set(utilisateur);
+    this.verifierReservations(utilisateur);
   }
 
   protected fermerSuppression(): void {
     if (this.envoi()) return;
+    this.annulerVerification();
     this.suppression.set(null);
     this.erreurAction.set('');
   }
 
   protected supprimer(utilisateur: UtilisateurAdministrateur): void {
+    const verification = this.verificationReservations();
+    if (this.suppression()?.id !== utilisateur.id || verification?.statut !== 'reponse' || (verification.nombre ?? 0) > 0) return;
     this.commencerAction();
     this.http.delete<void>(`${this.url}/${utilisateur.id}`).subscribe({
       next: () => {
+        this.annulerVerification();
         this.suppression.set(null);
+        this.erreurAction.set('');
+        this.messageAction.set(`Compte de ${utilisateur.prenom} ${utilisateur.nom} supprimé`);
         this.finirAction();
       },
       error: (e: unknown) => this.echecAction(e),
@@ -265,4 +308,33 @@ export class UtilisateursAdministrateur {
     this.utilisateurs.relancer();
   }
 
+  private verifierReservations(utilisateur: UtilisateurAdministrateur): void {
+    const url = `${environment.apiUrl}/reservation-service/api/reservations?userId=${utilisateur.id}`;
+    const sequence = ++this.sequenceVerification;
+    this.verificationReservations.set({ url, statut: 'en_cours' });
+    this.verificationAbonnement = this.http.get<ReservationUtilisateur[]>(url).subscribe({
+      next: (reservations) => {
+        if (!this.verificationCourante(utilisateur.id, sequence)) return;
+        const nombre = reservations.filter((r) => r.statut === 'EN_ATTENTE' || r.statut === 'CONFIRMEE').length;
+        this.verificationReservations.set({ url, statut: 'reponse', nombre });
+        this.verificationAbonnement = undefined;
+      },
+      error: (e: unknown) => {
+        if (!this.verificationCourante(utilisateur.id, sequence)) return;
+        this.verificationReservations.set({ url, statut: 'erreur', erreur: messageErreur(e) });
+        this.verificationAbonnement = undefined;
+      },
+    });
+  }
+
+  private verificationCourante(utilisateurId: number, sequence: number): boolean {
+    return this.suppression()?.id === utilisateurId && this.sequenceVerification === sequence;
+  }
+
+  private annulerVerification(): void {
+    this.sequenceVerification++;
+    this.verificationAbonnement?.unsubscribe();
+    this.verificationAbonnement = undefined;
+    this.verificationReservations.set(null);
+  }
 }

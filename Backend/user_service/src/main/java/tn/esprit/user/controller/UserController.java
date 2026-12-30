@@ -25,7 +25,7 @@ public class UserController {
         this.mapper = mapper;
     }
 
-    @SecurityRequirements
+    @PreAuthorize("isAnonymous() or hasRole('ADMIN')")
     @PostMapping
     public UserDto ajouterUser(@Valid @RequestBody UserDto dto) {
         return mapper.toDto(userService.ajouterUser(mapper.toEntity(dto)));
@@ -49,11 +49,7 @@ public class UserController {
         return mapper.toDto(userService.update(mapper.toEntity(dto)));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/{id}/role")
-    public UserDto changerRole(@PathVariable Long id, @RequestParam Role role) {
-        return mapper.toDto(userService.changerRole(id, role));
-    }
+
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
