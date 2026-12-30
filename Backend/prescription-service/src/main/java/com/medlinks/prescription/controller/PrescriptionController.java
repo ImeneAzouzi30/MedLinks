@@ -7,6 +7,9 @@ import com.medlinks.prescription.exception.ForbiddenException;
 import com.medlinks.prescription.model.ValidationStatus;
 import com.medlinks.prescription.service.PrescriptionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -20,12 +23,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.beans.PropertyEditorSupport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -41,20 +48,35 @@ public class PrescriptionController {
     private final ObjectMapper objectMapper;
     private final Validator validator;
 
-    @Operation(summary = "Créer une ordonnance (Rôle PATIENT)")
+    /** Swagger envoie un texte vide quand aucun fichier n'est choisi : c'est « pas de fichier ». */
+    @InitBinder
+    void emptyFile(WebDataBinder binder) {
+        binder.registerCustomEditor(MultipartFile.class, new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                setValue(null);
+            }
+        });
+    }
+
+    @Operation(summary = "Créer une ordonnance (Rôle PATIENT)",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
+                    content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            schema = @Schema(implementation = PrescriptionForm.class))))
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PrescriptionResponse> createPrescription(
             @RequestAttribute("userId") Long userId,
             @RequestAttribute("userRole") String userRole,
-            @RequestPart("file") MultipartFile file,
-            @RequestPart("data") String dataJson) throws IOException {
+            @Parameter(hidden = true) @ModelAttribute PrescriptionForm form) throws IOException {
 
         if (!"PATIENT".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PATIENT peut déposer une ordonnance");
         }
 
-        PrescriptionCreateRequest request = parseAndValidate(dataJson, PrescriptionCreateRequest.class);
-        PrescriptionResponse response = prescriptionService.createPrescription(userId, request, file);
+        PrescriptionCreateRequest request = form.getData() != null
+                ? parseAndValidate(form.getData(), PrescriptionCreateRequest.class)
+                : validate(new PrescriptionCreateRequest(form.getDoctorName(), parseDate(form.getIssueDate()), null));
+        PrescriptionResponse response = prescriptionService.createPrescription(userId, request, form.getFile());
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -125,21 +147,25 @@ public class PrescriptionController {
         return ResponseEntity.ok(prescriptionService.getPrescriptionStatus(id));
     }
 
-    @Operation(summary = "Modifier une ordonnance PENDING (Rôle PATIENT propriétaire)")
+    @Operation(summary = "Modifier une ordonnance PENDING (Rôle PATIENT propriétaire)",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
+                    content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            schema = @Schema(implementation = PrescriptionForm.class))))
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PrescriptionResponse> updatePrescription(
             @PathVariable String id,
             @RequestAttribute("userId") Long userId,
             @RequestAttribute("userRole") String userRole,
-            @RequestPart(value = "file", required = false) MultipartFile file,
-            @RequestPart("data") String dataJson) throws IOException {
+            @Parameter(hidden = true) @ModelAttribute PrescriptionForm form) throws IOException {
 
         if (!"PATIENT".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul le patient propriétaire peut modifier son ordonnance");
         }
 
-        PrescriptionUpdateRequest request = parseAndValidate(dataJson, PrescriptionUpdateRequest.class);
-        PrescriptionResponse response = prescriptionService.updatePrescription(id, userId, request, file);
+        PrescriptionUpdateRequest request = form.getData() != null
+                ? parseAndValidate(form.getData(), PrescriptionUpdateRequest.class)
+                : validate(new PrescriptionUpdateRequest(form.getDoctorName(), parseDate(form.getIssueDate()), null));
+        PrescriptionResponse response = prescriptionService.updatePrescription(id, userId, request, form.getFile());
         return ResponseEntity.ok(response);
     }
 
@@ -238,7 +264,21 @@ public class PrescriptionController {
     }
 
     private <T> T parseAndValidate(String json, Class<T> clazz) throws IOException {
-        T object = objectMapper.readValue(json, clazz);
+        return validate(objectMapper.readValue(json, clazz));
+    }
+
+    private LocalDate parseDate(String date) {
+        if (date == null || date.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(date.trim());
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("La date doit être au format AAAA-MM-JJ, par exemple 2026-12-20");
+        }
+    }
+
+    private <T> T validate(T object) {
         Set<ConstraintViolation<T>> violations = validator.validate(object);
         if (!violations.isEmpty()) {
             String message = violations.stream()

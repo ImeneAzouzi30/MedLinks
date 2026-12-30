@@ -122,7 +122,9 @@ public class PrescriptionService {
 
         prescription.setDoctorName(request.getDoctorName());
         prescription.setIssueDate(request.getIssueDate());
-        prescription.setItems(request.getItems());
+        if (request.getItems() != null) {
+            prescription.setItems(request.getItems());
+        }
 
         if (file != null && !file.isEmpty()) {
             fileStorageService.deleteFile(prescription.getDocumentPath());
