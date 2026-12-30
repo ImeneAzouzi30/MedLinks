@@ -14,8 +14,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Les en-têtes X-User-Id et X-User-Role viennent du navigateur : ils ne sont acceptés
- * que s'ils correspondent au jeton Keycloak, sinon un client lirait les ordonnances d'un autre.
+ * L'utilisateur est la personne connectée : son numéro et son rôle viennent du jeton Keycloak.
+ * Les en-têtes X-User-Id et X-User-Role sont facultatifs et ne sont acceptés que s'ils
+ * correspondent au jeton, sinon un client lirait les ordonnances d'un autre.
  */
 @Component
 public class IdentityInterceptor implements HandlerInterceptor {
@@ -39,11 +40,37 @@ public class IdentityInterceptor implements HandlerInterceptor {
                 throw new ForbiddenException("Ce rôle n'est pas le vôtre");
             }
         }
-        String id = request.getHeader("X-User-Id");
-        if (id != null) {
-            checkAccount(request.getRemoteUser(), parse(id));
+        String header = request.getHeader("X-User-Id");
+        Long id;
+        if (header != null) {
+            id = parse(header);
+            checkAccount(request.getRemoteUser(), id);
+        } else {
+            id = currentAccount(request.getRemoteUser());
         }
+        request.setAttribute("userId", id);
+        request.setAttribute("userRole", role != null ? role : roleOf(request));
         return true;
+    }
+
+    private String roleOf(HttpServletRequest request) {
+        if (request.isUserInRole("ADMIN")) return "ADMIN";
+        return request.isUserInRole("PHARMACIEN") ? "PHARMACIST" : "PATIENT";
+    }
+
+    private Long currentAccount(String subject) {
+        Long known = accounts.get(subject);
+        if (known != null) return known;
+        Long id;
+        try {
+            id = ((Number) userClient.getCurrentUser().get("id")).longValue();
+        } catch (FeignException.NotFound ex) {
+            throw new ForbiddenException("Aucun compte MedLinks pour cet utilisateur");
+        } catch (FeignException ex) {
+            throw new ServiceUnavailableException("Le service des utilisateurs est indisponible, réessayez plus tard", ex);
+        }
+        accounts.put(subject, id);
+        return id;
     }
 
     private void checkAccount(String subject, Long id) {

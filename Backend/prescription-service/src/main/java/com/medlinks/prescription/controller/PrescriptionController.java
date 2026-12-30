@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medlinks.prescription.dto.*;
 import com.medlinks.prescription.dto.ChangePharmacyRequest;
 import com.medlinks.prescription.exception.ForbiddenException;
-import com.medlinks.prescription.exception.UnauthorizedException;
 import com.medlinks.prescription.model.ValidationStatus;
 import com.medlinks.prescription.service.PrescriptionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,12 +44,11 @@ public class PrescriptionController {
     @Operation(summary = "Créer une ordonnance (Rôle PATIENT)")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PrescriptionResponse> createPrescription(
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole,
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole,
             @RequestPart("file") MultipartFile file,
             @RequestPart("data") String dataJson) throws IOException {
 
-        validateUserHeaders(userId, userRole);
         if (!"PATIENT".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PATIENT peut déposer une ordonnance");
         }
@@ -64,10 +62,9 @@ public class PrescriptionController {
     @GetMapping("/{id}")
     public ResponseEntity<PrescriptionResponse> getPrescriptionById(
             @PathVariable String id,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         PrescriptionResponse response = prescriptionService.getPrescriptionById(id, userId, userRole);
         return ResponseEntity.ok(response);
     }
@@ -78,10 +75,9 @@ public class PrescriptionController {
             @RequestParam(required = false) ValidationStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<PrescriptionResponse> result = prescriptionService.listPrescriptions(userId, userRole, status, pageRequest);
         return ResponseEntity.ok(result);
@@ -90,10 +86,9 @@ public class PrescriptionController {
     @Operation(summary = "Lister les ordonnances en attente de validation (Rôle PHARMACIST)")
     @GetMapping("/pending")
     public ResponseEntity<List<PrescriptionResponse>> getPendingPrescriptions(
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut consulter les ordonnances en attente");
         }
@@ -105,10 +100,9 @@ public class PrescriptionController {
     @GetMapping("/{id}/document")
     public ResponseEntity<Resource> getDocument(
             @PathVariable String id,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         Resource resource = prescriptionService.getPrescriptionDocument(id, userId, userRole);
 
         String contentType = "application/octet-stream";
@@ -135,12 +129,11 @@ public class PrescriptionController {
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PrescriptionResponse> updatePrescription(
             @PathVariable String id,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole,
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole,
             @RequestPart(value = "file", required = false) MultipartFile file,
             @RequestPart("data") String dataJson) throws IOException {
 
-        validateUserHeaders(userId, userRole);
         if (!"PATIENT".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul le patient propriétaire peut modifier son ordonnance");
         }
@@ -154,10 +147,9 @@ public class PrescriptionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePrescription(
             @PathVariable String id,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PATIENT".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul le patient propriétaire peut supprimer son ordonnance");
         }
@@ -170,10 +162,9 @@ public class PrescriptionController {
     @PatchMapping("/{id}/validate")
     public ResponseEntity<PrescriptionResponse> validatePrescription(
             @PathVariable String id,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut valider une ordonnance");
         }
@@ -187,11 +178,10 @@ public class PrescriptionController {
     @PatchMapping("/{id}/reject")
     public ResponseEntity<PrescriptionResponse> rejectPrescription(
             @PathVariable String id,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole,
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole,
             @RequestBody RejectRequest request) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut refuser une ordonnance");
         }
@@ -206,10 +196,9 @@ public class PrescriptionController {
     public ResponseEntity<PrescriptionResponse> validateItem(
             @PathVariable String id,
             @PathVariable Long medicineId,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole) {
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut valider un médicament");
         }
@@ -222,11 +211,10 @@ public class PrescriptionController {
     public ResponseEntity<PrescriptionResponse> rejectItem(
             @PathVariable String id,
             @PathVariable Long medicineId,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole,
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole,
             @RequestBody RejectRequest request) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PHARMACIST".equalsIgnoreCase(userRole) && !"ADMIN".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul un PHARMACIST peut refuser un médicament");
         }
@@ -239,21 +227,14 @@ public class PrescriptionController {
     public ResponseEntity<PrescriptionResponse> changeItemPharmacy(
             @PathVariable String id,
             @PathVariable Long medicineId,
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestHeader(value = "X-User-Role", required = false) String userRole,
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("userRole") String userRole,
             @RequestBody ChangePharmacyRequest request) {
 
-        validateUserHeaders(userId, userRole);
         if (!"PATIENT".equalsIgnoreCase(userRole)) {
             throw new ForbiddenException("Seul le patient peut changer la pharmacie d'un médicament");
         }
         return ResponseEntity.ok(prescriptionService.changeItemPharmacy(id, medicineId, userId, request.getNewPharmacyId()));
-    }
-
-    private void validateUserHeaders(Long userId, String userRole) {
-        if (userId == null || userRole == null || userRole.trim().isEmpty()) {
-            throw new UnauthorizedException("En-têtes d'authentification X-User-Id et X-User-Role manquants");
-        }
     }
 
     private <T> T parseAndValidate(String json, Class<T> clazz) throws IOException {

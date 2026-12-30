@@ -8,7 +8,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 
 @SpringBootApplication
 @EnableFeignClients
-@OpenAPIDefinition(servers = @Server(url = "/"))
+@OpenAPIDefinition(servers = @Server(url = "/prescription-service"))
 public class PrescriptionServiceApplication {
 
     public static void main(String[] args) {

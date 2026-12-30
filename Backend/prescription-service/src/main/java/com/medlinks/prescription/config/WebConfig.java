@@ -13,6 +13,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(identityInterceptor).addPathPatterns("/api/**");
+        registry.addInterceptor(identityInterceptor).addPathPatterns("/api/**")
+                .excludePathPatterns("/api/prescriptions/*/status");
     }
 }

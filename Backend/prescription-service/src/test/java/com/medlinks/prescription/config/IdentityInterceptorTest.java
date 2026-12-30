@@ -55,4 +55,27 @@ class IdentityInterceptorTest {
         when(users.getUserById(anyLong())).thenThrow(mock(FeignException.ServiceUnavailable.class));
         assertThrows(ServiceUnavailableException.class, () -> call("4", "PATIENT"));
     }
+
+    @Test
+    void withoutHeadersTheConnectedUserIsUsed() {
+        when(users.getCurrentUser()).thenReturn(Map.of("id", 4));
+        for (var expected : Map.of("PATIENT", "PATIENT", "PHARMACIEN", "PHARMACIST", "ADMIN", "ADMIN").entrySet()) {
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRemoteUser("sujet-1");
+            request.addUserRole(expected.getKey());
+            assertTrue(interceptor.preHandle(request, null, null));
+            assertEquals(4L, request.getAttribute("userId"));
+            assertEquals(expected.getValue(), request.getAttribute("userRole"));
+        }
+        verify(users, times(1)).getCurrentUser();
+        assertThrows(ForbiddenException.class, () -> call("5", "PATIENT"));
+    }
+
+    @Test
+    void userServiceDownWithoutHeaders() {
+        when(users.getCurrentUser()).thenThrow(mock(FeignException.ServiceUnavailable.class));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteUser("sujet-1");
+        assertThrows(ServiceUnavailableException.class, () -> interceptor.preHandle(request, null, null));
+    }
 }

@@ -11,6 +11,9 @@ import java.util.Map;
 @FeignClient(name = "user", configuration = FeignClientConfig.class)
 public interface UserClient {
 
+    @GetMapping("/api/users/me")
+    Map<String, Object> getCurrentUser();
+
     @GetMapping("/api/users/{id}")
     Map<String, Object> getUserById(@PathVariable("id") Long id);
 }
