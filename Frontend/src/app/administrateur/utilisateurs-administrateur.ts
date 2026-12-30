@@ -30,7 +30,6 @@ interface FormulaireModification {
   nom: string;
   email: string;
   telephone: string;
-  role: RoleUtilisateur;
 }
 
 interface ReservationUtilisateur {
@@ -123,13 +122,6 @@ interface ReservationUtilisateur {
           <label class="champ">Téléphone
             <input name="telephone" type="tel" autocomplete="tel" [(ngModel)]="formulaire.telephone" required />
           </label>
-          <label class="champ">Rôle
-            <select name="role" [(ngModel)]="formulaire.role" required>
-              @for (role of roles; track role) {
-                <option [value]="role">{{ nomRole(role) }}</option>
-              }
-            </select>
-          </label>
           @if (erreurAction()) {
             <p class="erreur-action" role="alert">{{ erreurAction() }}</p>
           }
@@ -215,7 +207,6 @@ export class UtilisateursAdministrateur {
     nom: '',
     email: '',
     telephone: '',
-    role: 'PATIENT',
   };
 
   protected ouvrirModification(utilisateur: UtilisateurAdministrateur): void {
@@ -226,7 +217,6 @@ export class UtilisateursAdministrateur {
       nom: utilisateur.nom,
       email: utilisateur.email,
       telephone: utilisateur.telephone ?? '',
-      role: utilisateur.role,
     };
     this.enModification.set(utilisateur);
   }
@@ -238,24 +228,11 @@ export class UtilisateursAdministrateur {
   }
 
   protected modifier(): void {
-    const { role, ...details } = this.formulaire;
-    const roleInitial = this.enModification()?.role;
     this.commencerAction();
-    this.http.put<void>(this.url, details).subscribe({
+    this.http.put<void>(this.url, this.formulaire).subscribe({
       next: () => {
-        if (role === roleInitial) {
-          this.enModification.set(null);
-          this.finirAction();
-          return;
-        }
-        const url = `${this.url}/${this.formulaire.id}/role?role=${encodeURIComponent(role)}`;
-        this.http.put<void>(url, null).subscribe({
-          next: () => {
-            this.enModification.set(null);
-            this.finirAction();
-          },
-          error: (e: unknown) => this.echecAction(e),
-        });
+        this.enModification.set(null);
+        this.finirAction();
       },
       error: (e: unknown) => this.echecAction(e),
     });
