@@ -124,6 +124,26 @@ class PrescriptionServiceTest {
     }
 
     @Test
+    void confirmedReservationAcceptsAPendingPrescriptionOnce() {
+        when(prescriptionRepository.findById("presc-123")).thenReturn(Optional.of(samplePrescription));
+        when(prescriptionRepository.save(any(Prescription.class))).thenAnswer(inv -> inv.getArgument(0));
+        prescriptionService.acceptFromReservation("presc-123");
+        prescriptionService.acceptFromReservation("presc-123");
+        assertEquals(ValidationStatus.VALIDATED, samplePrescription.getValidationStatus());
+        verify(prescriptionRepository, times(1)).save(any());
+    }
+
+    @Test
+    void confirmedReservationIgnoresRejectedOrMissingPrescription() {
+        samplePrescription.setValidationStatus(ValidationStatus.REJECTED);
+        when(prescriptionRepository.findById("presc-123")).thenReturn(Optional.of(samplePrescription));
+        prescriptionService.acceptFromReservation("presc-123");
+        prescriptionService.acceptFromReservation("absente");
+        assertEquals(ValidationStatus.REJECTED, samplePrescription.getValidationStatus());
+        verify(prescriptionRepository, never()).save(any());
+    }
+
+    @Test
     void testValidatePrescription_ThrowsConflict_WhenNotPending() {
         samplePrescription.setValidationStatus(ValidationStatus.VALIDATED);
         when(prescriptionRepository.findById("presc-123")).thenReturn(Optional.of(samplePrescription));

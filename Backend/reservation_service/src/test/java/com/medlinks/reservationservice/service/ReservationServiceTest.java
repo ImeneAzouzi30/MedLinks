@@ -294,6 +294,27 @@ class ReservationServiceTest {
 
     private void repondre(int ligne, String type) { repondre(panier.get(ligne), type); }
 
+    @Test
+    void laConfirmationAnnonceLOrdonnanceJointe() {
+        creer(2);
+        enBase.setOrdonnanceId("ord-1");
+        a(MIDI).decider(1L, new DecisionRequest(true, null));
+        verify(publisher, never()).ordonnanceAcceptee(any());
+        reponse("StockReserved");
+        verify(publisher).ordonnanceAcceptee(enBase);
+    }
+
+    @Test
+    void unRefusOuUneReservationSansOrdonnanceNAnnonceRien() {
+        creer(2);
+        a(MIDI).decider(1L, new DecisionRequest(true, null));
+        reponse("StockReserved");
+        creer(2);
+        enBase.setOrdonnanceId("ord-1");
+        a(MIDI).decider(1L, new DecisionRequest(false, "Ordonnance illisible"));
+        verify(publisher, never()).ordonnanceAcceptee(any());
+    }
+
     private void repondre(Reservation r, String type) {
         when(repo.findByCode(r.getCode())).thenReturn(Optional.of(r));
         a(MIDI).traiterReponseStock(new StockEvent(type, r.getCode(), 5L, r.getMedicamentId(), r.getQuantite()));

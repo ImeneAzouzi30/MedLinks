@@ -218,6 +218,7 @@ public class ReservationService {
         lignes.forEach(r -> r.setStatut(StatutReservation.CONFIRMEE));
         List<Reservation> confirmees = repo.saveAll(lignes);
         notifications.prevenirClient(confirmees, TypeNotification.CONFIRMEE);
+        confirmees.stream().filter(r -> r.getOrdonnanceId() != null).forEach(publisher::ordonnanceAcceptee);
         return confirmees;
     }
 

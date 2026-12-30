@@ -26,6 +26,16 @@ public class ReservationPublisher {
         }
     }
 
+    /** Réservation confirmée : prescription-service passe l'ordonnance jointe à « validée ». */
+    public void ordonnanceAcceptee(Reservation r) {
+        try {
+            rabbit.convertAndSend(RabbitConfig.EXCHANGE, "ordonnance.acceptee",
+                    new OrdonnanceEvent(r.getOrdonnanceId(), r.getCode()));
+        } catch (AmqpException e) {
+            log.warn("Ordonnance {} non annoncée : {}", r.getOrdonnanceId(), e.getMessage());
+        }
+    }
+
     private void envoyer(String type, String cle, Reservation r) {
         try {
             rabbit.convertAndSend(RabbitConfig.EXCHANGE, cle, new ReservationEvent(

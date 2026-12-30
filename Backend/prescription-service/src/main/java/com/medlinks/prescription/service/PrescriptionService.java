@@ -171,6 +171,13 @@ public class PrescriptionService {
         return mapToResponse(validated);
     }
 
+    /** Réservation confirmée par le pharmacien : seule une ordonnance en attente change. */
+    public void acceptFromReservation(String id) {
+        prescriptionRepository.findById(id)
+                .filter(p -> p.getValidationStatus() == ValidationStatus.PENDING)
+                .ifPresent(p -> validatePrescription(id, null));
+    }
+
     public PrescriptionResponse rejectPrescription(String id, Long pharmacistId, RejectRequest request) {
         Prescription prescription = findByIdOrThrow(id);
 
