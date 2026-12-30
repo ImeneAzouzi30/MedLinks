@@ -20,11 +20,13 @@ public class NotificationController {
     private final AccesReservation acces;
 
     @GetMapping
-    @Operation(summary = "Notifications d'un client ou d'une pharmacie, la plus récente en premier")
+    @Operation(summary = "Mes notifications, ou celles d'une pharmacie, la plus récente en premier",
+            description = "Sans userId ni pharmacieId : celles de la personne connectée.")
     @ApiResponse(responseCode = "200", description = "Liste, vide si aucune notification")
-    @ApiResponse(responseCode = "400", description = "Indiquer userId ou pharmacieId, pas les deux", content = @Content)
+    @ApiResponse(responseCode = "400", description = "userId et pharmacieId ne vont pas ensemble", content = @Content)
     public List<NotificationResponse> lister(@RequestParam(required = false) Long userId,
                                              @RequestParam(required = false) Long pharmacieId) {
+        if (userId == null && pharmacieId == null) userId = acces.moi();
         acces.recherche(userId, pharmacieId, null);
         return service.lister(userId, pharmacieId);
     }

@@ -3,6 +3,7 @@ package com.medlinks.reservationservice.controller;
 import com.medlinks.reservationservice.client.OffreClient;
 import com.medlinks.reservationservice.dto.OffreInfo;
 import com.medlinks.reservationservice.dto.ReservationOffreAdminResponse;
+import com.medlinks.reservationservice.dto.ReservationOffreRecueResponse;
 import com.medlinks.reservationservice.entity.ReservationOffre;
 import com.medlinks.reservationservice.producer.OffreReservationProducer;
 import com.medlinks.reservationservice.exception.ConflictException;
@@ -13,6 +14,8 @@ import feign.FeignException;
 import feign.codec.DecodeException;
 import com.medlinks.reservationservice.exception.ServiceIndisponibleException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -25,7 +28,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RestController
 @Tag(name = "Offres réservées", description = "Réservation d'une offre de fournisseur")
@@ -59,6 +65,7 @@ public class ReservationOffreController {
 
         ReservationOffre r = new ReservationOffre();
         r.setCompte(moi.getName());
+        r.setNomClient(nom(moi));
         r.setOffreId(d.offreId());
         r.setMedicamentNom(offre.medicamentNom());
         r.setFournisseurNom(offre.fournisseurNom());
@@ -77,11 +84,46 @@ public class ReservationOffreController {
     // erreurs de la communication distante : 404, 502, 503
     private OffreInfo consulter(Long offreId, JwtAuthenticationToken moi) {
         try {
-            return offres.findById(offreId, "Bearer " + moi.getToken().getTokenValue());
+            return offres.findById(offreId, porteur(moi));
         } catch (FeignException.NotFound e) {
             throw new NotFoundException("Offre introuvable");
         } catch (DecodeException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Réponse illisible du service des offres", e);
+        } catch (FeignException e) {
+            throw new ServiceIndisponibleException("Le service des offres est indisponible, réessayez plus tard");
+        }
+    }
+
+    private String porteur(JwtAuthenticationToken moi) { return "Bearer " + moi.getToken().getTokenValue(); }
+
+    /** Prénom et nom écrits par Keycloak dans le jeton : le client ne peut pas les changer dans sa demande. */
+    private String nom(JwtAuthenticationToken moi) {
+        String nom = Stream.of("given_name", "family_name").map(moi.getToken()::getClaimAsString)
+                .filter(Objects::nonNull).collect(Collectors.joining(" ")).trim();
+        return nom.isEmpty() ? null : nom;
+    }
+
+    @GetMapping("/recues")
+    @Operation(summary = "FOURNISSEUR : les réservations de mes offres",
+            description = "Seulement celles du fournisseur connecté, la plus récente en premier.")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucune offre n'est réservée")
+    @ApiResponse(responseCode = "401", description = "Pas de jeton, ou jeton expiré", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Le compte n'est pas un fournisseur", content = @Content)
+    @ApiResponse(responseCode = "503", description = "Service des offres indisponible", content = @Content)
+    public List<ReservationOffreRecueResponse> recues(JwtAuthenticationToken moi) {
+        acces.fournisseur();
+        List<Long> miennes = mesOffres(moi);
+        if (miennes.isEmpty()) return List.of();
+        return reservations.findByOffreIdInOrderByDateCreationDesc(miennes).stream()
+                .map(ReservationOffreRecueResponse::de).toList();
+    }
+
+    // la liste vient de l'approvisionnement, jamais de la demande : un fournisseur ne peut pas lire les offres d'un autre
+    private List<Long> mesOffres(JwtAuthenticationToken moi) {
+        try {
+            return offres.mesOffres(porteur(moi)).stream().map(OffreInfo::id).toList();
+        } catch (FeignException.NotFound e) {
+            return List.of(); // profil fournisseur pas encore créé
         } catch (FeignException e) {
             throw new ServiceIndisponibleException("Le service des offres est indisponible, réessayez plus tard");
         }

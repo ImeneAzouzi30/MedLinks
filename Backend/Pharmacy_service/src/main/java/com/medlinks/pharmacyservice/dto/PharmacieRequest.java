@@ -18,6 +18,6 @@ public record PharmacieRequest(
         @Schema(description = "Latitude", example = "36.8008") @NotNull @DecimalMin("-90") @DecimalMax("90") Double latitude,
         @Schema(description = "Longitude", example = "10.1830") @NotNull @DecimalMin("-180") @DecimalMax("180") Double longitude,
         @Schema(description = "Pharmacie de jour ou de nuit", example = "JOUR") @NotNull TypePharmacie typePharmacie,
-        @Schema(description = "Compte du pharmacien", example = "7") @NotNull Long proprietaireId,
+        @Schema(description = "Seulement pour l'administrateur : un pharmacien crée sa propre pharmacie", nullable = true) Long proprietaireId,
         @NotNull @Valid PharmacienRequest pharmacien,
         @Schema(description = "Jour de fermeture, facultatif", example = "SUNDAY") DayOfWeek jourRepos) {}

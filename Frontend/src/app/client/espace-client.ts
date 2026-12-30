@@ -29,9 +29,9 @@ import { BoiteClient } from './boite-client';
         <div class="cadre">
           <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icone class="petit" nom="maison" />Accueil</a>
           <a routerLink="/medicaments" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="loupe" /><span class="long">Trouver un médicament</span><span class="petit">Rechercher</span></a>
-          <a routerLink="/urgence" routerLinkActive="actif" ariaCurrentWhenActive="page">Urgence</a>
           @if (auth.profil() && !auth.estFournisseur()) {<a routerLink="/ordonnances" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="document" />Ordonnances</a>}
-          @if (auth.estFournisseur()) {<a routerLink="/fournisseur" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icone class="petit" nom="boite" />Mes offres</a>}
+          @if (auth.estFournisseur()) {<a routerLink="/fournisseur" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icone class="petit" nom="boite" />Mes offres</a>
+            <a routerLink="/fournisseur/reservations" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="liste" /><span class="long">Réservations reçues</span><span class="petit">Réservations</span></a>}
           @else {<a routerLink="/offres" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone class="petit" nom="boite" />Offres</a>}
           @if (auth.profil() && !auth.estFournisseur()) {
             <a routerLink="/panier" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-icone nom="panier" />Panier@if (panier.nombre(); as n) {<b>{{ n }}<span class="lecteur"> médicaments</span></b>}</a>

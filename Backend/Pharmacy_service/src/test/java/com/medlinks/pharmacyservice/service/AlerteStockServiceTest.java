@@ -27,7 +27,7 @@ class AlerteStockServiceTest {
     @Test
     void uneSeuleAlerteEnAttenteParMedicament() {
         when(repo.findFirstByUserIdAndMedicamentIdAndDateDisponibleIsNull(7L, 3L)).thenReturn(Optional.of(alerte()));
-        assertThat(service.creer(new AlerteStockRequest(7L, 3L)).id()).isEqualTo(1L);
+        assertThat(service.creer(7L, new AlerteStockRequest(3L)).id()).isEqualTo(1L);
         verify(repo, never()).save(any());
     }
 

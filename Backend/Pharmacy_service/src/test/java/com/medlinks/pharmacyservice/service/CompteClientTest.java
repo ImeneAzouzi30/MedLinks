@@ -38,6 +38,15 @@ class CompteClientTest {
     }
 
     @Test
+    void leNumeroVientDuCompteConnecte() {
+        when(users.moi("Bearer t")).thenReturn(new UserFeign.Compte(7L, "PATIENT"));
+        assertEquals(7L, client.moi(jeton));
+        assertEquals(7L, client.moi(jeton));
+        verify(users, times(1)).moi("Bearer t");
+        assertFalse(client.estLeCompte(jeton, 8L));
+    }
+
+    @Test
     void leProprietaireDoitEtrePharmacien() {
         when(users.comptes("Bearer t")).thenReturn(List.of(new UserFeign.Compte(7L, "PHARMACIEN"), new UserFeign.Compte(8L, "PATIENT")));
         assertDoesNotThrow(() -> client.verifierPharmacien(jeton, 7L));

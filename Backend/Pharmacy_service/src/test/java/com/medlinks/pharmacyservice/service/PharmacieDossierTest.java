@@ -42,7 +42,7 @@ class PharmacieDossierTest {
         when(repo.findById(1L)).thenAnswer(i -> Optional.ofNullable(enBase));
         when(repo.findAll()).thenAnswer(i -> List.of(enBase));
         when(pieces.completes(1L)).thenReturn(true);
-        service.creer(requete("1 rue A", "71 000 000", "t-100"));
+        service.creer(7L, requete("1 rue A", "71 000 000", "t-100"));
     }
 
     private PharmacieRequest requete(String adresse, String telephone, String numeroOrdre) {
@@ -65,12 +65,12 @@ class PharmacieDossierTest {
     @Test
     void unPharmacienNAQuUneSeulePharmacie() {
         when(repo.existsByProprietaireId(7L)).thenReturn(true);
-        assertThatThrownBy(() -> service.creer(requete("2 rue B", null, "T-200")))
+        assertThatThrownBy(() -> service.creer(7L, requete("2 rue B", null, "T-200")))
                 .isInstanceOf(ConflictException.class).hasMessage("Ce pharmacien possède déjà une pharmacie");
         // même personne sous un autre compte : le numéro d'inscription la trahit
         when(repo.existsByProprietaireId(7L)).thenReturn(false);
         when(repo.existsByNumeroOrdre("T-100")).thenReturn(true);
-        assertThatThrownBy(() -> service.creer(requete("2 rue B", null, " t-100 "))).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.creer(7L, requete("2 rue B", null, " t-100 "))).isInstanceOf(ConflictException.class);
         when(repo.existsByNumeroOrdreAndIdNot("T-300", 1L)).thenReturn(true);
         assertThatThrownBy(() -> service.modifier(1L, requete("1 rue A", null, "T-300"))).isInstanceOf(ConflictException.class);
     }

@@ -3,6 +3,7 @@ package com.medlinks.pharmacyservice.service;
 import com.medlinks.pharmacyservice.repository.AlerteStockRepository;
 import com.medlinks.pharmacyservice.repository.PharmacieRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,20 @@ public class AccesPharmacie {
     public boolean peutCreerPour(Authentication qui, Long proprietaireId) {
         if (a(qui, "ROLE_ADMIN")) return true;
         return a(qui, "ROLE_PHARMACIEN") && estLeCompte(qui, proprietaireId);
+    }
+
+    /** Numéro du compte connecté, lu avec son jeton. */
+    public Long moi(Authentication qui) {
+        if (qui instanceof JwtAuthenticationToken j) return comptes.moi(j.getToken());
+        throw new AccessDeniedException("Connectez-vous pour continuer");
+    }
+
+    /** Un pharmacien crée sa propre pharmacie ; l'administrateur désigne un pharmacien. */
+    public Long proprietaire(Authentication qui, Long choisi) {
+        if (!a(qui, "ROLE_ADMIN")) return moi(qui);
+        if (choisi == null) throw new IllegalArgumentException("Indiquez le compte du pharmacien");
+        verifierProprietaire(qui, choisi);
+        return choisi;
     }
 
     /** L'administrateur désigne le propriétaire : ce compte doit exister et être celui d'un pharmacien. */

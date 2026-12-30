@@ -7,11 +7,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface ReservationOffreRepository extends JpaRepository<ReservationOffre, Long> {
     List<ReservationOffre> findByCompteOrderByDateCreationDesc(String compte);
+    List<ReservationOffre> findByOffreIdInOrderByDateCreationDesc(Collection<Long> offreIds);
     List<ReservationOffre> findAllByOrderByDateCreationDesc();
 
     Optional<ReservationOffre> findByReference(String reference);

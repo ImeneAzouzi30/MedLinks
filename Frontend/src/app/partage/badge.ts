@@ -7,6 +7,7 @@ const BADGES = {
   ANNULEE: ['Annulée', 'neutre'],
   EXPIREE: ['Expirée', 'neutre'],
   RETIREE: ['Remise', 'ciel'],
+  RESERVEE: ['Réservée', 'vert'],
   VALIDEE: ['Validée', 'vert'],
   REJETEE: ['Rejetée', 'rouge'],
   DESACTIVEE: ['Désactivée', 'neutre'],

@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { Fenetre } from '../partage/fenetre';
+import { FournisseurService } from '../fournisseur/fournisseur.service';
 import { charger, messageErreur } from '../services/chargement';
 import { OffreService, ReservationOffre } from './offre.service';
 
@@ -23,7 +24,9 @@ import { OffreService, ReservationOffre } from './offre.service';
         <ul class="sans-puces">
           @for (r of liste.donnees(); track r.id) {
             <li class="ligne">
-              <div class="produit"><strong>{{ r.medicamentNom }}</strong><div class="gris">{{ r.quantite }} unité(s), {{ r.fournisseurNom }}</div></div>
+              <div class="produit"><strong>{{ r.medicamentNom }}</strong><div class="gris">{{ r.quantite }} unité(s), {{ r.fournisseurNom }}</div>
+                @if (contacts().get(r.fournisseurNom); as f) {<div>Gouvernorat : {{ f.gouvernorat }}</div><div>Tél. <a class="lien" [href]="'tel:' + f.telephone">{{ f.telephone }}</a></div>}
+              </div>
               <div class="infos">
                 <strong>{{ r.prixUnitaire ? (r.prixUnitaire * r.quantite | number: '1.3-3') + ' DT' : 'Don' }}</strong>
                 <div class="gris">{{ r.refusee ? 'Refusée (stock insuffisant)' : r.annulee ? 'Annulée' : 'Réservée' }} le {{ r.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</div>
@@ -60,11 +63,16 @@ import { OffreService, ReservationOffre } from './offre.service';
 export class ReservationsOffres {
   private readonly auth = inject(AuthService);
   private readonly service = inject(OffreService);
+  private readonly fournisseurs = inject(FournisseurService);
 
   protected readonly lienOffres = inject(Router).url.startsWith('/pharmacien') ? '/pharmacien/offres' : '/offres';
   protected readonly liste = charger(() => (this.auth.profil() ? this.service.mesReservations() : undefined), 10_000);
   /** Lu par la page pour ne pas afficher « Aucune réservation ». */
   readonly nombre = computed(() => this.liste.donnees()?.length ?? 0);
+
+  /** Si le chargement échoue, la liste reste affichée sans téléphone ni gouvernorat. */
+  private readonly profils = charger(() => (this.nombre() ? this.fournisseurs.listerPourAdministrateur() : undefined));
+  protected readonly contacts = computed(() => new Map(this.profils.donnees()?.map((f) => [f.nom, f])));
 
   protected readonly aAnnuler = signal<ReservationOffre | null>(null);
   protected readonly envoi = signal(false);

@@ -7,7 +7,6 @@ import java.util.List;
 
 // un panier concerne une seule pharmacie
 public record PanierRequest(
-        @Schema(description = "Compte du client", example = "16") @NotNull Long userId,
         @Schema(description = "Une seule pharmacie par panier", example = "2") @NotNull Long pharmacieId,
         @NotEmpty @Size(max = 10) List<@Valid @NotNull Ligne> lignes) {
 

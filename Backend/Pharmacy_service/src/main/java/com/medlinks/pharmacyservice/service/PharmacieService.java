@@ -62,13 +62,13 @@ public class PharmacieService {
         return new DossierResponse(toResponse(p), pharmacien, p.getDateDemande(), p.getDateDecision());
     }
 
-    public PharmacieResponse creer(PharmacieRequest r) {
-        if (repo.existsByProprietaireId(r.proprietaireId()))
+    public PharmacieResponse creer(Long proprietaireId, PharmacieRequest r) {
+        if (repo.existsByProprietaireId(proprietaireId))
             throw new ConflictException("Ce pharmacien possède déjà une pharmacie");
         if (repo.existsByNumeroOrdre(numeroOrdre(r))) throw ordreDejaUtilise();
         Pharmacie p = new Pharmacie();
         copier(p, r);
-        p.setProprietaireId(r.proprietaireId());
+        p.setProprietaireId(proprietaireId);
         demander(p);
         return toResponse(repo.save(p));
     }

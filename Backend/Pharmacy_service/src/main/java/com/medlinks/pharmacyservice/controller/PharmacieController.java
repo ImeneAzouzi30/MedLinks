@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.time.Duration;
@@ -81,10 +80,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "409", description = "Ce pharmacien possède déjà une pharmacie", content = @Content)
     @ApiResponse(responseCode = "503", description = "Le service des utilisateurs est indisponible, réessayez plus tard", content = @Content)
     public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest r, Authentication qui) {
-        if (!acces.peutCreerPour(qui, r.proprietaireId()))
-            throw new AccessDeniedException("Un pharmacien crée seulement sa propre pharmacie");
-        acces.verifierProprietaire(qui, r.proprietaireId());
-        return service.creer(r);
+        return service.creer(acces.proprietaire(qui, r.proprietaireId()), r);
     }
 
     @PutMapping("/{id}")

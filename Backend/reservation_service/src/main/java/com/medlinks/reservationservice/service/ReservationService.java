@@ -55,13 +55,13 @@ public class ReservationService {
         this.quantiteMax = quantiteMax;
     }
 
-    public ReservationResponse creer(ReservationRequest r) {
-        return creerPanier(new PanierRequest(r.userId(), r.pharmacieId(),
+    public ReservationResponse creer(Long userId, ReservationRequest r) {
+        return creerPanier(userId, new PanierRequest(r.pharmacieId(),
                 List.of(new PanierRequest.Ligne(r.medicamentId(), r.quantite(), r.ordonnanceId())))).get(0);
     }
 
     // tous les médicaments sont réservés, ou aucun
-    public List<ReservationResponse> creerPanier(PanierRequest p) {
+    public List<ReservationResponse> creerPanier(Long userId, PanierRequest p) {
         List<Long> medicaments = p.lignes().stream().map(PanierRequest.Ligne::medicamentId).distinct().toList();
         if (medicaments.size() < p.lignes().size())
             throw new IllegalArgumentException("Un médicament est présent deux fois dans le panier");
@@ -76,13 +76,13 @@ public class ReservationService {
         for (PanierRequest.Ligne l : p.lignes())
             if (pharmacies.stock(p.pharmacieId(), l.medicamentId()).quantite() < l.quantite())
                 throw new ConflictException("Stock insuffisant pour le médicament n° " + l.medicamentId());
-        Set<Long> surOrdonnance = surOrdonnance(p);
+        Set<Long> surOrdonnance = surOrdonnance(userId, p);
         LocalDateTime expiration = pharmacies.echeance(p.pharmacieId(), duree);
-        String nomClient = comptes.nom(p.userId());
+        String nomClient = comptes.nom(userId);
         List<Reservation> lignes;
         // un double clic ne doit pas passer deux fois le contrôle (suffit pour une seule instance du service)
         synchronized (this) {
-            for (Reservation r : repo.findByUserIdAndMedicamentIdInAndStatutIn(p.userId(), medicaments, EN_COURS)) {
+            for (Reservation r : repo.findByUserIdAndMedicamentIdInAndStatutIn(userId, medicaments, EN_COURS)) {
                 if (acceptee(r))
                     throw new ConflictException("Une pharmacie a déjà accepté votre demande pour le médicament n° "
                             + r.getMedicamentId());
@@ -90,31 +90,31 @@ public class ReservationService {
                     throw new ConflictException("Vous avez déjà une demande en cours dans cette pharmacie pour le médicament n° "
                             + r.getMedicamentId());
             }
-            lignes = repo.saveAll(preparer(p, surOrdonnance, nomClient, expiration));
+            lignes = repo.saveAll(preparer(userId, p, surOrdonnance, nomClient, expiration));
         }
         notifications.prevenirPharmacie(lignes, TypeNotification.NOUVELLE);
         return reponses(lignes);
     }
 
     /** Médicaments du panier qui demandent une ordonnance ; refusés si elle manque ou n'est pas à ce client. */
-    private Set<Long> surOrdonnance(PanierRequest p) {
+    private Set<Long> surOrdonnance(Long userId, PanierRequest p) {
         List<PanierRequest.Ligne> concernees = p.lignes().stream().filter(l -> ordonnances.requise(l.medicamentId())).toList();
         for (PanierRequest.Ligne l : concernees)
             if (l.ordonnanceId() == null)
                 throw new ConflictException("Joignez votre ordonnance pour le médicament n° " + l.medicamentId());
         concernees.stream().map(PanierRequest.Ligne::ordonnanceId).distinct()
-                .forEach(id -> ordonnances.verifier(id, p.userId()));
+                .forEach(id -> ordonnances.verifier(id, userId));
         return concernees.stream().map(PanierRequest.Ligne::medicamentId).collect(Collectors.toSet());
     }
 
-    private List<Reservation> preparer(PanierRequest p, Set<Long> surOrdonnance, String nomClient, LocalDateTime expiration) {
+    private List<Reservation> preparer(Long userId, PanierRequest p, Set<Long> surOrdonnance, String nomClient, LocalDateTime expiration) {
         LocalDateTime maintenant = LocalDateTime.now(horloge);
         List<Reservation> lignes = new ArrayList<>();
         for (PanierRequest.Ligne l : p.lignes()) {
             Reservation v = new Reservation();
             v.setCode(nouveauCode());
             v.setPanier(lignes.isEmpty() ? v.getCode() : lignes.get(0).getCode());
-            v.setUserId(p.userId());
+            v.setUserId(userId);
             v.setNomClient(nomClient);
             v.setPharmacieId(p.pharmacieId());
             v.setMedicamentId(l.medicamentId());

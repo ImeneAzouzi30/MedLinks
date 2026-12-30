@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ReservationControllerTest {
-    private static final String VALIDE = "{\"userId\":7,\"pharmacieId\":5,\"medicamentId\":42,\"quantite\":1}";
+    private static final String VALIDE = "{\"pharmacieId\":5,\"medicamentId\":42,\"quantite\":1}";
 
     private final ReservationService service = mock(ReservationService.class);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ReservationController(service, mock(AccesReservation.class)))
@@ -29,11 +29,11 @@ class ReservationControllerTest {
     void codesDeLaCreation() throws Exception {
         creer(VALIDE).andExpect(status().isCreated());
         creer(VALIDE.replace("\"quantite\":1", "\"quantite\":0")).andExpect(status().isBadRequest());
-        creer(VALIDE.replace("\"userId\":7,", "")).andExpect(status().isBadRequest());
-        when(service.creer(any())).thenThrow(new ConflictException("Stock insuffisant"));
+        creer(VALIDE.replace("\"pharmacieId\":5,", "")).andExpect(status().isBadRequest());
+        when(service.creer(any(), any())).thenThrow(new ConflictException("Stock insuffisant"));
         creer(VALIDE).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("Stock insuffisant"));
         reset(service);
-        when(service.creer(any())).thenThrow(new ServiceIndisponibleException("indisponible"));
+        when(service.creer(any(), any())).thenThrow(new ServiceIndisponibleException("indisponible"));
         creer(VALIDE).andExpect(status().isServiceUnavailable());
     }
 
@@ -41,7 +41,7 @@ class ReservationControllerTest {
     void panierVideOuLigneInvalideRefuse() throws Exception {
         for (String lignes : new String[]{"[]", "[{\"medicamentId\":1,\"quantite\":0}]", "[{\"quantite\":1}]"})
             mvc.perform(post("/api/reservations/panier").contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"userId\":7,\"pharmacieId\":5,\"lignes\":" + lignes + "}"))
+                            .content("{\"pharmacieId\":5,\"lignes\":" + lignes + "}"))
                     .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
     }

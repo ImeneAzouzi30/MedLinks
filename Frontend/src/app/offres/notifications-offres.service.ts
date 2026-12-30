@@ -32,7 +32,9 @@ function enMessage(n: NotificationOffre): Message {
   const pharmacien = sessionStorage.getItem('role')?.includes('PHARMAC') ?? false;
   const offres = pharmacien ? '/pharmacien/offres' : '/offres';
   const [lien, action] =
-    n.type === 'OFFRE_EPUISEE' || n.type === 'OFFRE_RESERVEE' || n.type === 'RESERVATION_ANNULEE'
+    n.type === 'OFFRE_RESERVEE' || n.type === 'RESERVATION_ANNULEE'
+      ? ['/fournisseur/reservations', 'Voir les réservations']
+      : n.type === 'OFFRE_EPUISEE'
       ? ['/fournisseur', 'Voir mes offres']
       : n.type === 'NOUVELLE_OFFRE'
         ? [offres, 'Voir les offres']

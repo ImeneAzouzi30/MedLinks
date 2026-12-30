@@ -80,6 +80,12 @@ public class UserService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
     }
 
+    /** Le compte MedLinks de la personne connectée, retrouvé avec l'identifiant de son jeton. */
+    public User getUserConnecte(String keycloakId) {
+        return userRepository.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    }
+
     public User update(User user) {
         User existing = getUserById(user.getId());
         refuserEmailDejaPris(user.getEmail(), user.getId());

@@ -19,11 +19,11 @@ public class AlerteStockService {
     private final Clock horloge;
 
     // une seule alerte en attente par client et par médicament
-    public AlerteStockResponse creer(AlerteStockRequest r) {
-        return toResponse(repo.findFirstByUserIdAndMedicamentIdAndDateDisponibleIsNull(r.userId(), r.medicamentId())
+    public AlerteStockResponse creer(Long userId, AlerteStockRequest r) {
+        return toResponse(repo.findFirstByUserIdAndMedicamentIdAndDateDisponibleIsNull(userId, r.medicamentId())
                 .orElseGet(() -> {
                     AlerteStock a = new AlerteStock();
-                    a.setUserId(r.userId());
+                    a.setUserId(userId);
                     a.setMedicamentId(r.medicamentId());
                     a.setDateCreation(LocalDateTime.now(horloge));
                     return repo.save(a);

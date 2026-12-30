@@ -42,6 +42,7 @@ class AccesPharmacieTest {
             when(repo.findById(id)).thenReturn(Optional.of(p));
         }
         when(comptes.estLeCompte(any(), eq(7L))).thenReturn(true);
+        when(comptes.moi(any())).thenReturn(7L);
     }
 
     private RequestPostProcessor role(String role) { return jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role)); }
@@ -75,6 +76,7 @@ class AccesPharmacieTest {
         mvc.perform(get("/api/pharmacies/2/dossier").with(role("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get("/api/pharmacies/alertes").param("userId", "7")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/pharmacies/alertes").param("userId", "7").with(role("PATIENT"))).andExpect(status().isOk());
+        mvc.perform(get("/api/pharmacies/alertes").with(role("PATIENT"))).andExpect(status().isOk());
         mvc.perform(get("/api/pharmacies/alertes").param("userId", "8").with(role("PATIENT"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/pharmacies/alertes/demandes").with(role("PATIENT"))).andExpect(status().isForbidden());
     }
@@ -98,7 +100,7 @@ class AccesPharmacieTest {
         doThrow(new IllegalArgumentException("Aucun compte")).when(comptes).verifierPharmacien(any(), eq(9L));
         mvc.perform(demande.with(role("ADMIN"))).andExpect(status().isBadRequest());
         mvc.perform(creation(9).with(role("ADMIN"))).andExpect(status().isBadRequest());
-        verify(service, never()).creer(any());
+        verify(service, never()).creer(any(), any());
         verify(service, times(1)).rattacher(anyLong(), anyLong());
     }
 
@@ -106,6 +108,7 @@ class AccesPharmacieTest {
     void serviceUtilisateurArreteRepond503() throws Exception {
         ServiceIndisponibleException panne = new ServiceIndisponibleException("Service arrêté");
         when(comptes.estLeCompte(any(), anyLong())).thenThrow(panne);
+        when(comptes.moi(any())).thenThrow(panne);
         doThrow(panne).when(comptes).verifierPharmacien(any(), anyLong());
         // refusé par le contrôle d'accès, avant le contrôleur
         mvc.perform(activation(1).with(role("PHARMACIEN"))).andExpect(status().isServiceUnavailable())
@@ -140,9 +143,12 @@ class AccesPharmacieTest {
     @Test
     void unPharmacienCreeSeulementPourSonCompte() throws Exception {
         mvc.perform(creation(7).with(role("PHARMACIEN"))).andExpect(status().is2xxSuccessful());
-        mvc.perform(creation(8).with(role("PHARMACIEN"))).andExpect(status().isForbidden());
+        // le numéro d'un autre compte est ignoré : la pharmacie est à la personne connectée
+        mvc.perform(creation(8).with(role("PHARMACIEN"))).andExpect(status().is2xxSuccessful());
+        verify(service, times(2)).creer(eq(7L), any());
         mvc.perform(creation(7).with(role("PATIENT"))).andExpect(status().isForbidden());
-        verify(service, times(1)).creer(any());
+        mvc.perform(creation(8).with(role("ADMIN"))).andExpect(status().is2xxSuccessful());
+        verify(service).creer(eq(8L), any());
     }
 
     @Test

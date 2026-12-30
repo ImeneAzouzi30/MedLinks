@@ -24,28 +24,26 @@ public class ReservationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Réserver un médicament (statut EN_ATTENTE)")
+    @Operation(summary = "Réserver un médicament (statut EN_ATTENTE)", description = "Le client est la personne connectée.")
     @ApiResponse(responseCode = "201", description = "Réservation créée, la pharmacie est prévenue")
     @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content)
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable ou sans ce médicament", content = @Content)
     @ApiResponse(responseCode = "409", description = "Stock insuffisant ou pharmacie non validée", content = @Content)
     @ApiResponse(responseCode = "503", description = "Pharmacy_service indisponible", content = @Content)
     public ReservationResponse creer(@Valid @RequestBody ReservationRequest r) {
-        acces.client(r.userId());
-        return service.creer(r);
+        return service.creer(acces.moi(), r);
     }
 
     @PostMapping("/panier")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Réserver plusieurs médicaments d'une même pharmacie",
-            description = "Une réservation par médicament, toutes avec le même code de panier. Tout est créé, ou rien.")
+            description = "Le client est la personne connectée. Une réservation par médicament, toutes avec le même code de panier. Tout est créé, ou rien.")
     @ApiResponse(responseCode = "201", description = "Réservations créées, la pharmacie est prévenue")
     @ApiResponse(responseCode = "400", description = "Panier vide, médicament en double ou quantité trop grande", content = @Content)
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable ou sans l'un des médicaments", content = @Content)
     @ApiResponse(responseCode = "409", description = "Stock insuffisant ou médicament déjà réservé", content = @Content)
     public List<ReservationResponse> creerPanier(@Valid @RequestBody PanierRequest p) {
-        acces.client(p.userId());
-        return service.creerPanier(p);
+        return service.creerPanier(acces.moi(), p);
     }
 
     @PatchMapping("/panier/{panier}")
@@ -105,13 +103,14 @@ public class ReservationController {
     }
 
     @GetMapping
-    @Operation(summary = "Réservations d'un client, d'une pharmacie ou par code")
+    @Operation(summary = "Mes réservations, celles d'une pharmacie ou par code",
+            description = "Sans userId, pharmacieId ni code : celles de la personne connectée.")
     @ApiResponse(responseCode = "200", description = "Liste, de la plus récente à la plus ancienne")
-    @ApiResponse(responseCode = "400", description = "Aucun critère fourni", content = @Content)
     public List<ReservationResponse> rechercher(@RequestParam(required = false) Long userId,
                                                 @RequestParam(required = false) Long pharmacieId,
                                                 @RequestParam(required = false) String code,
                                                 @RequestParam(required = false) StatutReservation statut) {
+        if (userId == null && pharmacieId == null && code == null) userId = acces.moi();
         acces.recherche(userId, pharmacieId, code);
         return service.rechercher(userId, pharmacieId, code, statut);
     }

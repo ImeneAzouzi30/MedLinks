@@ -1,8 +1,10 @@
 package tn.esprit.user.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.user.dto.UserDto;
@@ -35,6 +37,13 @@ public class UserController {
     @GetMapping
     public List<UserDto> getAllUsers() {
         return userService.getAllUsers().stream().map(mapper::toDto).toList();
+    }
+
+    @Operation(summary = "Mon compte : la personne connectée")
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/me")
+    public UserDto monCompte(Authentication moi) {
+        return mapper.toDto(userService.getUserConnecte(moi.getName()));
     }
 
     @PreAuthorize("hasRole('ADMIN') or @securite.estMoi(#id, authentication)")

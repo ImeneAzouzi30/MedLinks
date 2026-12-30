@@ -11,5 +11,5 @@ import java.util.List;
 public interface PharmacyClient {
 
     @GetMapping("/api/pharmacies/disponibilites")
-    List<PharmacieDisponible> disponibilites(@RequestParam("medicamentId") Long medicamentId);
+    List<PharmacieEnStock> pharmaciesEnStock(@RequestParam("medicamentId") Long medicamentId);
 }

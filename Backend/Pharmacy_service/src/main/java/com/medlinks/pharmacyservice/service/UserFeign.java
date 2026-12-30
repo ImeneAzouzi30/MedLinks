@@ -15,6 +15,9 @@ public interface UserFeign {
     @GetMapping("/api/users")
     List<Compte> comptes(@RequestHeader(HttpHeaders.AUTHORIZATION) String jeton);
 
+    @GetMapping("/api/users/me")
+    Compte moi(@RequestHeader(HttpHeaders.AUTHORIZATION) String jeton);
+
     @GetMapping("/api/users/{id}")
     Compte compte(@RequestHeader(HttpHeaders.AUTHORIZATION) String jeton, @PathVariable("id") Long id);
 }

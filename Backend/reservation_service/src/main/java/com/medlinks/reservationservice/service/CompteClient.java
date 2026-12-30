@@ -1,5 +1,6 @@
 package com.medlinks.reservationservice.service;
 
+import com.medlinks.reservationservice.exception.NotFoundException;
 import com.medlinks.reservationservice.exception.ServiceIndisponibleException;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +51,22 @@ public class CompteClient {
             log.warn("Nom du client {} non lu : {}", compteId, e.getMessage());
             return null;
         }
+    }
+
+    /** Numéro du compte connecté : la personne n'a pas à le saisir. */
+    public Long moi(Jwt jeton) {
+        Long connu = comptes.get(jeton.getSubject());
+        if (connu != null) return connu;
+        Long id;
+        try {
+            id = users.moi(porteur(jeton)).id();
+        } catch (FeignException.NotFound e) {
+            throw new NotFoundException("Aucun compte MedLinks pour cet utilisateur");
+        } catch (FeignException e) {
+            throw indisponible();
+        }
+        comptes.put(jeton.getSubject(), id);
+        return id;
     }
 
     private String porteur(Jwt jeton) { return "Bearer " + jeton.getTokenValue(); }

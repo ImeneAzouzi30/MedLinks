@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "user")
 public interface UserFeign {
     record Compte(String prenom, String nom) {}
+    record Moi(Long id) {}
+
+    @GetMapping("/api/users/me")
+    Moi moi(@RequestHeader(HttpHeaders.AUTHORIZATION) String jeton);
 
     @GetMapping("/api/users/{id}")
     Compte compte(@RequestHeader(HttpHeaders.AUTHORIZATION) String jeton, @PathVariable("id") Long id);

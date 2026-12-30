@@ -1,9 +1,7 @@
 package org.example.medicineservice.controller;
 
 
-import org.example.medicineservice.dto.RechercheUrgenteResponse;
 import org.example.medicineservice.dto.RetraitRequest;
-import org.example.medicineservice.service.RechercheUrgenteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,6 +10,7 @@ import jakarta.validation.Valid;
 import org.example.medicineservice.dto.MedicineRequest;
 import org.example.medicineservice.dto.MedicineResponse;
 import org.example.medicineservice.service.MedicineService;
+import org.example.medicineservice.service.VerificationStock;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,22 +27,11 @@ import java.util.List;
 public class MedicineController {
 
     private final MedicineService medicineService;
-    private final RechercheUrgenteService rechercheUrgenteService;
+    private final VerificationStock verificationStock;
 
-    public MedicineController(MedicineService medicineService, RechercheUrgenteService rechercheUrgenteService) {
+    public MedicineController(MedicineService medicineService, VerificationStock verificationStock) {
         this.medicineService = medicineService;
-        this.rechercheUrgenteService = rechercheUrgenteService;
-    }
-
-    @GetMapping("/{id}/recherche-urgente")
-    @Operation(summary = "Recherche urgente : la pharmacie ouverte ou de garde la plus proche")
-    @ApiResponse(responseCode = "200", description = "Pharmacie trouvée, ou pharmacie nulle avec un message")
-    @ApiResponse(responseCode = "404", description = "Médicament introuvable")
-    @ApiResponse(responseCode = "503", description = "Service des pharmacies indisponible")
-    public RechercheUrgenteResponse rechercheUrgente(@Parameter(example = "1") @PathVariable Long id,
-                                                     @Parameter(example = "36.80") @RequestParam double lat,
-                                                     @Parameter(example = "10.18") @RequestParam double lng) {
-        return rechercheUrgenteService.rechercher(id, lat, lng);
+        this.verificationStock = verificationStock;
     }
 
     @PutMapping("/{id}/retirer")
@@ -117,10 +105,14 @@ public class MedicineController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Supprimer un médicament", description = "Supprime aussi ses liens de substitution.")
+    @Operation(summary = "Supprimer un médicament", description = "Refusé si une pharmacie l'a encore en stock. Supprime aussi ses liens de substitution.")
     @ApiResponse(responseCode = "204", description = "Médicament supprimé")
     @ApiResponse(responseCode = "404", description = "Médicament introuvable")
+    @ApiResponse(responseCode = "409", description = "Encore en stock dans une pharmacie")
+    @ApiResponse(responseCode = "503", description = "Service des pharmacies indisponible, rien n'est supprimé")
     public ResponseEntity<Void> delete(@Parameter(example = "1") @PathVariable Long id) {
+        // avant la transaction : aucune connexion à la base n'est gardée pendant l'appel
+        verificationStock.exigerAucunStock(id);
         medicineService.delete(id);
         return ResponseEntity.noContent().build();
     }

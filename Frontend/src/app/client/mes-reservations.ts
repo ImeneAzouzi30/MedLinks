@@ -46,6 +46,7 @@ function lireGardees(): string[] {
             <a class="btn" routerLink="/medicaments"><app-icone nom="plus" />Nouvelle réservation</a>
             @if (aRetirer().length && enAttente().length) {<button class="btn clair" type="button" (click)="allerA(titreAttente())">En attente du pharmacien ({{ enAttente().length }})</button>}
             @if ((aRetirer().length || enAttente().length) && passees().length) {<button class="btn clair" type="button" (click)="allerA(titrePassees())">Passées ({{ passees().length }})</button>}
+            @if (offresReservees.nombre(); as n) {<button class="btn clair" type="button" (click)="allerA(blocOffres())">Mes offres solidaires ({{ n }})</button>}
           </div>
         }
         @if (aRetirer().length) {
@@ -142,7 +143,7 @@ function lireGardees(): string[] {
       } @else {
         <app-attente titre="Chargement de vos réservations" />
       }
-      <app-reservations-offres #offresReservees />
+      <app-reservations-offres #offresReservees tabindex="-1" />
     </div>
 
     @if (lignesVues().length) {
@@ -181,7 +182,8 @@ function lireGardees(): string[] {
   `,
   styles: `
     .titre-section { scroll-margin-top: 24px; }
-    .titre-section:focus { outline: none; }
+    .titre-section:focus, app-reservations-offres:focus { outline: none; }
+    app-reservations-offres { display: block; scroll-margin-top: 24px; }
     .regle { max-width: 760px; margin: -6px 0 16px; line-height: 1.5; }
     .tickets { display: grid; gap: 16px; }
     .coupons { display: grid; gap: 16px; }
@@ -262,6 +264,7 @@ export class MesReservations {
   private readonly mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
   protected readonly titreAttente = viewChild<ElementRef<HTMLElement>>('hautAttente');
   protected readonly titrePassees = viewChild<ElementRef<HTMLElement>>('hautPassees');
+  protected readonly blocOffres = viewChild('offresReservees', { read: ElementRef<HTMLElement> });
 
   constructor() {
     relireSurNotification(inject(BoiteClient).recues, () => this.reservations.relancer());

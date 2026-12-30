@@ -25,13 +25,13 @@ public class AlerteStockController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Demander à être prévenu (sans effet si une alerte est déjà en attente)")
     public AlerteStockResponse creer(@Valid @RequestBody AlerteStockRequest r, Authentication qui) {
-        exiger(acces.estLeCompte(qui, r.userId()));
-        return service.creer(r);
+        return service.creer(acces.moi(qui), r);
     }
 
     @GetMapping
-    @Operation(summary = "Alertes d'un client : en attente si dateDisponible est vide, sinon médicament de retour")
-    public List<AlerteStockResponse> lister(@RequestParam Long userId, Authentication qui) {
+    @Operation(summary = "Mes alertes : en attente si dateDisponible est vide, sinon médicament de retour")
+    public List<AlerteStockResponse> lister(@RequestParam(required = false) Long userId, Authentication qui) {
+        if (userId == null) return service.lister(acces.moi(qui));
         exiger(acces.estLeCompte(qui, userId));
         return service.lister(userId);
     }

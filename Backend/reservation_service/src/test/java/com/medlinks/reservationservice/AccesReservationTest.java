@@ -40,6 +40,7 @@ class AccesReservationTest {
     @BeforeEach
     void preparer() {
         when(comptes.estLeCompte(any(), eq(7L))).thenReturn(true);
+        when(comptes.moi(any())).thenReturn(7L);
         when(pharmacies.proprietaire(1L)).thenReturn(7L);
         when(pharmacies.proprietaire(2L)).thenReturn(8L);
         reservation(1L, "A", 7L, 2L);
@@ -87,11 +88,25 @@ class AccesReservationTest {
         attendre(get("/api/reservations/1"), "PATIENT", 200);
         attendre(get("/api/reservations/2"), "PATIENT", 403);
         attendre(panier(7), "PATIENT", 201);
-        attendre(panier(8), "PATIENT", 403);
         attendre(delete("/api/reservations/panier/A"), "PATIENT", 204);
         attendre(delete("/api/reservations/panier/B"), "PATIENT", 403);
         attendre(delete("/api/reservations/2"), "PATIENT", 403);
         attendre(patch("/api/reservations/notifications/5/lue"), "PATIENT", 403);
+    }
+
+    @Test
+    void leClientEstLaPersonneConnectee() throws Exception {
+        // un userId envoyé dans la demande est ignoré : on ne réserve jamais au nom d'un autre
+        attendre(panier(8), "PATIENT", 201);
+        verify(service).creerPanier(eq(7L), any());
+        attendre(post("/api/reservations").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pharmacieId\":1,\"medicamentId\":1,\"quantite\":1}"), "PATIENT", 201);
+        verify(service).creer(eq(7L), any());
+        attendre(get("/api/reservations"), null, 401);
+        attendre(get("/api/reservations"), "PATIENT", 200);
+        verify(service).rechercher(7L, null, null, null);
+        attendre(get("/api/reservations/notifications"), "PATIENT", 200);
+        verify(notificationService).lister(7L, null);
     }
 
     @Test

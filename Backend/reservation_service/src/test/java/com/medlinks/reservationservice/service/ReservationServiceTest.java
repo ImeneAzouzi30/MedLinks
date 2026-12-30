@@ -51,7 +51,7 @@ class ReservationServiceTest {
     }
 
     private ReservationResponse creer(int quantite) {
-        return a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, quantite, null));
+        return a(MIDI).creer(7L, new ReservationRequest(5L, 42L, quantite, null));
     }
 
     private void reponse(String type) {
@@ -288,7 +288,7 @@ class ReservationServiceTest {
 
     private List<ReservationResponse> creerPanier() {
         when(pharmacies.stock(5L, 43L)).thenReturn(new PharmacieClient.Stock(43L, 9));
-        return a(MIDI).creerPanier(new PanierRequest(7L, 5L,
+        return a(MIDI).creerPanier(7L, new PanierRequest(5L,
                 List.of(new PanierRequest.Ligne(42L, 1, null), new PanierRequest.Ligne(43L, 2, null))));
     }
 
@@ -351,7 +351,7 @@ class ReservationServiceTest {
         when(pharmacies.stock(5L, 42L)).thenReturn(new PharmacieClient.Stock(42L, 500));
         assertThatThrownBy(() -> creer(6)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("limitée à 5");
         PanierRequest.Ligne l = new PanierRequest.Ligne(42L, 1, null);
-        assertThatThrownBy(() -> a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(l, l))))
+        assertThatThrownBy(() -> a(MIDI).creerPanier(7L, new PanierRequest(5L, List.of(l, l))))
                 .isInstanceOf(IllegalArgumentException.class);
         demande(5L);
         assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class).hasMessageContaining("dans cette pharmacie");
@@ -394,9 +394,9 @@ class ReservationServiceTest {
         assertThatThrownBy(() -> creer(1)).isInstanceOf(ConflictException.class)
                 .hasMessage("Joignez votre ordonnance pour le médicament n° 42");
         doThrow(new NotFoundException("Ordonnance introuvable")).when(ordonnances).verifier("autre", 7L);
-        assertThatThrownBy(() -> a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, 1, "autre"))).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> a(MIDI).creer(7L, new ReservationRequest(5L, 42L, 1, "autre"))).isInstanceOf(NotFoundException.class);
         verify(repo, never()).saveAll(any());
-        assertThat(a(MIDI).creer(new ReservationRequest(7L, 5L, 42L, 1, "o1")).ordonnanceId()).isEqualTo("o1");
+        assertThat(a(MIDI).creer(7L, new ReservationRequest(5L, 42L, 1, "o1")).ordonnanceId()).isEqualTo("o1");
     }
 
     @Test
@@ -405,7 +405,7 @@ class ReservationServiceTest {
         when(pharmacies.stock(5L, 44L)).thenReturn(new PharmacieClient.Stock(44L, 9));
         when(pharmacies.stock(5L, 45L)).thenReturn(new PharmacieClient.Stock(45L, 9));
         for (long id : List.of(43L, 44L, 45L)) when(ordonnances.requise(id)).thenReturn(true);
-        List<ReservationResponse> r = a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(
+        List<ReservationResponse> r = a(MIDI).creerPanier(7L, new PanierRequest(5L, List.of(
                 new PanierRequest.Ligne(42L, 1, null), new PanierRequest.Ligne(43L, 2, "o1"),
                 new PanierRequest.Ligne(44L, 1, "o1"), new PanierRequest.Ligne(45L, 1, "o2"))));
         assertThat(r).extracting(ReservationResponse::ordonnanceId).containsExactly(null, "o1", "o1", "o2");
@@ -418,7 +418,7 @@ class ReservationServiceTest {
     void uneOrdonnanceManquanteBloqueToutLePanier() {
         when(pharmacies.stock(5L, 43L)).thenReturn(new PharmacieClient.Stock(43L, 9));
         when(ordonnances.requise(anyLong())).thenReturn(true);
-        assertThatThrownBy(() -> a(MIDI).creerPanier(new PanierRequest(7L, 5L, List.of(
+        assertThatThrownBy(() -> a(MIDI).creerPanier(7L, new PanierRequest(5L, List.of(
                 new PanierRequest.Ligne(42L, 1, "o1"), new PanierRequest.Ligne(43L, 2, null)))))
                 .isInstanceOf(ConflictException.class).hasMessageContaining("n° 43");
         verify(repo, never()).saveAll(any());

@@ -19,6 +19,8 @@ public class ReservationOffre {
 
     // identifiant Keycloak du client
     @Column(nullable = false) private String compte;
+    // prénom et nom lus dans son jeton ; absent des anciennes réservations
+    @JsonIgnore private String nomClient;
     @Column(nullable = false) private Long offreId;
     private String medicamentNom;
     private String fournisseurNom;

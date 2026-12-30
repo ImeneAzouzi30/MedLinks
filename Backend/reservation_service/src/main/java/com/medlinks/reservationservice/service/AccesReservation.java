@@ -22,6 +22,12 @@ public class AccesReservation {
     private final PharmacieClient pharmacies;
     private final CompteClient comptes;
 
+    /** Numéro du compte connecté, lu avec son jeton. */
+    public Long moi() {
+        if (qui() instanceof JwtAuthenticationToken j) return comptes.moi(j.getToken());
+        throw new AccessDeniedException("Connectez-vous pour continuer");
+    }
+
     public void client(Long userId) { exiger(estClient(userId)); }
 
     /** Sans client ni pharmacie, seul l'administrateur peut chercher par code. */
@@ -32,6 +38,8 @@ public class AccesReservation {
     }
 
     public void administrateur() { exiger(a("ADMIN")); }
+
+    public void fournisseur() { exiger(a("FOURNISSEUR")); }
 
     public void lecture(Long id) {
         reservations.findById(id).ifPresent(r -> exiger(estClient(r.getUserId()) || estPharmacie(r.getPharmacieId())));

@@ -88,4 +88,14 @@ class UserServiceTest {
         assertThatThrownBy(() -> service.ajouterUser(u)).isInstanceOf(ResponseStatusException.class);
         verifyNoInteractions(keycloak);
     }
+
+    @Test
+    void leCompteConnecteVientDuJeton() {
+        User moi = new User();
+        when(repo.findByKeycloakId("kc-1")).thenReturn(Optional.of(moi));
+        assertThat(service.getUserConnecte("kc-1")).isSameAs(moi);
+        assertThatThrownBy(() -> service.getUserConnecte("inconnu"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
 }

@@ -28,6 +28,20 @@ export interface ReservationOffre {
   dateCreation: string;
 }
 
+/** Réservation d'une offre, vue par son fournisseur. */
+export interface ReservationRecue {
+  id: number;
+  offreId: number;
+  /** Absent des réservations faites avant l'enregistrement du nom. */
+  nomClient: string | null;
+  medicamentNom: string;
+  quantite: number;
+  prixUnitaire: number;
+  annulee: boolean;
+  refusee: boolean;
+  dateCreation: string;
+}
+
 export type ReservationOffreAdmin = Pick<
   ReservationOffre,
   'id' | 'offreId' | 'medicamentNom' | 'fournisseurNom' | 'prixUnitaire' | 'quantite' | 'annulee' | 'refusee' | 'dateCreation'
@@ -79,6 +93,11 @@ export class OffreService {
 
   mesReservations() {
     return this.http.get<ReservationOffre[]>(`${this.reservations}/miennes`);
+  }
+
+  /** Le serveur ne renvoie que les réservations du fournisseur connecté. */
+  reservationsRecues() {
+    return this.http.get<ReservationRecue[]>(`${this.reservations}/recues`);
   }
 
   reservationsPourAdministrateur() {
